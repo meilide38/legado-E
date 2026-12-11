@@ -7,6 +7,11 @@ export type DiaryEntry = {
   content: string;
   createdAt: string;
   updatedAt: string;
+  kind?: 'text' | 'attachment';
+  attachmentId?: string;
+  attachmentName?: string;
+  mimeType?: string;
+  size?: number;
 };
 
 const SNAPSHOT_KEY = 'legado.diary.loro.snapshot.v1';
@@ -87,6 +92,12 @@ export class DiaryModel {
     const current = this.entries.get(id) as DiaryEntry | undefined;
     if (!current) return;
     this.entries.set(id, { ...current, content, updatedAt: new Date().toISOString() });
+    this.doc.commit();
+  }
+
+  addAttachment(metadata: Omit<DiaryEntry, 'createdAt' | 'updatedAt'>): void {
+    const now = new Date().toISOString();
+    this.entries.set(metadata.id, { ...metadata, kind: 'attachment', createdAt: now, updatedAt: now });
     this.doc.commit();
   }
 

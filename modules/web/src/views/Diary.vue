@@ -6,13 +6,15 @@
       <span class="count">{{ entries.length }} 条记录</span>
     </header>
 
-    <p v-if="loadError" class="load-error">{{ loadError }}</p>\n    <section class="diary-compose">
+    <p v-if="loadError" class="load-error">{{ loadError }}</p>
+    <section class="diary-compose">
       <textarea v-model="draft" rows="4" placeholder="今天发生了什么？"></textarea>
+      <div class="media-picker"><input ref="fileInput" type="file" accept="image/*,video/*,audio/*" @change="chooseFile" /><span v-if="selectedFile">{{ selectedFile.name }} · {{ formatSize(selectedFile.size) }}</span><button v-if="selectedFile" type="button" @click="clearSelectedFile">移除附件</button><img v-if="previewUrl && selectedFile?.type.startsWith('image/')" :src="previewUrl" class="media-preview" /><video v-else-if="previewUrl && selectedFile?.type.startsWith('video/')" :src="previewUrl" class="media-preview" controls /><audio v-else-if="previewUrl && selectedFile?.type.startsWith('audio/')" :src="previewUrl" controls /></div>
       <div class="compose-footer">
         <span>{{ editingId ? '正在编辑记录' : '仅保存在当前设备' }}</span>
         <div>
           <button v-if="editingId" class="cancel" @click="cancelEdit">取消</button>
-          <button class="save" :disabled="!draft.trim()" @click="saveEntry">{{ editingId ? '保存修改' : '记录今天' }}</button>
+          <button class="save" :disabled="!draft.trim() && !selectedFile" @click="saveEntry">{{ editingId ? '保存修改' : '记录今天' }}</button>
         </div>
       </div>
     </section>
@@ -27,24 +29,25 @@
       <article v-for="entry in visibleEntries" :key="entry.id" class="entry">
         <div class="entry-date">{{ formatDate(entry.createdAt) }}</div>
         <div class="bubble">
-          <p>{{ entry.content }}</p>
+          <p v-if="entry.content">{{ entry.content }}</p>
+          <template v-if="entry.kind === 'attachment'"><img v-if="entry.mimeType?.startsWith('image/') && mediaUrls[entry.id]" :src="mediaUrls[entry.id]" class="media-preview" /><video v-else-if="entry.mimeType?.startsWith('video/') && mediaUrls[entry.id]" :src="mediaUrls[entry.id]" class="media-preview" controls /><audio v-else-if="entry.mimeType?.startsWith('audio/') && mediaUrls[entry.id]" :src="mediaUrls[entry.id]" controls /><span v-else class="media-missing">附件暂时无法读取</span><small class="attachment-name">{{ entry.attachmentName }} · {{ formatSize(entry.size) }}</small></template>
           <footer><time>{{ formatTime(entry.createdAt) }}</time>
-            <button @click="startEdit(entry)">编辑</button>
+            <button v-if="entry.kind !== 'attachment'" @click="startEdit(entry)">编辑</button>
             <button class="delete" @click="removeEntry(entry.id)">删除</button>
           </footer>
         </div>
       </article>
     </section>
     <div v-else class="empty">{{ entries.length ? '没有找到匹配的记录' : '还没有日记。写下第一条吧。' }}</div>
-    <p class="storage-note">第二阶段：使用 Loro CRDT 保存日记快照；数据仍保存在本机，跨设备同步将在后续接入。</p>
+    <p class="storage-note">第三阶段：文字与媒体附件元数据写入 Loro；媒体文件保存在当前设备的 IndexedDB。尚未接入云端附件同步。</p>
   </main>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { openDiaryModel, type DiaryEntry, type DiaryModel } from '@/services/diaryModel'
-
+import { deleteDiaryMedia, readDiaryMedia, saveDiaryMedia } from '@/services/diaryMedia'
 const router = useRouter()
 const model = ref<DiaryModel>()
 const entries = ref<DiaryEntry[]>([])
@@ -53,47 +56,63 @@ const keyword = ref('')
 const dayFilter = ref('')
 const editingId = ref('')
 const loadError = ref('')
-
-const refresh = () => {
-  if (model.value) entries.value = model.value.list()
+const selectedFile = ref<File>()
+const fileInput = ref<HTMLInputElement>()
+const previewUrl = ref('')
+const mediaUrls = ref<Record<string, string>>({})
+const refresh = async () => {
+  if (!model.value) return
+  entries.value = model.value.list()
+  const next: Record<string, string> = {}
+  for (const entry of entries.value) {
+    if (entry.kind !== 'attachment') continue
+    const blob = await readDiaryMedia(entry.id)
+    if (blob) next[entry.id] = URL.createObjectURL(blob)
+  }
+  Object.values(mediaUrls.value).forEach(url => URL.revokeObjectURL(url))
+  mediaUrls.value = next
 }
-const saveEntry = () => {
+const clearSelectedFile = () => {
+  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
+  previewUrl.value = ''; selectedFile.value = undefined
+  if (fileInput.value) fileInput.value.value = ''
+}
+const chooseFile = (event: Event) => {
+  const file = (event.target as HTMLInputElement).files?.[0]
+  if (!file) return
+  clearSelectedFile(); selectedFile.value = file; previewUrl.value = URL.createObjectURL(file)
+}
+const saveEntry = async () => {
+  if (!model.value) return
   const content = draft.value.trim()
-  if (!content || !model.value) return
-  if (editingId.value) model.value.update(editingId.value, content)
-  else model.value.add(content)
-  refresh()
-  draft.value = ''
-  editingId.value = ''
+  if (editingId.value) { if (!content) return; model.value.update(editingId.value, content) }
+  else if (selectedFile.value) {
+    const file = selectedFile.value
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`
+    await saveDiaryMedia(id, file)
+    try { model.value.addAttachment({ id, content, kind: 'attachment', attachmentId: id, attachmentName: file.name, mimeType: file.type, size: file.size }) }
+    catch (error) { await deleteDiaryMedia(id).catch(() => undefined); throw error }
+  } else { if (!content) return; model.value.add(content) }
+  await refresh(); draft.value = ''; editingId.value = ''; clearSelectedFile()
 }
-const startEdit = (entry: DiaryEntry) => {
-  editingId.value = entry.id
-  draft.value = entry.content
-  window.scrollTo({ top: 0, behavior: 'smooth' })
-}
-const cancelEdit = () => { editingId.value = ''; draft.value = '' }
-const removeEntry = (id: string) => {
+const startEdit = (entry: DiaryEntry) => { if (entry.kind === 'attachment') return; editingId.value = entry.id; draft.value = entry.content; window.scrollTo({ top: 0, behavior: 'smooth' }) }
+const cancelEdit = () => { editingId.value = ''; draft.value = ''; clearSelectedFile() }
+const removeEntry = async (entry: DiaryEntry) => {
   if (!window.confirm('确定删除这条日记吗？此操作不可撤销。')) return
-  model.value?.remove(id)
-  if (editingId.value === id) cancelEdit()
-  refresh()
+  model.value?.remove(entry.id)
+  if (entry.kind === 'attachment') await deleteDiaryMedia(entry.id).catch(error => console.error(error))
+  if (editingId.value === entry.id) cancelEdit()
+  await refresh()
 }
 const visibleEntries = computed(() => entries.value.filter(entry => {
-  const matchesText = !keyword.value || entry.content.toLowerCase().includes(keyword.value.toLowerCase())
-  const matchesDay = !dayFilter.value || entry.createdAt.slice(0, 10) === dayFilter.value
-  return matchesText && matchesDay
+  const text = [entry.content, entry.attachmentName].filter(Boolean).join(' ').toLowerCase()
+  return (!keyword.value || text.includes(keyword.value.toLowerCase())) && (!dayFilter.value || entry.createdAt.slice(0, 10) === dayFilter.value)
 }))
 const formatDate = (value: string) => new Date(value).toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' })
 const formatTime = (value: string) => new Date(value).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
-
-onMounted(async () => {
-  try {
-    model.value = await openDiaryModel()
-    refresh()
-  } catch (error) {
-    loadError.value = error instanceof Error ? error.message : '日记数据初始化失败'
-  }
-})
+const formatSize = (size = 0) => size < 1048576 ? `${(size / 1024).toFixed(0)} KB` : `${(size / 1048576).toFixed(1)} MB`
+onMounted(async () => { try { model.value = await openDiaryModel(); await refresh() } catch (error) { loadError.value = error instanceof Error ? error.message : '日记数据初始化失败' } })
+onBeforeUnmount(() => { if (previewUrl.value) URL.revokeObjectURL(previewUrl.value); Object.values(mediaUrls.value).forEach(url => URL.revokeObjectURL(url)) })
 </script>
 
 <style scoped>
@@ -103,7 +122,7 @@ onMounted(async () => {
 .diary-compose,.bubble{background:#fff;border:1px solid #e9e9e4;border-radius:16px;box-shadow:0 4px 18px #22220708}
 .diary-compose{max-width:760px;margin:0 auto 18px;padding:16px}
 textarea{box-sizing:border-box;width:100%;resize:vertical;border:0;outline:0;font:inherit;font-size:15px;line-height:1.7;color:#292a28}
-.compose-footer{display:flex;justify-content:space-between;align-items:center;color:#aaa;font-size:12px}.compose-footer button,.bubble footer button,.diary-tools button{border:0;background:none;color:#777;cursor:pointer;padding:7px 10px}.compose-footer .save{background:#333;color:white;border-radius:9px;padding:9px 16px}.compose-footer .save:disabled{opacity:.35;cursor:not-allowed}.compose-footer .cancel{margin-right:5px}
+.media-picker{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0}.media-picker input{max-width:100%;font-size:12px}.media-picker span,.attachment-name,.media-missing{color:#999;font-size:12px}.media-preview{display:block;max-width:100%;max-height:360px;margin:10px 0;border-radius:10px;object-fit:contain}.compose-footer{display:flex;justify-content:space-between;align-items:center;color:#aaa;font-size:12px}.compose-footer button,.bubble footer button,.diary-tools button{border:0;background:none;color:#777;cursor:pointer;padding:7px 10px}.compose-footer .save{background:#333;color:white;border-radius:9px;padding:9px 16px}.compose-footer .save:disabled{opacity:.35;cursor:not-allowed}.compose-footer .cancel{margin-right:5px}
 .diary-tools{display:flex;gap:10px;max-width:760px;margin:0 auto 24px}.diary-tools input{min-width:0;box-sizing:border-box;border:1px solid #e6e6e1;border-radius:10px;padding:10px 12px;background:#fff;font:inherit}.diary-tools input:first-child{flex:1}
 .timeline{max-width:760px;margin:0 auto}.entry{margin:0 0 20px 14px;padding-left:20px;border-left:1px solid #ddd}.entry-date{position:relative;margin-bottom:8px;color:#999;font-size:12px}.entry-date:before{position:absolute;content:'';width:7px;height:7px;left:-24px;top:4px;border-radius:50%;background:#aaa}.bubble{padding:14px 16px}.bubble p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;font-size:15px}.bubble footer{display:flex;justify-content:flex-end;align-items:center;margin-top:8px;color:#aaa;font-size:11px}.bubble footer time{margin-right:auto}.bubble footer button{font-size:12px}.bubble footer .delete{color:#b66}
 .empty{max-width:760px;margin:70px auto;text-align:center;color:#aaa;font-size:14px}.load-error{max-width:760px;margin:0 auto 12px;color:#b66;font-size:13px}.storage-note{max-width:760px;margin:32px auto 10px;color:#aaa;font-size:11px;line-height:1.6}
