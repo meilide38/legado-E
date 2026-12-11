@@ -19,6 +19,7 @@
       </div>
     </section>
 
+    <div class="legacy-import"><input ref="legacyInput" type="file" accept=".json,application/json" @change="importLegacySnapshot" /><span>导入旧 Islet 加密快照（需要原恢复密钥；密钥不会保存）</span></div>
     <section class="diary-tools">
       <input v-model="keyword" placeholder="搜索日记内容" />
       <input v-model="dayFilter" type="date" aria-label="按日期筛选" />
@@ -39,7 +40,7 @@
       </article>
     </section>
     <div v-else class="empty">{{ entries.length ? '没有找到匹配的记录' : '还没有日记。写下第一条吧。' }}</div>
-    <p class="storage-note">第三阶段：文字与媒体附件元数据写入 Loro；媒体文件保存在当前设备的 IndexedDB。尚未接入云端附件同步。</p>
+    <p class="storage-note">第三阶段：文字与附件元数据写入 Loro；媒体保存在当前设备。旧 Islet 加密快照可用原恢复密钥导入，导入后使用本机存储。</p>
   </main>
 </template>
 
@@ -48,6 +49,8 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { openDiaryModel, type DiaryEntry, type DiaryModel } from '@/services/diaryModel'
 import { deleteDiaryMedia, readDiaryMedia, saveDiaryMedia } from '@/services/diaryMedia'
+import { decryptLegacyDatabaseSnapshot } from '@/services/legacyIsletCrypto'
+
 const router = useRouter()
 const model = ref<DiaryModel>()
 const entries = ref<DiaryEntry[]>([])
@@ -58,6 +61,7 @@ const editingId = ref('')
 const loadError = ref('')
 const selectedFile = ref<File>()
 const fileInput = ref<HTMLInputElement>()
+const legacyInput = ref<HTMLInputElement>()
 const previewUrl = ref('')
 const mediaUrls = ref<Record<string, string>>({})
 const refresh = async () => {
@@ -76,6 +80,22 @@ const clearSelectedFile = () => {
   if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
   previewUrl.value = ''; selectedFile.value = undefined
   if (fileInput.value) fileInput.value.value = ''
+}
+const importLegacySnapshot = async (event: Event) => {
+  const file = (event.target as HTMLInputElement).files?.[0]
+  if (!file || !model.value) return
+  const recoveryKey = window.prompt('请输入旧 Islet 恢复密钥（仅用于本次迁移，不会保存）')
+  if (!recoveryKey) return
+  try {
+    const snapshot = await decryptLegacyDatabaseSnapshot(new Uint8Array(await file.arrayBuffer()), recoveryKey)
+    model.value.importLegacySnapshot(snapshot)
+    await refresh()
+    window.alert('旧 Islet 日记快照已导入。原文件不会被修改。')
+  } catch (error) {
+    window.alert(error instanceof Error ? error.message : '旧日记导入失败')
+  } finally {
+    if (legacyInput.value) legacyInput.value.value = ''
+  }
 }
 const chooseFile = (event: Event) => {
   const file = (event.target as HTMLInputElement).files?.[0]
@@ -123,7 +143,7 @@ onBeforeUnmount(() => { if (previewUrl.value) URL.revokeObjectURL(previewUrl.val
 .diary-compose{max-width:760px;margin:0 auto 18px;padding:16px}
 textarea{box-sizing:border-box;width:100%;resize:vertical;border:0;outline:0;font:inherit;font-size:15px;line-height:1.7;color:#292a28}
 .media-picker{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0}.media-picker input{max-width:100%;font-size:12px}.media-picker span,.attachment-name,.media-missing{color:#999;font-size:12px}.media-preview{display:block;max-width:100%;max-height:360px;margin:10px 0;border-radius:10px;object-fit:contain}.compose-footer{display:flex;justify-content:space-between;align-items:center;color:#aaa;font-size:12px}.compose-footer button,.bubble footer button,.diary-tools button{border:0;background:none;color:#777;cursor:pointer;padding:7px 10px}.compose-footer .save{background:#333;color:white;border-radius:9px;padding:9px 16px}.compose-footer .save:disabled{opacity:.35;cursor:not-allowed}.compose-footer .cancel{margin-right:5px}
-.diary-tools{display:flex;gap:10px;max-width:760px;margin:0 auto 24px}.diary-tools input{min-width:0;box-sizing:border-box;border:1px solid #e6e6e1;border-radius:10px;padding:10px 12px;background:#fff;font:inherit}.diary-tools input:first-child{flex:1}
+.legacy-import{max-width:760px;margin:0 auto 14px;color:#999;font-size:11px}.legacy-import input{max-width:100%;font-size:12px}.diary-tools{display:flex;gap:10px;max-width:760px;margin:0 auto 24px}.diary-tools input{min-width:0;box-sizing:border-box;border:1px solid #e6e6e1;border-radius:10px;padding:10px 12px;background:#fff;font:inherit}.diary-tools input:first-child{flex:1}
 .timeline{max-width:760px;margin:0 auto}.entry{margin:0 0 20px 14px;padding-left:20px;border-left:1px solid #ddd}.entry-date{position:relative;margin-bottom:8px;color:#999;font-size:12px}.entry-date:before{position:absolute;content:'';width:7px;height:7px;left:-24px;top:4px;border-radius:50%;background:#aaa}.bubble{padding:14px 16px}.bubble p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;font-size:15px}.bubble footer{display:flex;justify-content:flex-end;align-items:center;margin-top:8px;color:#aaa;font-size:11px}.bubble footer time{margin-right:auto}.bubble footer button{font-size:12px}.bubble footer .delete{color:#b66}
 .empty{max-width:760px;margin:70px auto;text-align:center;color:#aaa;font-size:14px}.load-error{max-width:760px;margin:0 auto 12px;color:#b66;font-size:13px}.storage-note{max-width:760px;margin:32px auto 10px;color:#aaa;font-size:11px;line-height:1.6}
 @media(max-width:600px){.diary-page{padding:18px 14px}.diary-header{gap:10px}.diary-tools{flex-wrap:wrap}.diary-tools input:first-child{flex-basis:100%}.count{font-size:11px}}

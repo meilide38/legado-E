@@ -35,6 +35,7 @@ function fromBase64(value: string): Uint8Array {
 export class DiaryModel {
   private readonly doc = new LoroDoc();
   private readonly entries = this.doc.getMap('entries');
+  private readonly attachments = this.doc.getMap('attachments');
 
   private constructor() {}
 
@@ -75,29 +76,58 @@ export class DiaryModel {
   }
 
   list(): DiaryEntry[] {
-    const value = this.entries.toJSON() as Record<string, DiaryEntry>;
-    return Object.values(value).filter(item =>
-      item && typeof item.id === 'string' && typeof item.content === 'string'
-    ).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const value = this.entries.toJSON() as Record<string, any>;
+    const attachmentRecords = this.attachments.toJSON() as Record<string, any>;
+    return Object.values(value).filter(item => item && typeof item.id === 'string').map(item => {
+      const attachment = item.attachmentId ? attachmentRecords[item.attachmentId] : undefined;
+      const createdAt = typeof item.createdAt === 'number'
+        ? new Date(item.createdAt).toISOString()
+        : typeof item.createdAt === 'string' ? item.createdAt : new Date().toISOString();
+      return {
+        ...item,
+        content: typeof item.content === 'string' ? item.content : typeof item.text === 'string' ? item.text : '',
+        kind: item.kind === 'attachment' || item.type === 'attachment' ? 'attachment' : 'text',
+        mimeType: item.mimeType ?? attachment?.mimeType,
+        size: item.size ?? attachment?.size,
+        attachmentName: item.attachmentName ?? attachment?.name,
+        createdAt,
+        updatedAt: typeof item.updatedAt === 'number' ? new Date(item.updatedAt).toISOString()
+          : typeof item.updatedAt === 'string' ? item.updatedAt : createdAt,
+      } as DiaryEntry;
+    }).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  importLegacySnapshot(snapshot: Uint8Array): void {
+    this.doc.import(snapshot);
+    this.persist();
   }
 
   add(content: string): void {
     const now = new Date().toISOString();
     const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    this.entries.set(id, { id, content, createdAt: now, updatedAt: now });
+    this.entries.set(id, { id, content, text: content, type: 'text', notebookId: 'default', createdAt: now, updatedAt: now });
     this.doc.commit();
   }
 
   update(id: string, content: string): void {
     const current = this.entries.get(id) as DiaryEntry | undefined;
     if (!current) return;
-    this.entries.set(id, { ...current, content, updatedAt: new Date().toISOString() });
+    this.entries.set(id, { ...current, content, text: content, updatedAt: new Date().toISOString() });
     this.doc.commit();
   }
 
   addAttachment(metadata: Omit<DiaryEntry, 'createdAt' | 'updatedAt'>): void {
     const now = new Date().toISOString();
-    this.entries.set(metadata.id, { ...metadata, kind: 'attachment', createdAt: now, updatedAt: now });
+    const type = metadata.mimeType?.startsWith('image/') ? 'image'
+      : metadata.mimeType?.startsWith('video/') ? 'video' : 'audio';
+    this.attachments.set(metadata.id, {
+      id: metadata.id, notebookId: 'default', type, mimeType: metadata.mimeType ?? 'application/octet-stream',
+      size: metadata.size ?? 0, createdAt: Date.now(),
+    });
+    this.entries.set(metadata.id, {
+      ...metadata, kind: 'attachment', type: 'attachment', text: metadata.content,
+      notebookId: 'default', attachmentId: metadata.id, createdAt: now, updatedAt: now,
+    });
     this.doc.commit();
   }
 
