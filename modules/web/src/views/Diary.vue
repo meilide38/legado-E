@@ -35,7 +35,7 @@
           <template v-if="entry.kind === 'attachment'"><img v-if="entry.mimeType?.startsWith('image/') && mediaUrls[entry.id]" :src="mediaUrls[entry.id]" class="media-preview" /><video v-else-if="entry.mimeType?.startsWith('video/') && mediaUrls[entry.id]" :src="mediaUrls[entry.id]" class="media-preview" controls /><audio v-else-if="entry.mimeType?.startsWith('audio/') && mediaUrls[entry.id]" :src="mediaUrls[entry.id]" controls /><span v-else class="media-missing">附件暂时无法读取</span><small class="attachment-name">{{ entry.attachmentName }} · {{ formatSize(entry.size) }}</small></template>
           <footer><time>{{ formatTime(entry.createdAt) }}</time>
             <button v-if="entry.kind !== 'attachment'" @click="startEdit(entry)">编辑</button>
-            <button class="delete" @click="removeEntry(entry.id)">删除</button>
+            <button class="delete" @click="removeEntry(entry)">删除</button>
           </footer>
         </div>
       </article>
