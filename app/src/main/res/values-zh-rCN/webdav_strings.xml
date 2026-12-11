@@ -34,7 +34,6 @@
     <string name="webdav_auto">修改后及每天自动上传</string>
     <string name="webdav_save">保存并测试</string>
     <string name="webdav_backup_now">立即备份</string>
-    <string name="webdav_restore">从云端合并</string>
     <string name="webdav_restore_action">恢复</string>
     <string name="webdav_restore_confirm_title">从 WebDAV 替换事件？</string>
     <string name="webdav_restore_confirm_message">最新的远程副本包含 %1$d 个事件，将替换当前所有事件。</string>
