@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="webdav_provider_label">Proveïdor</string>
+    <string-array name="webdav_provider_names">
+        <item>Personalitzat</item><item>Nextcloud</item><item>Nutstore</item><item>Koofr</item><item>pCloud (UE)</item>
+    </string-array>
+    <string name="webdav_provider_note">Pots editar l’URL després de triar una opció. A Nextcloud, canvia el servidor i USERNAME. Nutstore i Koofr requereixen contrasenyes d’aplicació; pCloud fa servir el correu i la contrasenya del compte.</string>
+    <string name="webdav_last_restored">Darrera restauració: %1$s</string>
+    <string name="webdav_restore_never">Encara no hi ha restauracions.</string>
+    <string name="webdav_latest_backup">Darrera còpia compartida</string>
+    <string name="webdav_versions_title">Tria una versió de la còpia</string>
+    <string name="webdav_home_upload">Sincronitza</string>
+    <string name="webdav_home_unconfigured">WebDAV no està configurat. Cal configurar-lo a la app de lectura.</string>
+    <string name="webdav_home_last_upload">Darrera pujada: %1$s</string>
+    <string name="webdav_home_last_restore">Darrera restauració: %1$s</string>
+    <string name="webdav_home_error">Error de sincronització: %1$s</string>
+    <string name="webdav_home_uploading">S’està pujant…</string>
+    <string name="webdav_home_restoring">S’està carregant la còpia…</string>
+    <string name="webdav_title">Còpia de seguretat WebDAV</string>
+    <string name="webdav_back">Torna a Quant a</string>
+    <string name="webdav_description">Puja una còpia JSON verificada al teu propi servidor WebDAV i restaura-la a qualsevol dispositiu.</string>
+    <string name="webdav_configured">WebDAV configurat</string>
+    <string name="webdav_not_configured">Sense configurar</string>
+    <string name="webdav_url_label">URL de la carpeta del servidor</string>
+    <string name="webdav_url_hint">https://dav.exemple.com/CountAway/</string>
+    <string name="webdav_url_note">Fes servir la carpeta exacta on ha de viure el fitxer. A dins s\'hi escriu CountAway-latest.json.</string>
+    <string name="webdav_user_label">Usuari</string>
+    <string name="webdav_password_label">Contrasenya</string>
+    <string name="webdav_auto">Puja després dels canvis i cada dia</string>
+    <string name="webdav_save">Desa i prova</string>
+    <string name="webdav_backup_now">Còpia ara</string>
+    <string name="webdav_restore">Combina del núvol</string>
+    <string name="webdav_restore_action">Restaura</string>
+    <string name="webdav_restore_confirm_title">Voleu substituir els esdeveniments des de WebDAV?</string>
+    <string name="webdav_restore_confirm_message">La darrera còpia remota conté %1$d esdeveniments. Això substitueix tots els esdeveniments actuals.</string>
+    <string name="webdav_test_ok">Connexió verificada.</string>
+    <string name="webdav_uploaded">Còpia pujada i verificada.</string>
+    <string name="webdav_restored">Còpia restaurada.</string>
+    <string name="webdav_busy">Contactant amb el servidor…</string>
+    <string name="webdav_never">Encara no hi ha cap còpia a WebDAV.</string>
+    <string name="webdav_last_verified">Darrera pujada: %1$s</string>
+    <string name="webdav_summary_on">Verificada</string>
+    <string name="webdav_summary_pending">Encara no s\'ha pujat</string>
+    <string name="webdav_error_config">Escriu l\'URL del servidor.</string>
+    <string name="webdav_error_auth">El servidor ha rebutjat aquestes credencials.</string>
+    <string name="webdav_error_not_found">No s\'ha trobat la carpeta. Revisa l\'URL.</string>
+    <string name="webdav_error_server">El servidor ha retornat un error. Torna-ho a provar.</string>
+    <string name="webdav_error_network">No s\'ha pogut connectar amb el servidor.</string>
+    <string name="webdav_error_tls">El certificat del servidor ha estat rebutjat.</string>
+    <string name="webdav_error_invalid">El fitxer remot no és una còpia vàlida de CountAway.</string>
+    <string name="webdav_error_retention">La còpia s’ha pujat, però no s’han pogut suprimir totes les versions antigues. Es tornarà a provar després de la propera pujada.</string>
+    <string name="webdav_error_busy">Un altre dispositiu està actualitzant les còpies o aquest servidor no admet bloquejos concurrents segurs. Torna-ho a provar d’aquí a un moment.</string>
+    <string name="webdav_error_failed">La còpia de WebDAV ha fallat.</string>
+    <string name="webdav_privacy">Les credencials es xifren amb Android Keystore i només s’envien al servidor HTTPS que indiquis. El fitxer pujat és JSON sense xifrar amb els teus esdeveniments.</string>
+    <string name="countdown_sync_need_webdav">Configura WebDAV a la app de lectura (Meu → Còpia de seguretat).</string>
+    <string name="countdown_sync_done">Sincronitzat.</string>
+    <string name="countdown_sync_merged">Dades del núvol combinades.</string>
+    <string name="countdown_sync_never">Encara no sincronitzat.</string>
+</resources>

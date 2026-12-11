@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="time_widget_name">Horas en vivo · Ya Estamos</string>
+    <string name="time_widget_description">Contadores en vivo para eventos con hora, con días para fechas lejanas.</string>
+    <string name="time_widget_config_title">Widget de horas en vivo</string>
+    <string name="time_widget_config_description">Elegí un evento con hora. Las fechas cercanas muestran horas totales; las lejanas, días y un reloj en vivo si hay espacio.</string>
+    <string name="time_widget_no_events">Agregale una hora a un evento para seleccionarlo acá.</string>
+    <string name="time_widget_create_event_with_time">Crear evento (elegí una hora)</string>
+    <string name="time_widget_choose_event">Elegí un evento con hora</string>
+    <string name="time_widget_live_timer">CONTADOR EN VIVO</string>
+    <string name="time_widget_long_days">%1$s días</string>
+    <string name="time_widget_expand_details">Ampliá para ver horas</string>
+    <string name="time_widget_far_target">Abrí el evento para ver el tiempo exacto</string>
+    <string name="time_widget_preview_title">Próximo concierto</string>
+    <string name="time_widget_preview_target">18 oct. · 16:30</string>
+</resources>

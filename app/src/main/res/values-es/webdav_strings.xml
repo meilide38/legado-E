@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="webdav_provider_label">Proveedor</string>
+    <string-array name="webdav_provider_names">
+        <item>Personalizado</item><item>Nextcloud</item><item>Nutstore</item><item>Koofr</item><item>pCloud (UE)</item>
+    </string-array>
+    <string name="webdav_provider_note">Puedes editar la URL después de elegir una opción. En Nextcloud, cambia el servidor y USERNAME. Nutstore y Koofr requieren contraseñas de aplicación; pCloud usa tu correo y contraseña.</string>
+    <string name="webdav_last_restored">Última restauración: %1$s</string>
+    <string name="webdav_restore_never">Todavía no hay restauraciones.</string>
+    <string name="webdav_latest_backup">Última copia compartida</string>
+    <string name="webdav_versions_title">Elige una versión de copia</string>
+    <string name="webdav_home_upload">Sincronizar</string>
+    <string name="webdav_home_unconfigured">WebDAV no está configurado. Configúralo en la app de lectura.</string>
+    <string name="webdav_home_last_upload">Última subida: %1$s</string>
+    <string name="webdav_home_last_restore">Última restauración: %1$s</string>
+    <string name="webdav_home_error">Error de sincronización: %1$s</string>
+    <string name="webdav_home_uploading">Subiendo…</string>
+    <string name="webdav_home_restoring">Cargando copia…</string>
+    <string name="webdav_title">Copia de seguridad WebDAV</string>
+    <string name="webdav_back">Volver a Acerca de</string>
+    <string name="webdav_description">Sube una copia JSON verificada a tu propio servidor WebDAV y restáurala en cualquier dispositivo.</string>
+    <string name="webdav_configured">WebDAV configurado</string>
+    <string name="webdav_not_configured">Sin configurar</string>
+    <string name="webdav_url_label">URL de la carpeta del servidor</string>
+    <string name="webdav_url_hint">https://dav.ejemplo.com/CountAway/</string>
+    <string name="webdav_url_note">Usa la carpeta exacta donde debe guardarse el archivo. Dentro se escribe CountAway-latest.json.</string>
+    <string name="webdav_user_label">Usuario</string>
+    <string name="webdav_password_label">Contraseña</string>
+    <string name="webdav_auto">Subir tras los cambios y a diario</string>
+    <string name="webdav_save">Guardar y probar</string>
+    <string name="webdav_backup_now">Copia de seguridad ahora</string>
+    <string name="webdav_restore">Combinar desde la nube</string>
+    <string name="webdav_restore_action">Restaurar</string>
+    <string name="webdav_restore_confirm_title">¿Reemplazar los eventos desde WebDAV?</string>
+    <string name="webdav_restore_confirm_message">La última copia remota contiene %1$d eventos. Esto reemplaza todos tus eventos actuales.</string>
+    <string name="webdav_test_ok">Conexión verificada.</string>
+    <string name="webdav_uploaded">Copia subida y verificada.</string>
+    <string name="webdav_restored">Copia restaurada.</string>
+    <string name="webdav_busy">Contactando con el servidor…</string>
+    <string name="webdav_never">Aún no hay copia en WebDAV.</string>
+    <string name="webdav_last_verified">Última subida: %1$s</string>
+    <string name="webdav_summary_on">Verificada</string>
+    <string name="webdav_summary_pending">Aún sin subir</string>
+    <string name="webdav_error_config">Escribe la URL del servidor.</string>
+    <string name="webdav_error_auth">El servidor rechazó estas credenciales.</string>
+    <string name="webdav_error_not_found">No se encontró la carpeta. Revisa la URL.</string>
+    <string name="webdav_error_server">El servidor devolvió un error. Inténtalo de nuevo.</string>
+    <string name="webdav_error_network">No se pudo conectar con el servidor.</string>
+    <string name="webdav_error_tls">El certificado del servidor fue rechazado.</string>
+    <string name="webdav_error_invalid">El archivo remoto no es una copia válida de CountAway.</string>
+    <string name="webdav_error_retention">La copia se ha subido, pero no se pudieron borrar todas las versiones antiguas. Se volverá a intentar tras la próxima subida.</string>
+    <string name="webdav_error_busy">Otro dispositivo está actualizando las copias o este servidor no admite bloqueos concurrentes seguros. Inténtalo de nuevo en unos instantes.</string>
+    <string name="webdav_error_failed">Falló la copia de WebDAV.</string>
+    <string name="webdav_privacy">Las credenciales se cifran con Android Keystore y solo se envían al servidor HTTPS que indiques. El archivo subido es JSON sin cifrar con tus eventos.</string>
+    <string name="countdown_sync_need_webdav">Configura WebDAV en la app de lectura (Mi → Copia de seguridad).</string>
+    <string name="countdown_sync_done">Sincronizado.</string>
+    <string name="countdown_sync_merged">Datos de la nube combinados.</string>
+    <string name="countdown_sync_never">Aún no sincronizado.</string>
+</resources>

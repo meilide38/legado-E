@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="data_save_failed">No se pudo guardar esta cuenta regresiva. Tus cambios siguen acá.</string>
+    <string name="data_delete_failed">No se pudo eliminar esta cuenta regresiva.</string>
+    <string name="data_newer_version_title">Datos de una versión más nueva</string>
+    <string name="data_newer_version_description">Estos datos fueron creados por una versión más nueva de Ya Estamos. Actualizá la app antes de editarlos.</string>
+    <string name="data_newer_version_edit_blocked">Estos datos fueron creados por una versión más nueva de Ya Estamos. Actualizá la app antes de editarlos.</string>
+    <string name="widget_data_error">Hay un problema con los datos guardados</string>
+    <string name="widget_data_newer_version">Actualizá Ya Estamos para usar estos datos</string>
+    <string name="widget_open_app">Abrí Ya Estamos</string>
+    <string name="backup_import_newer_version">Esta copia fue creada por una versión más nueva de Ya Estamos.</string>
+    <string name="reminder_schedule_unavailable">Este recordatorio tendría que haberse enviado antes de hoy. Elegí una fecha posterior o un recordatorio más cercano.</string>
+    <string name="notification_blocked_title">Las notificaciones están desactivadas</string>
+    <string name="notification_blocked_message">El recordatorio va a quedar guardado, pero Android no lo va a mostrar hasta que habilites las notificaciones de Ya Estamos.</string>
+    <string name="notification_open_settings">Abrir ajustes de notificaciones</string>
+    <string name="title_too_long">El título puede tener hasta %1$d caracteres.</string>
+    <string name="data_conflict_title">La cuenta regresiva cambió</string>
+    <string name="data_conflict_message">Esta cuenta regresiva cambió o fue eliminada en otro lugar. Recargá el último estado guardado o seguí editando este borrador.</string>
+    <string name="data_conflict_reload">Recargar</string>
+    <string name="data_conflict_keep_editing">Seguir editando</string>
+    <string name="language_follow_system_enabled">Siguiendo el idioma del sistema.</string>
+    <string name="event_meta_repeating">%1$s · %2$s · %3$s</string>
+    <string name="schedule_next_occurrence">Próxima fecha: %1$s · Repetición: %2$s.</string>
+    <string name="schedule_next_reminder">Próximo recordatorio: %1$s · alrededor de las 09:00.</string>
+    <string name="schedule_month_end_note">En los meses más cortos, se repite el último día.</string>
+    <string name="schedule_leap_day_note">En los años no bisiestos, el 29 de febrero se repite el 28 de febrero.</string>
+    <string name="unsaved_changes_title">¿Descartar cambios sin guardar?</string>
+    <string name="unsaved_changes_message">Este borrador tiene cambios que todavía no guardaste.</string>
+    <string name="unsaved_changes_discard">Descartar</string>
+    <string name="external_action_unavailable">No hay una app disponible para esta acción.</string>
+    <string name="backup_provider_unavailable">No hay un proveedor de documentos disponible.</string>
+    <string name="share_unavailable">No hay una app disponible para compartir esta cuenta regresiva.</string>
+    <string name="backup_import_confirm_details">Eventos de la copia: %1$d\nGuardados actualmente: %2$d\n\nSe reemplazan todos los eventos actuales. No se restaura la ubicación de los widgets.</string>
+    <string name="backup_import_confirm_details_unknown">Eventos de la copia: %1$d\nNo se pudo leer cuántos hay guardados ahora.\n\nSe reemplazan todos los eventos actuales. No se restaura la ubicación de los widgets.</string>
+    <string name="backup_export_current_first">Exportar actuales primero</string>
+</resources>

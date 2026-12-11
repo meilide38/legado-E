@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.CountAway" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:navigationBarColor">@color/background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:alertDialogTheme">@style/Theme.CountAway.Dialog.Alert</item>
+        <item name="android:datePickerDialogTheme">@style/Theme.CountAway.Dialog.Alert</item>
+    </style>
+
+    <style name="Theme.CountAway.Dialog.Alert" parent="android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:textColorPrimary">@color/foreground</item>
+        <item name="android:textColorSecondary">@color/secondary_text</item>
+        <item name="android:windowBackground">@drawable/dialog_surface_background</item>
+        <item name="android:windowElevation">14dp</item>
+        <item name="android:textColorAlertDialogListItem">@color/foreground</item>
+        <item name="android:listPreferredItemHeightSmall">48dp</item>
+        <item name="android:buttonStyle">@style/Widget.CountAway.Dialog.Button</item>
+        <item name="android:buttonBarPositiveButtonStyle">@style/Widget.CountAway.Dialog.Button</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/Widget.CountAway.Dialog.Button</item>
+        <item name="android:buttonBarNeutralButtonStyle">@style/Widget.CountAway.Dialog.Button</item>
+    </style>
+
+    <style name="Widget.CountAway.Dialog.Button" parent="android:style/Widget.Material.Button.Borderless">
+        <item name="android:background">@drawable/dialog_action_feedback</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:paddingLeft">12dp</item>
+        <item name="android:paddingRight">12dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/accent_text</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="Widget.CountAway.Button.Primary" parent="android:style/Widget.Material.Button">
+        <item name="android:background">@drawable/button_primary</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:paddingLeft">18dp</item>
+        <item name="android:paddingRight">18dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/on_accent</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="Widget.CountAway.Button.Secondary" parent="android:style/Widget.Material.Button">
+        <item name="android:background">@drawable/button_secondary</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:paddingLeft">18dp</item>
+        <item name="android:paddingRight">18dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/foreground</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="Widget.CountAway.Button.Destructive" parent="android:style/Widget.Material.Button">
+        <item name="android:background">@drawable/button_destructive</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingLeft">18dp</item>
+        <item name="android:paddingRight">18dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/danger</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="Widget.CountAway.SmallAction" parent="android:style/Widget.Material.Button.Borderless">
+        <item name="android:background">@drawable/button_secondary</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">96dp</item>
+        <item name="android:paddingLeft">14dp</item>
+        <item name="android:paddingRight">14dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/foreground</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+</resources>

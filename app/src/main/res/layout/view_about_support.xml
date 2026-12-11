@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:id="@+id/projectLinksCard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/surface_card"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <Button
+            android:id="@+id/websiteButton"
+            style="@style/Widget.CountAway.SmallAction"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:drawableStart="@drawable/ic_about_website"
+            android:drawablePadding="6dp"
+            android:gravity="center"
+            android:text="@string/about_website" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/aboutAuthorCredit"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:gravity="center"
+        android:paddingBottom="6dp"
+        android:text="@string/about_author_name"
+        android:textColor="@color/secondary_text"
+        android:textSize="12sp" />
+</LinearLayout>

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="webdav_title">WebDAV backup</string>
+    <string name="webdav_back">Back to About</string>
+    <string name="webdav_provider_label">Provider preset</string>
+    <string-array name="webdav_provider_names">
+        <item>Custom</item>
+        <item>Nextcloud</item>
+        <item>Nutstore</item>
+        <item>Koofr</item>
+        <item>pCloud (EU)</item>
+    </string-array>
+    <string name="webdav_provider_note">You can edit the URL after choosing a preset. Replace the Nextcloud host and USERNAME. Nutstore and Koofr require app-specific passwords; pCloud uses your account email and password.</string>
+    <string name="webdav_last_restored">Last restore: %1$s</string>
+    <string name="webdav_restore_never">No restore recorded yet.</string>
+    <string name="webdav_latest_backup">Latest shared backup</string>
+    <string name="webdav_versions_title">Choose a backup version</string>
+    <string name="webdav_home_upload">Sync now</string>
+    <string name="webdav_home_unconfigured">WebDAV is not configured. Set it up in the reading app.</string>
+    <string name="webdav_home_last_upload">Last upload: %1$s</string>
+    <string name="webdav_home_last_restore">Last restore: %1$s</string>
+    <string name="webdav_home_error">Sync failed: %1$s</string>
+    <string name="webdav_home_uploading">Uploading…</string>
+    <string name="webdav_home_restoring">Loading backup…</string>
+    <string name="webdav_description">Upload one verified JSON copy to your own WebDAV server and restore it on any device.</string>
+    <string name="webdav_configured">WebDAV configured</string>
+    <string name="webdav_not_configured">Not configured</string>
+    <string name="webdav_url_label">Server folder URL</string>
+    <string name="webdav_url_hint">https://dav.example.com/CountAway/</string>
+    <string name="webdav_url_note">Use the exact folder that should hold the file. CountAway-latest.json is written inside it.</string>
+    <string name="webdav_user_label">Username</string>
+    <string name="webdav_password_label">Password</string>
+    <string name="webdav_auto">Upload after changes and daily</string>
+    <string name="webdav_save">Save and test</string>
+    <string name="webdav_backup_now">Back up now</string>
+    <string name="webdav_restore">Merge from cloud</string>
+    <string name="webdav_restore_action">Restore</string>
+    <string name="webdav_restore_confirm_title">Replace events from WebDAV?</string>
+    <string name="webdav_restore_confirm_message">The latest remote copy contains %1$d events. This replaces all current events.</string>
+    <string name="webdav_test_ok">Connection verified.</string>
+    <string name="webdav_uploaded">Backup uploaded and verified.</string>
+    <string name="webdav_restored">Backup restored.</string>
+    <string name="webdav_busy">Contacting the server…</string>
+    <string name="webdav_never">No WebDAV backup yet.</string>
+    <string name="webdav_last_verified">Last upload: %1$s</string>
+    <string name="webdav_summary_on">Verified</string>
+    <string name="webdav_summary_pending">Not uploaded yet</string>
+    <string name="webdav_error_config">Enter the server URL.</string>
+    <string name="webdav_error_auth">The server rejected these credentials.</string>
+    <string name="webdav_error_not_found">The folder was not found. Check the URL.</string>
+    <string name="webdav_error_server">The server returned an error. Try again.</string>
+    <string name="webdav_error_network">Could not reach the server.</string>
+    <string name="webdav_error_tls">The server certificate was rejected.</string>
+    <string name="webdav_error_invalid">The remote file is not a valid CountAway backup.</string>
+    <string name="webdav_error_retention">Backup uploaded, but old versions could not all be deleted. Cleanup will retry after the next upload.</string>
+    <string name="webdav_error_busy">Another device is updating backups, or this server does not support safe concurrent locking. Try again shortly.</string>
+    <string name="webdav_error_failed">The WebDAV backup failed.</string>
+    <string name="webdav_privacy">Credentials are encrypted with Android Keystore and sent only to the HTTPS server you enter. The uploaded file is plain JSON containing your events.</string>
+    <string name="countdown_sync_need_webdav">Configure WebDAV in the reading app first (My → Backup &amp; restore).</string>
+    <string name="countdown_sync_done">Synced.</string>
+    <string name="countdown_sync_merged">Cloud data merged.</string>
+    <string name="countdown_sync_never">Not synced yet.</string>
+</resources>

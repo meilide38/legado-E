@@ -1,0 +1,64 @@
+name: Signed Release Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "覆盖 versionName（留空则使用 yy.MMddHH 自动生成）"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Restore signing key
+        run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > app/legado-e.jks
+          test -s app/legado-e.jks
+
+      - name: Build signed APK
+        env:
+          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          chmod +x gradlew
+          if [ -n "${{ inputs.version }}" ]; then
+            sed -i "/def version = /c def version = \"${{ inputs.version }}\"" app/build.gradle
+          fi
+          ./gradlew :app:assembleAppRelease --no-daemon --stacktrace \
+            -PRELEASE_STORE_FILE=legado-e.jks \
+            -PRELEASE_KEY_ALIAS="$KEY_ALIAS" \
+            -PRELEASE_STORE_PASSWORD="$STORE_PASSWORD" \
+            -PRELEASE_KEY_PASSWORD="$KEY_PASSWORD"
+
+      - name: Verify signature
+        run: |
+          APK=$(find app/build/outputs/apk -name "*.apk" | head -1)
+          echo "APK=$APK"
+          $ANDROID_HOME/build-tools/*/apksigner verify --print-certs "$APK"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: legado-signed-apk
+          path: app/build/outputs/apk/app/release/*.apk
+          if-no-files-found: error

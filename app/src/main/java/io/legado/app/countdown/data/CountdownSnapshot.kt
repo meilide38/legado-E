@@ -1,0 +1,16 @@
+package io.legado.app.countdown.data
+
+import io.legado.app.countdown.model.CountdownEvent
+import java.time.Instant
+
+/** A deleted event marker so removals propagate to other devices instead of being resurrected. */
+data class CountdownTombstone(
+    val id: String,
+    val deletedAt: Instant,
+)
+
+/** Everything a backup document can carry: live events plus deletion markers. */
+data class CountdownSnapshot(
+    val events: List<CountdownEvent>,
+    val tombstones: List<CountdownTombstone> = emptyList(),
+)

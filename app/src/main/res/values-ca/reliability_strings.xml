@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="data_save_failed">No s’ha pogut desar aquest compte enrere. Els canvis continuen aquí.</string>
+    <string name="data_delete_failed">No s’ha pogut eliminar aquest compte enrere.</string>
+    <string name="data_newer_version_title">Dades d’una versió més nova</string>
+    <string name="data_newer_version_description">Aquestes dades s’han creat amb una versió més nova de Ja Queda Poc. Actualitza l’app abans d’editar-les.</string>
+    <string name="data_newer_version_edit_blocked">Aquestes dades s’han creat amb una versió més nova de Ja Queda Poc. Actualitza l’app abans d’editar-les.</string>
+    <string name="widget_data_error">Les dades desades necessiten atenció</string>
+    <string name="widget_data_newer_version">Actualitza Ja Queda Poc per usar aquestes dades</string>
+    <string name="widget_open_app">Obre Ja Queda Poc</string>
+    <string name="backup_import_newer_version">Aquesta còpia s’ha creat amb una versió més nova de Ja Queda Poc.</string>
+    <string name="reminder_schedule_unavailable">Aquest recordatori s’hauria hagut de programar abans d’avui. Tria una data posterior o un recordatori més proper.</string>
+    <string name="notification_blocked_title">Les notificacions estan desactivades</string>
+    <string name="notification_blocked_message">El recordatori quedarà desat, però Android no el mostrarà fins que activis les notificacions de Ja Queda Poc.</string>
+    <string name="notification_open_settings">Obre la configuració de notificacions</string>
+    <string name="title_too_long">El títol pot tenir fins a %1$d caràcters.</string>
+    <string name="data_conflict_title">El compte enrere ha canviat</string>
+    <string name="data_conflict_message">Aquest compte enrere ha canviat o s’ha eliminat en un altre lloc. Torna a carregar l’últim estat desat o continua editant aquest esborrany.</string>
+    <string name="data_conflict_reload">Torna a carregar</string>
+    <string name="data_conflict_keep_editing">Continua editant</string>
+    <string name="language_follow_system_enabled">Seguint l’idioma del sistema.</string>
+    <string name="event_meta_repeating">%1$s · %2$s · %3$s</string>
+    <string name="schedule_next_occurrence">Propera data: %1$s · Repetició: %2$s.</string>
+    <string name="schedule_next_reminder">Proper recordatori: %1$s · cap a les 09:00.</string>
+    <string name="schedule_month_end_note">Als mesos més curts, es repeteix l’últim dia.</string>
+    <string name="schedule_leap_day_note">Els anys no bixests, el 29 de febrer es repeteix el 28 de febrer.</string>
+    <string name="unsaved_changes_title">Vols descartar els canvis sense desar?</string>
+    <string name="unsaved_changes_message">Aquest esborrany té canvis que encara no has desat.</string>
+    <string name="unsaved_changes_discard">Descarta</string>
+    <string name="external_action_unavailable">No hi ha cap app disponible per a aquesta acció.</string>
+    <string name="backup_provider_unavailable">No hi ha cap proveïdor de documents disponible.</string>
+    <string name="share_unavailable">No hi ha cap app disponible per compartir aquest compte enrere.</string>
+    <string name="backup_import_confirm_details">Esdeveniments de la còpia: %1$d\nDesats actualment: %2$d\n\nSe substitueixen tots els esdeveniments actuals. No es restaura la ubicació dels widgets.</string>
+    <string name="backup_import_confirm_details_unknown">Esdeveniments de la còpia: %1$d\nNo s’ha pogut llegir quants n’hi ha desats ara.\n\nSe substitueixen tots els esdeveniments actuals. No es restaura la ubicació dels widgets.</string>
+    <string name="backup_export_current_first">Exporta els actuals primer</string>
+</resources>

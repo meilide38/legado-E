@@ -39,9 +39,11 @@ import java.io.File
  */
 object AppWebDav {
     private const val defaultWebDavUrl = "https://dav.jianguoyun.com/dav/"
+    private const val COUNTDOWN_FILE_NAME = "countaways.json"
     private val bookProgressUrl get() = "${rootWebDavUrl}bookProgress/"
     private val exportsWebDavUrl get() = "${rootWebDavUrl}books/"
     private val bgWebDavUrl get() = "${rootWebDavUrl}background/"
+    private val countdownUrl get() = "${rootWebDavUrl}countdown/"
 
     var authorization: Authorization? = null
         private set
@@ -84,11 +86,29 @@ object AppWebDav {
                 WebDav(bookProgressUrl, mAuthorization).makeAsDir()
                 WebDav(exportsWebDavUrl, mAuthorization).makeAsDir()
                 WebDav(bgWebDavUrl, mAuthorization).makeAsDir()
+                WebDav(countdownUrl, mAuthorization).makeAsDir()
                 val rootBooksUrl = "${rootWebDavUrl}books/"
                 defaultBookWebDav = RemoteBookWebDav(rootBooksUrl, mAuthorization)
                 authorization = mAuthorization
             }
         }
+    }
+
+    /** 倒数日数据与阅读共用同一套 WebDAV 账号，单独放在 countdown 目录下。 */
+    @Throws(Exception::class)
+    suspend fun uploadCountdown(payload: String) {
+        val auth = authorization ?: throw NoStackTraceException("webDav没有配置")
+        WebDav(countdownUrl, auth).makeAsDir()
+        WebDav(countdownUrl + COUNTDOWN_FILE_NAME, auth).upload(payload.toByteArray(Charsets.UTF_8))
+    }
+
+    /** 远端还没有倒数日文件时返回 null，调用方据此决定是否首次上传。 */
+    @Throws(Exception::class)
+    suspend fun downloadCountdown(): String? {
+        val auth = authorization ?: throw NoStackTraceException("webDav没有配置")
+        val webDav = WebDav(countdownUrl + COUNTDOWN_FILE_NAME, auth)
+        if (!webDav.exists()) return null
+        return String(webDav.download(), Charsets.UTF_8)
     }
 
     @Throws(WebDavException::class)

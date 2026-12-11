@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="webdav_title">WebDAV 备份</string>
+    <string name="webdav_back">返回“关于”</string>
+    <string name="webdav_provider_label">服务商预设</string>
+    <string-array name="webdav_provider_names">
+        <item>自定义</item>
+        <item>Nextcloud</item>
+        <item>坚果云</item>
+        <item>Koofr</item>
+        <item>pCloud（欧洲区）</item>
+    </string-array>
+    <string name="webdav_provider_note">选择后仍可修改地址。Nextcloud 需替换服务器域名和 USERNAME；坚果云、Koofr 使用应用专用密码；pCloud 使用账号邮箱和密码。</string>
+    <string name="webdav_last_restored">最近恢复：%1$s</string>
+    <string name="webdav_restore_never">还没有恢复记录。</string>
+    <string name="webdav_latest_backup">最新共享备份</string>
+    <string name="webdav_versions_title">选择要恢复的备份版本</string>
+    <string name="webdav_home_upload">立即同步</string>
+    <string name="webdav_home_unconfigured">尚未配置 WebDAV，请到「阅读 → 我的」中设置。</string>
+    <string name="webdav_home_last_upload">最近上传：%1$s</string>
+    <string name="webdav_home_last_restore">最近恢复：%1$s</string>
+    <string name="webdav_home_error">同步失败：%1$s</string>
+    <string name="webdav_home_uploading">正在上传……</string>
+    <string name="webdav_home_restoring">正在读取备份……</string>
+    <string name="webdav_description">把一份已验证的 JSON 副本上传到你自己的 WebDAV 服务器，并可在任何设备上恢复。</string>
+    <string name="webdav_configured">WebDAV 已配置</string>
+    <string name="webdav_not_configured">未配置</string>
+    <string name="webdav_url_label">服务器文件夹地址</string>
+    <string name="webdav_url_hint">https://dav.example.com/CountAway/</string>
+    <string name="webdav_url_note">填写用于存放文件的文件夹地址，CountAway-latest.json 会写入其中。</string>
+    <string name="webdav_user_label">用户名</string>
+    <string name="webdav_password_label">密码</string>
+    <string name="webdav_auto">修改后及每天自动上传</string>
+    <string name="webdav_save">保存并测试</string>
+    <string name="webdav_backup_now">立即备份</string>
+    <string name="webdav_restore">从云端合并</string>
+    <string name="webdav_restore_action">恢复</string>
+    <string name="webdav_restore_confirm_title">从 WebDAV 替换事件？</string>
+    <string name="webdav_restore_confirm_message">最新的远程副本包含 %1$d 个事件，将替换当前所有事件。</string>
+    <string name="webdav_test_ok">连接已验证。</string>
+    <string name="webdav_uploaded">备份已上传并验证。</string>
+    <string name="webdav_restored">备份已恢复。</string>
+    <string name="webdav_busy">正在连接服务器……</string>
+    <string name="webdav_never">还没有 WebDAV 备份。</string>
+    <string name="webdav_last_verified">最近上传：%1$s</string>
+    <string name="webdav_summary_on">已验证</string>
+    <string name="webdav_summary_pending">尚未上传</string>
+    <string name="webdav_error_config">请填写服务器地址。</string>
+    <string name="webdav_error_auth">服务器拒绝了这组凭据。</string>
+    <string name="webdav_error_not_found">找不到该文件夹，请检查地址。</string>
+    <string name="webdav_error_server">服务器返回错误，请重试。</string>
+    <string name="webdav_error_network">无法连接服务器。</string>
+    <string name="webdav_error_tls">服务器证书被拒绝。</string>
+    <string name="webdav_error_invalid">远程文件不是有效的 CountAway 备份。</string>
+    <string name="webdav_error_retention">备份已上传，但部分旧版本删除失败；下次上传时会重试清理。</string>
+    <string name="webdav_error_busy">另一台设备正在更新备份，或此服务器不支持安全的并发锁定。请稍后重试。</string>
+    <string name="webdav_error_failed">WebDAV 备份失败。</string>
+    <string name="webdav_privacy">凭据使用 Android Keystore 加密保存，并且只会发送到你填写的 HTTPS 服务器。上传的文件是包含事件的明文 JSON。</string>
+    <string name="countdown_sync_need_webdav">请先在「阅读 → 我的 → 备份与恢复」中配置 WebDAV。</string>
+    <string name="countdown_sync_done">已同步。</string>
+    <string name="countdown_sync_merged">已合并云端数据。</string>
+    <string name="countdown_sync_never">尚未同步。</string>
+</resources>

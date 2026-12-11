@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="countdown_background">#061126</color>
+    <color name="surface">#0D1D38</color>
+    <color name="surface_secondary">#132A49</color>
+    <color name="foreground">#F7FAFF</color>
+    <color name="secondary_text">#A9B8CC</color>
+    <color name="countdown_accent">#72E6E2</color>
+    <color name="accent_text">#72E6E2</color>
+    <color name="accent_soft">#123A4C</color>
+    <color name="on_accent">#031331</color>
+    <color name="outline">#203B5C</color>
+    <color name="danger">#FF9AA4</color>
+    <color name="backup_success">#65E0AD</color>
+    <color name="backup_success_soft">#133C33</color>
+    <color name="danger_surface">#3A1C2A</color>
+    <color name="countdown_launcher_background">#031331</color>
+</resources>

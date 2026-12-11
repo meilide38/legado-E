@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_preview_label">Preview</string>
+    <string name="widget_preview_value" translatable="false">—</string>
+    <string name="widget_preview_sample_count" translatable="false">12</string>
+    <string name="widget_background_pulse">Pulse</string>
+    <string name="widget_background_breeze">Breeze</string>
+    <string name="widget_background_ember">Ember</string>
+
+</resources>

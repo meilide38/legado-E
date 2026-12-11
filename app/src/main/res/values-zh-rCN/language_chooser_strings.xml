@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="language_choose">选择语言</string>
+    <string name="language_in_use">%1$s · 正在使用</string>
+    <string name="language_system_choice">使用系统语言 · %1$s</string>
+    <string name="language_state_system">跟随系统</string>
+    <string name="language_state_explicit">已为这个应用单独选择</string>
+    <string name="language_control_description">语言：%1$s。%2$s。选择语言。</string>
+    <string name="language_change_failed">无法更改语言。请重试。</string>
+</resources>

@@ -12,6 +12,7 @@
     <uses-permission android:name="android.permission.DOWNLOAD_WITHOUT_NOTIFICATION" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission
         android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
@@ -538,6 +539,131 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+
+
+        <!-- ============ 倒数日（由 CountAway 迁移） ============ -->
+        <activity
+            android:name=".countdown.ui.MainActivity"
+            android:exported="false"
+            android:label="@string/countdown_app_name"
+            android:theme="@style/Theme.CountAway" />
+
+        <activity
+            android:name=".countdown.ui.CalendarActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CountAway" />
+
+        <activity
+            android:name=".countdown.ui.EditorActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CountAway"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".countdown.ui.AboutActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CountAway" />
+
+        <activity
+            android:name=".countdown.ui.WebDavSettingsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CountAway"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".countdown.ui.AutoBackupSettingsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CountAway" />
+
+        <activity
+            android:name=".countdown.widget.WidgetConfigActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@style/Theme.CountAway">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".countdown.widget.TimeWidgetConfigActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@style/Theme.CountAway">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".countdown.widget.WidgetPinSetupActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CountAway" />
+
+        <service
+            android:name=".countdown.backup.AutoBackupJobService"
+            android:exported="true"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <provider
+            android:name=".countdown.share.ShareImageProvider"
+            android:authorities="${applicationId}.share"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
+        <receiver
+            android:name=".countdown.widget.CountdownWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/countdown_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".countdown.widget.TimeWidgetProvider"
+            android:exported="false"
+            android:label="@string/time_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/time_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".countdown.widget.WidgetRefreshReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".countdown.widget.WidgetPinResultReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".countdown.notification.ArrivalNotificationReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".countdown.notification.NotificationBlockStateReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.app.action.APP_BLOCK_STATE_CHANGED" />
+                <action android:name="android.app.action.NOTIFICATION_CHANNEL_BLOCK_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
 
         <meta-data
             android:name="channel"

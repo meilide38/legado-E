@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="data_save_failed">无法保存这个倒计时。你的修改仍然在。</string>
+    <string name="data_delete_failed">无法删除这个倒计时。</string>
+    <string name="data_newer_version_title">更高版本的 CountAway 数据</string>
+    <string name="data_newer_version_description">这些数据由更新版本的 CountAway 创建。请先更新 CountAway 再编辑。</string>
+    <string name="data_newer_version_edit_blocked">这些数据由更新版本的 CountAway 创建。请先更新 CountAway 再编辑。</string>
+    <string name="widget_data_error">已保存的数据需要处理</string>
+    <string name="widget_data_newer_version">更新 CountAway 才能使用这些数据</string>
+    <string name="widget_open_app">打开 CountAway</string>
+    <string name="backup_import_newer_version">这份备份由更新版本的 CountAway 创建。</string>
+    <string name="reminder_schedule_unavailable">这个提醒的时间会早于今天。请选择更晚的日期或更近的提醒。</string>
+    <string name="notification_blocked_title">通知已关闭</string>
+    <string name="notification_blocked_message">这个提醒会被保存，但在为 CountAway 开启通知之前，Android 不会把它发出来。</string>
+    <string name="notification_open_settings">打开通知设置</string>
+    <string name="title_too_long">倒计时标题最多 %1$d 个字符。</string>
+    <string name="data_conflict_title">倒计时已改变</string>
+    <string name="data_conflict_message">这个倒计时已在别处被修改或删除。请重新加载最新保存的状态，或继续编辑这份草稿。</string>
+    <string name="data_conflict_reload">重新加载</string>
+    <string name="data_conflict_keep_editing">继续编辑</string>
+    <string name="language_follow_system_enabled">正在跟随系统语言。</string>
+    <string name="event_meta_repeating">%1$s · %2$s · %3$s</string>
+    <string name="schedule_next_occurrence">下次：%1$s · 重复：%2$s。</string>
+    <string name="schedule_next_reminder">下次提醒：%1$s · 约 09:00。</string>
+    <string name="schedule_month_end_note">在较短的月份，会在最后一天重复。</string>
+    <string name="schedule_leap_day_note">在非闰年，2 月 29 日会在 2 月 28 日重复。</string>
+    <string name="unsaved_changes_title">放弃未保存的修改？</string>
+    <string name="unsaved_changes_message">你的草稿有尚未保存的修改。</string>
+    <string name="unsaved_changes_discard">放弃</string>
+    <string name="external_action_unavailable">没有可以执行此操作的应用。</string>
+    <string name="backup_provider_unavailable">没有可用的文档提供方。</string>
+    <string name="share_unavailable">没有可以分享这个倒计时的应用。</string>
+    <string name="backup_import_confirm_details">待导入事件：%1$d\n当前已保存：%2$d\n\n所有当前事件都会被替换。小组件位置不会恢复。</string>
+    <string name="backup_import_confirm_details_unknown">待导入事件：%1$d\n无法读取当前已保存的数量。\n\n所有当前事件都会被替换。小组件位置不会恢复。</string>
+    <string name="backup_export_current_first">先导出当前数据</string>
+</resources>

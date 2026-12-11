@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+<string name="notification_timed_due_format">%1$s · 截止 %2$s</string>
+<string name="schedule_reminder_rule_timed">提醒：%1$s · 事件于 %2$s（%3$s）</string>
+<string name="share_timed_now">现在</string>
+<string name="share_timed_less_than_minute">不足 1 分钟</string>
+</resources>

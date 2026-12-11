@@ -1,0 +1,114 @@
+package io.legado.app.countdown.sync
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import io.legado.app.countdown.data.CountdownMerge
+import io.legado.app.countdown.data.CountdownMutations
+import io.legado.app.countdown.data.CountdownRepository
+import io.legado.app.countdown.data.CountdownSnapshot
+import io.legado.app.countdown.data.CountdownStorageCodec
+import io.legado.app.help.AppWebDav
+import kotlinx.coroutines.runBlocking
+import java.time.Instant
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * 双向同步：拉取远端快照 → 按 id 合并 → 本地有变化就落盘 → 远端有变化就上传。
+ * 复用阅读的 WebDAV 账号（AppWebDav），文件固定为 <webdav根>/countdown/countaways.json。
+ */
+object CountdownSync {
+
+    data class Outcome(
+        val uploaded: Boolean,
+        val appliedLocally: Boolean,
+        val eventCount: Int,
+    )
+
+    @Volatile
+    var lastSyncAt: Long = 0L
+        private set
+
+    @Volatile
+    var lastError: String? = null
+        private set
+
+    private val busy = AtomicBoolean(false)
+    private val executor = Executors.newSingleThreadExecutor { task ->
+        Thread(task, "CountAway-WebDavSync").apply { isDaemon = true }
+    }
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val scheduler = Handler(Looper.getMainLooper())
+    private var pending: Runnable? = null
+
+    fun isAvailable(): Boolean = runCatching { AppWebDav.isOk }.getOrDefault(false)
+
+    fun isBusy(): Boolean = busy.get()
+
+    /** 编辑后延迟合并上传，避免连续修改触发多次网络请求。 */
+    fun scheduleSync(context: Context, delayMs: Long = 20_000L) {
+        if (!isAvailable()) return
+        val app = context.applicationContext
+        pending?.let { scheduler.removeCallbacks(it) }
+        val runnable = Runnable {
+            pending = null
+            requestSync(app)
+        }
+        pending = runnable
+        scheduler.postDelayed(runnable, delayMs)
+    }
+
+    /**
+     * Fire-and-forget sync. [onDone] runs on the main thread; it receives null when
+     * another sync is already running (the caller should simply refresh later).
+     */
+    fun requestSync(context: Context, onDone: ((Result<Outcome>?) -> Unit)? = null) {
+        val app = context.applicationContext
+        if (!isAvailable()) {
+            onDone?.let { mainHandler.post { it(null) } }
+            return
+        }
+        if (!busy.compareAndSet(false, true)) {
+            onDone?.let { mainHandler.post { it(null) } }
+            return
+        }
+        executor.execute {
+            val result = runCatching { runBlocking { sync(app) } }
+            busy.set(false)
+            result.exceptionOrNull()?.let { lastError = it.message ?: it.javaClass.simpleName }
+            mainHandler.post { onDone?.invoke(result) }
+        }
+    }
+
+    suspend fun sync(context: Context): Outcome {
+        if (!AppWebDav.isOk) throw IllegalStateException("WEBDAV_NOT_CONFIGURED")
+        val app = context.applicationContext
+        val repository = CountdownRepository(app)
+        val local = repository.loadSnapshot()
+        val remotePayload = AppWebDav.downloadCountdown()
+        val remote = remotePayload?.let { CountdownStorageCodec.decodeSnapshot(it) }
+            ?: CountdownSnapshot(emptyList())
+
+        val merged = if (remotePayload == null) {
+            local
+        } else {
+            CountdownMerge.merge(local, remote, Instant.now())
+        }
+
+        val localChanged = !CountdownMerge.sameContent(merged, local)
+        if (localChanged) {
+            repository.applySyncedSnapshot(merged)
+            CountdownMutations(app).reconcile()
+        }
+
+        val remoteChanged = remotePayload == null || !CountdownMerge.sameContent(merged, remote)
+        if (remoteChanged) {
+            AppWebDav.uploadCountdown(CountdownStorageCodec.encodeSnapshot(merged))
+        }
+
+        lastSyncAt = System.currentTimeMillis()
+        lastError = null
+        return Outcome(remoteChanged, localChanged, merged.events.size)
+    }
+}

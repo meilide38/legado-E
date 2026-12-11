@@ -48,7 +48,8 @@ android {
     }
     defaultConfig {
         applicationId "io.legado.app"
-        minSdk 21
+        // 倒数日模块依赖 Android 8.0 的通知渠道与闹钟行为，故最低版本提升到 26
+        minSdk 26
         targetSdk 36
         versionCode 10000 + gitCommits
         versionName version
