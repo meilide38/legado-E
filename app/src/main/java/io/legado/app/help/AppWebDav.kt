@@ -4,6 +4,7 @@ import android.net.Uri
 import io.legado.app.R
 import io.legado.app.constant.AppLog
 import io.legado.app.constant.PreferKey
+import io.legado.app.countaway.data.CountdownStore
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookProgress
@@ -42,6 +43,7 @@ object AppWebDav {
     private val bookProgressUrl get() = "${rootWebDavUrl}bookProgress/"
     private val exportsWebDavUrl get() = "${rootWebDavUrl}books/"
     private val bgWebDavUrl get() = "${rootWebDavUrl}background/"
+    private val countdownWebDavUrl get() = "${rootWebDavUrl}countdown/"
 
     var authorization: Authorization? = null
         private set
@@ -334,4 +336,37 @@ object AppWebDav {
         }
     }
 
+
+    /**
+     * 同步倒数日：下载云端数据与本地合并，再把合并结果上传。
+     * @return 本地数据是否因合并发生变化
+     */
+    @Throws(Exception::class)
+    suspend fun syncCountdown(): Boolean {
+        val authorization = authorization ?: throw NoStackTraceException("未配置WebDav")
+        if (!NetworkUtils.isAvailable()) throw NoStackTraceException("网络不可用")
+        WebDav(countdownWebDavUrl, authorization).makeAsDir()
+        val eventsDav = WebDav(
+            countdownWebDavUrl + CountdownStore.EVENTS_FILE_NAME, authorization
+        )
+        val metaDav = WebDav(
+            countdownWebDavUrl + CountdownStore.META_FILE_NAME, authorization
+        )
+        val remoteEvents = if (eventsDav.exists()) {
+            String(eventsDav.download(), Charsets.UTF_8)
+        } else null
+        val remoteMeta = if (metaDav.exists()) {
+            String(metaDav.download(), Charsets.UTF_8)
+        } else null
+        val changed = CountdownStore.merge(remoteEvents, remoteMeta)
+        eventsDav.upload(
+            CountdownStore.exportEventsJson().toByteArray(Charsets.UTF_8),
+            "application/json"
+        )
+        metaDav.upload(
+            CountdownStore.exportMetaJson().toByteArray(Charsets.UTF_8),
+            "application/json"
+        )
+        return changed
+    }
 }

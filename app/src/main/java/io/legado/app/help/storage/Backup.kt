@@ -6,6 +6,7 @@ import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import io.legado.app.constant.AppLog
 import io.legado.app.constant.PreferKey
+import io.legado.app.countaway.data.CountdownStore
 import io.legado.app.data.appDb
 import io.legado.app.exception.NoStackTraceException
 import io.legado.app.help.AppWebDav
@@ -79,6 +80,8 @@ object Backup {
             "keyboardAssists.json",
             "dictRule.json",
             "servers.json",
+            CountdownStore.EVENTS_FILE_NAME,
+            CountdownStore.META_FILE_NAME,
             DirectLinkUpload.ruleFileName,
             ReadBookConfig.configFileName,
             ReadBookConfig.shareConfigFileName,
@@ -151,6 +154,16 @@ object Backup {
         writeListToJson(appDb.httpTTSDao.all, "httpTTS.json", backupPath)
         writeListToJson(appDb.keyboardAssistsDao.all, "keyboardAssists.json", backupPath)
         writeListToJson(appDb.dictRuleDao.all, "dictRule.json", backupPath)
+        runCatching {
+            if (CountdownStore.load().isNotEmpty()) {
+                FileUtils.createFileIfNotExist(backupPath + File.separator + CountdownStore.EVENTS_FILE_NAME)
+                    .writeText(CountdownStore.exportEventsJson())
+                FileUtils.createFileIfNotExist(backupPath + File.separator + CountdownStore.META_FILE_NAME)
+                    .writeText(CountdownStore.exportMetaJson())
+            }
+        }.onFailure {
+            AppLog.put("备份倒数日失败\n${it.localizedMessage}", it)
+        }
         GSON.toJson(appDb.serverDao.all).let { json ->
             aes.runCatching {
                 encryptBase64(json)

@@ -9,6 +9,8 @@ import io.legado.app.R
 import io.legado.app.constant.AppConst.androidId
 import io.legado.app.constant.AppLog
 import io.legado.app.constant.PreferKey
+import io.legado.app.countaway.data.CountdownStore
+import io.legado.app.countaway.reminder.CountdownReminder
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookGroup
@@ -195,6 +197,18 @@ object Restore {
             }
         }?.onFailure {
             AppLog.put("恢复服务器配置出错\n${it.localizedMessage}", it)
+        }
+        File(path, CountdownStore.EVENTS_FILE_NAME).takeIf {
+            it.exists()
+        }?.runCatching {
+            val metaFile = File(path, CountdownStore.META_FILE_NAME)
+            CountdownStore.merge(
+                readText(),
+                if (metaFile.exists()) metaFile.readText() else null
+            )
+            CountdownReminder.rescheduleAll(appCtx)
+        }?.onFailure {
+            AppLog.put("恢复倒数日出错\n${it.localizedMessage}", it)
         }
         File(path, DirectLinkUpload.ruleFileName).takeIf {
             it.exists()
