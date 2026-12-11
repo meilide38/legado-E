@@ -21,7 +21,7 @@
 
     <div class="legacy-import"><input ref="legacyInput" type="file" accept=".json,application/json" @change="importLegacySnapshot" /><span>导入旧 Islet 加密快照（需要原恢复密钥；密钥不会保存）</span></div>
     <div class="legacy-import"><input ref="legacyAttachmentInput" type="file" @change="importLegacyAttachment" /><span>导入旧 Islet 加密附件（需填写附件 ID 和原恢复密钥）</span></div>
-    <div class="diary-sync"><button type="button" @click="syncDiary">同步到阅读器 WebDAV</button><span>使用阅读器现有 WebDAV 配置；需要本地密码</span><p v-if="syncMessage">{{ syncMessage }}</p></div>
+    <div class="diary-sync"><button type="button" @click="syncDiary">同步到阅读器 WebDAV</button><span>返回前台或网络恢复时自动检查；发现进度差异会先询问。密码仅保存在本次运行内存。</span><p v-if="syncMessage">{{ syncMessage }}</p></div>
     <section class="diary-tools">
       <input v-model="keyword" placeholder="搜索日记内容" />
       <input v-model="dayFilter" type="date" aria-label="按日期筛选" />
@@ -42,7 +42,7 @@
       </article>
     </section>
     <div v-else class="empty">{{ entries.length ? '没有找到匹配的记录' : '还没有日记。写下第一条吧。' }}</div>
-    <p class="storage-note">第四阶段：日记可通过阅读器现有 WebDAV 同步快照和媒体附件。旧 Islet 加密快照可用原恢复密钥导入。</p>
+    <p class="storage-note">自动同步会在重新进入页面、从后台返回或网络恢复时检查云端；发现本机与云端进度不同时先询问，不会静默覆盖。</p>
   </main>
 </template>
 
@@ -52,7 +52,7 @@ import { useRouter } from 'vue-router'
 import { openDiaryModel, type DiaryEntry, type DiaryModel } from '@/services/diaryModel'
 import { deleteDiaryMedia, readDiaryMedia, saveDiaryMedia } from '@/services/diaryMedia'
 import { decryptLegacyAttachment, decryptLegacyDatabaseSnapshot } from '@/services/legacyIsletCrypto'
-import { syncDiaryWithWebDav } from '@/services/diaryWebDav'
+import { checkDiaryCloudProgress, getDiarySyncPassword, resetDeclinedDiarySnapshot, setDiarySyncPassword, syncDiaryWithWebDav } from '@/services/diaryWebDav'
 
 const router = useRouter()
 const model = ref<DiaryModel>()
@@ -63,6 +63,9 @@ const dayFilter = ref('')
 const editingId = ref('')
 const loadError = ref('')
 const syncMessage = ref('')
+let autoSyncRunning = false
+let lastAutoSyncAt = 0
+let autoSyncTimer: ReturnType<typeof setTimeout> | undefined
 const selectedFile = ref<File>()
 const fileInput = ref<HTMLInputElement>()
 const legacyInput = ref<HTMLInputElement>()
@@ -81,19 +84,56 @@ const refresh = async () => {
   Object.values(mediaUrls.value).forEach(url => URL.revokeObjectURL(url))
   mediaUrls.value = next
 }
-const syncDiary = async () => {
-  if (!model.value) return
-  const password = window.prompt('请输入阅读器本地密码（仅本次使用，不会保存）')
-  if (!password) return
-  syncMessage.value = '正在同步日记与附件…'
+const getSyncPassword = (manual = false) => {
+  let password = getDiarySyncPassword()
+  if (!password || manual) {
+    password = window.prompt('请输入阅读器本地密码（仅保存在当前运行内存，不会写入存储）') ?? ''
+    if (password) setDiarySyncPassword(password)
+  }
+  return password
+}
+const runDiarySync = async (manual = false) => {
+  if (!model.value || autoSyncRunning || !navigator.onLine) return
+  const now = Date.now()
+  if (!manual && now - lastAutoSyncAt < 5000) return
+  autoSyncRunning = true
+  lastAutoSyncAt = now
   try {
-    const count = await syncDiaryWithWebDav(model.value, password)
+    const password = getSyncPassword(manual)
+    if (!password) return
+    if (!manual) {
+      const status = await checkDiaryCloudProgress(model.value, password)
+      if (status === 'same') return
+      if (status === 'declined') return
+    } else {
+      resetDeclinedDiarySnapshot()
+    }
+    syncMessage.value = '正在检查并同步日记…'
+    const result = await syncDiaryWithWebDav(model.value, password)
+    if (result.skipped) {
+      syncMessage.value = '已保留本机和云端原状；下次云端进度变化时再询问。'
+      return
+    }
     await refresh()
-    syncMessage.value = `同步完成，处理了 ${count} 个附件。`
+    syncMessage.value = `同步完成，处理了 ${result.transferred} 个附件。`
   } catch (error) {
     syncMessage.value = error instanceof Error ? error.message : '同步失败'
+    if (/401|未配置|本地密码/.test(syncMessage.value)) setDiarySyncPassword('')
+  } finally {
+    autoSyncRunning = false
   }
 }
+const syncDiary = () => runDiarySync(true)
+const scheduleAutoSync = () => {
+  if (autoSyncTimer) clearTimeout(autoSyncTimer)
+  autoSyncTimer = setTimeout(() => { void runDiarySync(false) }, 700)
+}
+const onDiaryVisibilityChange = () => {
+  if (document.visibilityState === 'visible') scheduleAutoSync()
+}
+const onDiaryPageShow = () => scheduleAutoSync()
+const onDiaryOnline = () => scheduleAutoSync()
+
 const clearSelectedFile = () => {
   if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
   previewUrl.value = ''; selectedFile.value = undefined
@@ -168,8 +208,26 @@ const visibleEntries = computed(() => entries.value.filter(entry => {
 const formatDate = (value: string) => new Date(value).toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' })
 const formatTime = (value: string) => new Date(value).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
 const formatSize = (size = 0) => size < 1048576 ? `${(size / 1024).toFixed(0)} KB` : `${(size / 1048576).toFixed(1)} MB`
-onMounted(async () => { try { model.value = await openDiaryModel(); await refresh() } catch (error) { loadError.value = error instanceof Error ? error.message : '日记数据初始化失败' } })
-onBeforeUnmount(() => { if (previewUrl.value) URL.revokeObjectURL(previewUrl.value); Object.values(mediaUrls.value).forEach(url => URL.revokeObjectURL(url)) })
+onMounted(async () => {
+  try {
+    model.value = await openDiaryModel()
+    await refresh()
+    window.addEventListener('pageshow', onDiaryPageShow)
+    document.addEventListener('visibilitychange', onDiaryVisibilityChange)
+    window.addEventListener('online', onDiaryOnline)
+    scheduleAutoSync()
+  } catch (error) {
+    loadError.value = error instanceof Error ? error.message : '日记数据初始化失败'
+  }
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('pageshow', onDiaryPageShow)
+  document.removeEventListener('visibilitychange', onDiaryVisibilityChange)
+  window.removeEventListener('online', onDiaryOnline)
+  if (autoSyncTimer) clearTimeout(autoSyncTimer)
+  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
+  Object.values(mediaUrls.value).forEach(url => URL.revokeObjectURL(url))
+})
 </script>
 
 <style scoped>
