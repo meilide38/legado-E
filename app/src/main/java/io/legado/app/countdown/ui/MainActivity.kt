@@ -15,6 +15,11 @@ import android.widget.Button
 import android.widget.ListView
 import android.widget.TextView
 import io.legado.app.R
+import io.legado.app.constant.PreferKey
+import io.legado.app.service.WebService
+import io.legado.app.ui.browser.WebViewActivity
+import io.legado.app.utils.getPrefInt
+import splitties.init.appCtx
 import io.legado.app.countdown.backup.AutoBackupScheduler
 import io.legado.app.countdown.countdown.CountdownEventOrder
 import io.legado.app.countdown.countdown.CountdownTime
@@ -125,6 +130,7 @@ class MainActivity : BaseActivity() {
         addCountdownButton.setOnClickListener {
             startActivity(Intent(this, EditorActivity::class.java))
         }
+        findViewById<Button>(R.id.openDiaryButton).setOnClickListener { openDiary() }
         findViewById<View>(R.id.themeButton).setOnClickListener { showThemePicker() }
         findViewById<View>(R.id.aboutButton).setOnClickListener {
             startActivity(Intent(this, AboutActivity::class.java))
@@ -273,6 +279,26 @@ class MainActivity : BaseActivity() {
             }
         }
         scheduleClockTick()
+    }
+
+    private fun openDiary() {
+        val configuredPort = appCtx.getPrefInt(PreferKey.webPort, 1122)
+        val port = configuredPort.takeIf { it in 1024..65530 } ?: 1122
+        val openPage = {
+            if (!isFinishing && !isDestroyed) {
+                startActivity(
+                    Intent(this, WebViewActivity::class.java)
+                        .putExtra("url", "http://127.0.0.1:$port/#/diary")
+                        .putExtra("title", "笔记"),
+                )
+            }
+        }
+        if (WebService.isRun) {
+            openPage()
+        } else {
+            WebService.start(this)
+            clockHandler.postDelayed(openPage, 600L)
+        }
     }
 
     private fun openEditor(event: CountdownEvent) {
