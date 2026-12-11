@@ -277,12 +277,29 @@
             android:textSize="21sp" />
     </LinearLayout>
 
-    <Button
-        android:id="@+id/addCountdownButton"
-        style="@style/Widget.CountAway.Button.Primary"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:text="@string/action_add_countdown" />
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/addCountdownButton"
+            style="@style/Widget.CountAway.Button.Primary"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/action_add_countdown" />
+
+        <Button
+            android:id="@+id/openDiaryButton"
+            style="@style/Widget.CountAway.Button.Secondary"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:contentDescription="笔记"
+            android:text="笔记" />
+    </LinearLayout>
 
 </LinearLayout>
