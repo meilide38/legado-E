@@ -20,6 +20,7 @@
     </section>
 
     <div class="legacy-import"><input ref="legacyInput" type="file" accept=".json,application/json" @change="importLegacySnapshot" /><span>导入旧 Islet 加密快照（需要原恢复密钥；密钥不会保存）</span></div>
+    <div class="legacy-import"><input ref="legacyAttachmentInput" type="file" @change="importLegacyAttachment" /><span>导入旧 Islet 加密附件（需填写附件 ID 和原恢复密钥）</span></div>
     <section class="diary-tools">
       <input v-model="keyword" placeholder="搜索日记内容" />
       <input v-model="dayFilter" type="date" aria-label="按日期筛选" />
@@ -49,7 +50,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { openDiaryModel, type DiaryEntry, type DiaryModel } from '@/services/diaryModel'
 import { deleteDiaryMedia, readDiaryMedia, saveDiaryMedia } from '@/services/diaryMedia'
-import { decryptLegacyDatabaseSnapshot } from '@/services/legacyIsletCrypto'
+import { decryptLegacyAttachment, decryptLegacyDatabaseSnapshot } from '@/services/legacyIsletCrypto'
 
 const router = useRouter()
 const model = ref<DiaryModel>()
@@ -62,6 +63,7 @@ const loadError = ref('')
 const selectedFile = ref<File>()
 const fileInput = ref<HTMLInputElement>()
 const legacyInput = ref<HTMLInputElement>()
+const legacyAttachmentInput = ref<HTMLInputElement>()
 const previewUrl = ref('')
 const mediaUrls = ref<Record<string, string>>({})
 const refresh = async () => {
@@ -70,7 +72,7 @@ const refresh = async () => {
   const next: Record<string, string> = {}
   for (const entry of entries.value) {
     if (entry.kind !== 'attachment') continue
-    const blob = await readDiaryMedia(entry.id)
+    const blob = await readDiaryMedia(entry.attachmentId ?? entry.id)
     if (blob) next[entry.id] = URL.createObjectURL(blob)
   }
   Object.values(mediaUrls.value).forEach(url => URL.revokeObjectURL(url))
@@ -80,6 +82,25 @@ const clearSelectedFile = () => {
   if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
   previewUrl.value = ''; selectedFile.value = undefined
   if (fileInput.value) fileInput.value.value = ''
+}
+const importLegacyAttachment = async (event: Event) => {
+  const file = (event.target as HTMLInputElement).files?.[0]
+  if (!file || !model.value) return
+  const attachmentId = window.prompt('请输入旧 Islet 附件 ID（从旧日记数据中查看）')
+  if (!attachmentId) return
+  const recoveryKey = window.prompt('请输入旧 Islet 恢复密钥（仅用于本次迁移，不会保存）')
+  if (!recoveryKey) return
+  try {
+    const mimeType = model.value.getAttachmentMimeType(attachmentId) ?? 'application/octet-stream'
+    const blob = await decryptLegacyAttachment(file, recoveryKey, mimeType)
+    await saveDiaryMedia(attachmentId, new File([blob], attachmentId, { type: mimeType }))
+    await refresh()
+    window.alert('旧附件已解密并导入本机。')
+  } catch (error) {
+    window.alert(error instanceof Error ? error.message : '旧附件导入失败')
+  } finally {
+    if (legacyAttachmentInput.value) legacyAttachmentInput.value.value = ''
+  }
 }
 const importLegacySnapshot = async (event: Event) => {
   const file = (event.target as HTMLInputElement).files?.[0]

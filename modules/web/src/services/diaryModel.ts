@@ -97,6 +97,11 @@ export class DiaryModel {
     }).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
+  getAttachmentMimeType(id: string): string | undefined {
+    const record = this.attachments.get(id) as { mimeType?: string } | undefined;
+    return record?.mimeType;
+  }
+
   importLegacySnapshot(snapshot: Uint8Array): void {
     this.doc.import(snapshot);
     this.persist();
