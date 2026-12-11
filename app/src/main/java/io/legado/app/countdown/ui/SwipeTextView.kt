@@ -24,7 +24,7 @@ class SwipeTextView @JvmOverloads constructor(
     private var swiping = false
 
     init {
-        isHorizontallyScrollable = true
+        setHorizontallyScrolling(true)
         maxLines = 1
         isClickable = true
     }
