@@ -4,7 +4,7 @@ on:
   # One final build for the completed task branch; no build per file/commit.
   push:
     branches:
-      - codex/countdown-webdav-release-20261211
+      - codex/islet-integration-20261212
   workflow_dispatch:
     inputs:
       version:
