@@ -292,7 +292,10 @@ class MainActivity : BaseActivity() {
     }
 
     private fun openWebDavSettings() {
-        startActivity(Intent(this, WebDavSettingsActivity::class.java))
+        startActivity(
+            Intent(this, io.legado.app.ui.config.ConfigActivity::class.java)
+                .putExtra("configTag", io.legado.app.ui.config.ConfigTag.BACKUP_CONFIG),
+        )
     }
 
     /** Upload only: never pull or overwrite local data as a side effect. */

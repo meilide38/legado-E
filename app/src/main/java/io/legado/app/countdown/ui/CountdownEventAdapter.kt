@@ -166,9 +166,8 @@ class CountdownEventAdapter(
         }
         view.findViewById<TextView>(R.id.eventTitle).apply {
             text = event.title
-            maxLines = 1
+            maxLines = Int.MAX_VALUE
             ellipsize = null
-            scrollTo(0, 0)
             contentDescription = event.title
         }
         val eventType = context.getString(EventTypePresentation.labelRes(event.type))

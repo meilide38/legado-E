@@ -44,6 +44,8 @@ object AppWebDav {
     private val exportsWebDavUrl get() = "${rootWebDavUrl}books/"
     private val bgWebDavUrl get() = "${rootWebDavUrl}background/"
     private val countdownUrl get() = "${rootWebDavUrl}countdown/"
+    /** Shared backup folder for CountAway, using the reader app WebDAV account. */
+    val countdownBackupBaseUrl: String get() = countdownUrl
 
     var authorization: Authorization? = null
         private set

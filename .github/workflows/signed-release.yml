@@ -1,6 +1,7 @@
 name: Signed Release Build
 
 on:
+  # One final build for the completed task branch; no build per file/commit.
   push:
     branches:
       - codex/countdown-webdav-release-20261211
