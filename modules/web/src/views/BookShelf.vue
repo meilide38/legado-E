@@ -4,6 +4,7 @@
       <div class="navigation-title-wrapper">
         <div class="navigation-title">阅读</div>
         <div class="navigation-sub-title">清风不识字，何故乱翻书</div>
+        <button class="diary-entry" @click="router.push('/diary')">打开日记 →</button>
       </div>
       <div class="search-wrapper">
         <el-input
@@ -320,6 +321,17 @@ onMounted(() => {
       font-size: 24px;
       font-weight: 500;
       font-family: FZZCYSK;
+    }
+
+    .diary-entry {
+      margin-top: 16px;
+      padding: 8px 14px;
+      border: 1px solid #e3e3e3;
+      border-radius: 20px;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      font-size: 13px;
     }
 
     .navigation-sub-title {
