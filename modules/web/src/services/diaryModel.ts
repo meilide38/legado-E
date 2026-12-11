@@ -102,6 +102,15 @@ export class DiaryModel {
     return record?.mimeType;
   }
 
+  exportSnapshot(): string {
+    return toBase64(this.doc.export({ mode: 'snapshot' }));
+  }
+
+  mergeSnapshot(snapshot: string): void {
+    this.doc.import(fromBase64(snapshot));
+    this.persist();
+  }
+
   importLegacySnapshot(snapshot: Uint8Array): void {
     this.doc.import(snapshot);
     this.persist();

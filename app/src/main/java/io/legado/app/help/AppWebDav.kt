@@ -104,6 +104,48 @@ object AppWebDav {
         WebDav(countdownUrl + COUNTDOWN_FILE_NAME, auth).upload(payload.toByteArray(Charsets.UTF_8))
     }
 
+
+
+    /** 日记快照与媒体附件共用阅读器已配置的 WebDAV 账号。 */
+    private val diaryWebDavUrl get() = "${rootWebDavUrl}diary/"
+    private fun validateDiaryFileId(id: String) {
+        require(id.matches(Regex("[A-Za-z0-9._-]{1,128}"))) { "日记附件 ID 无效" }
+    }
+
+    suspend fun uploadDiarySnapshot(payload: String) {
+        val auth = authorization ?: throw NoStackTraceException("WebDAV 未配置")
+        WebDav(diaryWebDavUrl, auth).makeAsDir()
+        WebDav(diaryWebDavUrl + "snapshot.txt", auth).upload(payload.toByteArray(Charsets.UTF_8), "text/plain")
+    }
+
+    suspend fun downloadDiarySnapshot(): String? {
+        val auth = authorization ?: throw NoStackTraceException("WebDAV 未配置")
+        val remote = WebDav(diaryWebDavUrl + "snapshot.txt", auth)
+        if (!remote.exists()) return null
+        return String(remote.download(), Charsets.UTF_8)
+    }
+
+    suspend fun uploadDiaryAttachment(id: String, file: File, contentType: String) {
+        validateDiaryFileId(id)
+        val auth = authorization ?: throw NoStackTraceException("WebDAV 未配置")
+        WebDav(diaryWebDavUrl, auth).makeAsDir()
+        WebDav(diaryWebDavUrl + id, auth).upload(file, contentType.ifBlank { "application/octet-stream" })
+    }
+
+    suspend fun downloadDiaryAttachment(id: String): ByteArray? {
+        validateDiaryFileId(id)
+        val auth = authorization ?: throw NoStackTraceException("WebDAV 未配置")
+        val remote = WebDav(diaryWebDavUrl + id, auth)
+        if (!remote.exists()) return null
+        return remote.download()
+    }
+
+    suspend fun deleteDiaryAttachment(id: String) {
+        validateDiaryFileId(id)
+        val auth = authorization ?: throw NoStackTraceException("WebDAV 未配置")
+        WebDav(diaryWebDavUrl + id, auth).delete()
+    }
+
     /** 远端还没有倒数日文件时返回 null，调用方据此决定是否首次上传。 */
     @Throws(Exception::class)
     suspend fun downloadCountdown(): String? {

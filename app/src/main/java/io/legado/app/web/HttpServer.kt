@@ -8,6 +8,10 @@ import io.legado.app.api.controller.BookSourceController
 import io.legado.app.api.controller.ReplaceRuleController
 import io.legado.app.api.controller.RssSourceController
 import io.legado.app.help.coroutine.Coroutine
+import io.legado.app.help.AppWebDav
+import io.legado.app.help.config.LocalConfig
+import java.io.File
+import java.security.MessageDigest
 import io.legado.app.service.WebService
 import io.legado.app.utils.GSON
 import io.legado.app.utils.LogUtils
@@ -35,6 +39,7 @@ class HttpServer(port: Int) : NanoHTTPD(port) {
         }
 
         try {
+            if (uri.startsWith("/diary/")) return handleDiaryRequest(session)
             when (session.method) {
                 Method.OPTIONS -> {
                     val response = newFixedLengthResponse("")
