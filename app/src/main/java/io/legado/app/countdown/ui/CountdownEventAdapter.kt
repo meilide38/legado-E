@@ -2,7 +2,6 @@ package io.legado.app.countdown.ui
 
 import android.content.Context
 import android.graphics.Typeface
-import android.text.TextUtils
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -95,7 +94,7 @@ class CountdownEventAdapter(
                 val days = timeDaysText(event, now)
                 if (statusView.text.toString() != days) statusView.text = days
                 statusView.contentDescription = days
-                val title = EventTransport.preview(event.title)
+                val title = event.title
                 val meta = row.findViewById<TextView>(R.id.eventMeta).text
                 val status = row.findViewById<TextView>(R.id.eventStatus).contentDescription
                 row.contentDescription = listOf(title, meta, timeAccessibilityText(event, now), status).joinToString(", ")
@@ -166,10 +165,10 @@ class CountdownEventAdapter(
             contentDescription = context.getString(EventIconPresentation.labelRes(event.icon))
         }
         view.findViewById<TextView>(R.id.eventTitle).apply {
-            text = EventTransport.preview(event.title)
-            maxLines = if (timed == null) Int.MAX_VALUE else 2
-            ellipsize = if (timed == null) null else TextUtils.TruncateAt.END
-            contentDescription = EventTransport.preview(event.title)
+            text = event.title
+            maxLines = Int.MAX_VALUE
+            ellipsize = null
+            contentDescription = event.title
         }
         val eventType = context.getString(EventTypePresentation.labelRes(event.type))
         val dateText = value.displayDate.format(dateFormatter)
@@ -212,7 +211,7 @@ class CountdownEventAdapter(
         ArrivalIllustration.bindHome(context, view.findViewById(R.id.eventArrival),
             ArrivalStage.from(value.countdownStatus))
         val sectionDescription = bindSectionHeader(view, position, event)
-        view.contentDescription = listOfNotNull(sectionDescription, EventTransport.preview(event.title), meta,
+        view.contentDescription = listOfNotNull(sectionDescription, event.title, meta,
             if (timed != null) timeAccessibilityText(event, currentTime) else null, statusView.contentDescription)
             .joinToString(", ")
         bindAddWidgetAction(view, event)
