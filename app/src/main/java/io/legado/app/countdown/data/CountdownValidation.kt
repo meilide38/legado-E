@@ -11,7 +11,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 object CountdownValidation {
-    const val MAX_TITLE_LENGTH = 256
+    const val MAX_TITLE_LENGTH = Int.MAX_VALUE
     const val MAX_EVENTS = 10_000
     const val MAX_PAYLOAD_BYTES = 5 * 1024 * 1024
 
