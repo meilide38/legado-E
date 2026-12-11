@@ -288,7 +288,7 @@ class MainActivity : BaseActivity() {
             if (!isFinishing && !isDestroyed) {
                 startActivity(
                     Intent(this, WebViewActivity::class.java)
-                        .putExtra("url", "http://127.0.0.1:$port/#/diary")
+                        .putExtra("url", "http://127.0.0.1:$port/vue/index.html#/diary")
                         .putExtra("title", "笔记"),
                 )
             }
