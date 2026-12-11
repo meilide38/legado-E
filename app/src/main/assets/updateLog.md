@@ -2,6 +2,9 @@
 欢迎关注公众号[阅读Plus]即时了解软件更新资讯  
 <img src="https://open.weixin.qq.com/qr/code?username=legado_plus" width="200">
 
+**测试版说明**
+- 集成日记功能，供测试验证。
+
 ## cronet版本: 128.0.6613.40
 
 **2026/07/15**
