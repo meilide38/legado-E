@@ -1,7 +1,7 @@
 <template>
   <main class="diary-page">
     <header class="diary-header">
-      <button class="back" @click="router.push('/')">‹ 返回书架</button>
+      <button class="back" @click="closeDiary">‹ 返回倒数日</button>
       <div><h1>日记</h1><p>把今天记下来</p></div>
       <span class="count">{{ entries.length }} 条记录</span>
     </header>
@@ -55,6 +55,7 @@ import { decryptLegacyAttachment, decryptLegacyDatabaseSnapshot } from '@/servic
 import { checkDiaryCloudProgress, getDiarySyncPassword, resetDeclinedDiarySnapshot, setDiarySyncPassword, syncDiaryWithWebDav } from '@/services/diaryWebDav'
 
 const router = useRouter()
+const closeDiary = () => window.close()
 const model = ref<DiaryModel>()
 const entries = ref<DiaryEntry[]>([])
 const draft = ref('')
