@@ -70,7 +70,12 @@ jobs:
       - name: Verify signature
         run: |
           APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | tail -1)
-          for f in out/*.apk; do $APKSIGNER verify --print-certs "$f" | head -4; done
+          AAPT2=$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1)
+          for f in out/*.apk; do
+            echo "::notice title=signer::$($APKSIGNER verify --verbose --print-certs "$f" | grep -E 'Verifies|Signer #1 certificate (DN|SHA-256)|v[1-4] scheme' | tr '\n' ' ')"
+            echo "::notice title=badging::$($AAPT2 dump badging "$f" | grep -E '^package:' | head -1)"
+            echo "::notice title=countdown::$($AAPT2 dump xmltree "$f" --file AndroidManifest.xml | grep -c -E 'CountdownActivity|CountdownReminderReceiver') manifest entries"
+          done
 
       - uses: actions/upload-artifact@v5
         with:
