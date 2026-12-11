@@ -1,6 +1,9 @@
 name: Signed Release Build
 
 on:
+  push:
+    branches:
+      - codex/countdown-webdav-release-20261211
   workflow_dispatch:
     inputs:
       version:
