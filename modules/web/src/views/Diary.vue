@@ -6,7 +6,7 @@
       <span class="count">{{ entries.length }} 条记录</span>
     </header>
 
-    <section class="diary-compose">
+    <p v-if="loadError" class="load-error">{{ loadError }}</p>\n    <section class="diary-compose">
       <textarea v-model="draft" rows="4" placeholder="今天发生了什么？"></textarea>
       <div class="compose-footer">
         <span>{{ editingId ? '正在编辑记录' : '仅保存在当前设备' }}</span>
@@ -36,54 +36,47 @@
       </article>
     </section>
     <div v-else class="empty">{{ entries.length ? '没有找到匹配的记录' : '还没有日记。写下第一条吧。' }}</div>
-    <p class="storage-note">第一阶段：本机文字日记。图片、音视频、Loro 数据兼容和 legado WebDAV 同步仍在后续整合。</p>
+    <p class="storage-note">第二阶段：使用 Loro CRDT 保存日记快照；数据仍保存在本机，跨设备同步将在后续接入。</p>
   </main>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { openDiaryModel, type DiaryEntry, type DiaryModel } from '@/services/diaryModel'
 
-type DiaryEntry = { id: string; content: string; createdAt: string; updatedAt: string }
-const storageKey = 'legado.diary.entries.v1'
 const router = useRouter()
+const model = ref<DiaryModel>()
 const entries = ref<DiaryEntry[]>([])
 const draft = ref('')
 const keyword = ref('')
 const dayFilter = ref('')
 const editingId = ref('')
+const loadError = ref('')
 
-const persist = () => localStorage.setItem(storageKey, JSON.stringify(entries.value))
-const load = () => {
-  try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) || '[]')
-    if (Array.isArray(saved)) entries.value = saved.filter((item): item is DiaryEntry =>
-      item && typeof item.id === 'string' && typeof item.content === 'string' &&
-      typeof item.createdAt === 'string' && typeof item.updatedAt === 'string')
-  } catch { entries.value = [] }
+const refresh = () => {
+  if (model.value) entries.value = model.value.list()
 }
 const saveEntry = () => {
   const content = draft.value.trim()
-  if (!content) return
-  const now = new Date().toISOString()
-  if (editingId.value) {
-    const item = entries.value.find(entry => entry.id === editingId.value)
-    if (item) { item.content = content; item.updatedAt = now }
-  } else {
-    entries.value.unshift({ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, content, createdAt: now, updatedAt: now })
-  }
-  entries.value.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-  persist()
+  if (!content || !model.value) return
+  if (editingId.value) model.value.update(editingId.value, content)
+  else model.value.add(content)
+  refresh()
   draft.value = ''
   editingId.value = ''
 }
-const startEdit = (entry: DiaryEntry) => { editingId.value = entry.id; draft.value = entry.content; window.scrollTo({ top: 0, behavior: 'smooth' }) }
+const startEdit = (entry: DiaryEntry) => {
+  editingId.value = entry.id
+  draft.value = entry.content
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
 const cancelEdit = () => { editingId.value = ''; draft.value = '' }
 const removeEntry = (id: string) => {
   if (!window.confirm('确定删除这条日记吗？此操作不可撤销。')) return
-  entries.value = entries.value.filter(entry => entry.id !== id)
+  model.value?.remove(id)
   if (editingId.value === id) cancelEdit()
-  persist()
+  refresh()
 }
 const visibleEntries = computed(() => entries.value.filter(entry => {
   const matchesText = !keyword.value || entry.content.toLowerCase().includes(keyword.value.toLowerCase())
@@ -92,8 +85,15 @@ const visibleEntries = computed(() => entries.value.filter(entry => {
 }))
 const formatDate = (value: string) => new Date(value).toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' })
 const formatTime = (value: string) => new Date(value).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
-onMounted(load)
-watch(entries, persist, { deep: true })
+
+onMounted(async () => {
+  try {
+    model.value = await openDiaryModel()
+    refresh()
+  } catch (error) {
+    loadError.value = error instanceof Error ? error.message : '日记数据初始化失败'
+  }
+})
 </script>
 
 <style scoped>
@@ -106,6 +106,6 @@ textarea{box-sizing:border-box;width:100%;resize:vertical;border:0;outline:0;fon
 .compose-footer{display:flex;justify-content:space-between;align-items:center;color:#aaa;font-size:12px}.compose-footer button,.bubble footer button,.diary-tools button{border:0;background:none;color:#777;cursor:pointer;padding:7px 10px}.compose-footer .save{background:#333;color:white;border-radius:9px;padding:9px 16px}.compose-footer .save:disabled{opacity:.35;cursor:not-allowed}.compose-footer .cancel{margin-right:5px}
 .diary-tools{display:flex;gap:10px;max-width:760px;margin:0 auto 24px}.diary-tools input{min-width:0;box-sizing:border-box;border:1px solid #e6e6e1;border-radius:10px;padding:10px 12px;background:#fff;font:inherit}.diary-tools input:first-child{flex:1}
 .timeline{max-width:760px;margin:0 auto}.entry{margin:0 0 20px 14px;padding-left:20px;border-left:1px solid #ddd}.entry-date{position:relative;margin-bottom:8px;color:#999;font-size:12px}.entry-date:before{position:absolute;content:'';width:7px;height:7px;left:-24px;top:4px;border-radius:50%;background:#aaa}.bubble{padding:14px 16px}.bubble p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;font-size:15px}.bubble footer{display:flex;justify-content:flex-end;align-items:center;margin-top:8px;color:#aaa;font-size:11px}.bubble footer time{margin-right:auto}.bubble footer button{font-size:12px}.bubble footer .delete{color:#b66}
-.empty{max-width:760px;margin:70px auto;text-align:center;color:#aaa;font-size:14px}.storage-note{max-width:760px;margin:32px auto 10px;color:#aaa;font-size:11px;line-height:1.6}
+.empty{max-width:760px;margin:70px auto;text-align:center;color:#aaa;font-size:14px}.load-error{max-width:760px;margin:0 auto 12px;color:#b66;font-size:13px}.storage-note{max-width:760px;margin:32px auto 10px;color:#aaa;font-size:11px;line-height:1.6}
 @media(max-width:600px){.diary-page{padding:18px 14px}.diary-header{gap:10px}.diary-tools{flex-wrap:wrap}.diary-tools input:first-child{flex-basis:100%}.count{font-size:11px}}
 </style>
