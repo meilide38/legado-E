@@ -29,9 +29,9 @@ async function request(path: string, password: string, init: RequestInit = {}): 
 }
 
 /** Check for a changed cloud snapshot without modifying local data. */
-export async function checkDiaryCloudProgress(model: DiaryModel, password: string): Promise<'same' | 'changed' | 'declined'> {
+export async function checkDiaryCloudProgress(model: DiaryModel, password: string): Promise<'same' | 'changed' | 'declined' | 'empty'> {
   const remote = await request('/diary/snapshot', password);
-  if (!remote.ok) return 'same';
+  if (!remote.ok) return 'empty';
   const snapshot = await remote.text();
   if (snapshot === model.exportSnapshot()) {
     declinedSnapshot = '';
