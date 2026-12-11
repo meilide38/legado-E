@@ -42,12 +42,14 @@
         android:scaleType="centerInside"
         android:tint="@color/countdown_accent" />
 
-    <TextView
+    <io.legado.app.countdown.ui.SwipeTextView
         android:id="@+id/eventTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:breakStrategy="simple"
         android:hyphenationFrequency="none"
+        android:maxLines="1"
+        android:singleLine="true"
         android:textColor="@color/foreground"
         android:textSize="17sp"
         android:textStyle="bold" />
