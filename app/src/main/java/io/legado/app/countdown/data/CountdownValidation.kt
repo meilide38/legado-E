@@ -11,7 +11,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 object CountdownValidation {
-    const val MAX_TITLE_LENGTH = Int.MAX_VALUE
+    const val MAX_TITLE_LENGTH = 256
     const val MAX_EVENTS = 10_000
     const val MAX_PAYLOAD_BYTES = 5 * 1024 * 1024
 
@@ -27,6 +27,7 @@ object CountdownValidation {
             if (
                 event.id.isBlank() ||
                 event.title.isBlank() ||
+                event.title.length > MAX_TITLE_LENGTH ||
                 !CountdownDateDomain.contains(event.date) ||
                 !ids.add(event.id) ||
                 ((event.eventTime == null) != (event.eventZone == null)) ||
