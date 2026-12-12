@@ -16,6 +16,8 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.ValueCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.addCallback
 import androidx.activity.viewModels
 import androidx.core.view.size
@@ -83,6 +85,16 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
     private var isfullscreen = false
     private var wasScreenOff = false
     private var needClearHistory = true
+    private var filePathCallback: ValueCallback<Array<Uri>>? = null
+    private val openDocument = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        filePathCallback?.onReceiveValue(uri?.let { arrayOf(it) })
+        filePathCallback = null
+    }
+    private val openMultipleDocuments =
+        registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+            filePathCallback?.onReceiveValue(if (uris.isEmpty()) null else uris.toTypedArray())
+            filePathCallback = null
+        }
     private val saveImage = registerForActivityResult(HandleFileContract()) {
         it.uri?.let { uri ->
             ACache.get().put(imagePathKey, uri.toString())
@@ -376,6 +388,33 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
     inner class CustomWebChromeClient : WebChromeClient() {
         override fun getDefaultVideoPoster(): Bitmap {
             return super.getDefaultVideoPoster() ?: createBitmap(100, 100)
+        }
+
+        override fun onShowFileChooser(
+            webView: WebView?,
+            filePathCallback: ValueCallback<Array<Uri>>?,
+            fileChooserParams: FileChooserParams?
+        ): Boolean {
+            this@WebViewActivity.filePathCallback?.onReceiveValue(null)
+            this@WebViewActivity.filePathCallback = filePathCallback
+            val mimeTypes = fileChooserParams?.acceptTypes
+                ?.filter { it.isNotBlank() }
+                ?.distinct()
+                ?.toTypedArray()
+                ?.takeIf { it.isNotEmpty() }
+                ?: arrayOf("*/*")
+            return try {
+                if (fileChooserParams?.mode == FileChooserParams.MODE_OPEN_MULTIPLE) {
+                    openMultipleDocuments.launch(mimeTypes)
+                } else {
+                    openDocument.launch(mimeTypes.firstOrNull() ?: "*/*")
+                }
+                true
+            } catch (error: Exception) {
+                filePathCallback?.onReceiveValue(null)
+                this@WebViewActivity.filePathCallback = null
+                false
+            }
         }
 
         override fun onProgressChanged(view: WebView?, newProgress: Int) {

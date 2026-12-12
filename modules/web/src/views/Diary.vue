@@ -5,12 +5,21 @@
       <div class="chat-title-wrap">
         <h1>私人日记</h1>
       </div>
-      <button class="sync-button" type="button" :aria-label="syncMessage || '同步日记'" @click="syncDiary">↻</button>
+      <details ref="moreMenu" class="more-menu">
+        <summary aria-label="更多操作">···</summary>
+        <div class="more-menu-panel">
+          <button type="button" @click="closeMoreMenu(); syncDiary()">同步日记</button>
+          <button v-if="dayFilter" type="button" @click="dayFilter = ''; closeMoreMenu()">清除日期筛选</button>
+        </div>
+      </details>
     </header>
     <div class="filter-tools">
       <div class="tool-fields">
         <input v-model="keyword" class="search-input" type="search" placeholder="搜索聊天记录" aria-label="搜索日记" />
-        <input v-model="dayFilter" class="date-input" type="date" aria-label="按日期查看日记" />
+        <label class="date-picker-button" :class="{ 'has-date': dayFilter }" aria-label="按日期筛选">
+          <span aria-hidden="true">▦</span>
+          <input v-model="dayFilter" class="date-input" type="date" aria-label="按日期查看日记" />
+        </label>
       </div>
     </div>
     <p v-if="loadError" class="load-error">{{ loadError }}</p>
@@ -39,10 +48,13 @@
             </template>
             <footer class="message-actions">
               <time>{{ formatTime(entry.createdAt) }}</time>
-              <button type="button" @click="setReply(entry)">引用</button>
-              <button type="button" @click="setTimeMachine(entry)">时间</button>
-              <button v-if="entry.kind !== 'attachment'" type="button" @click="startEdit(entry)">编辑</button>
-              <button type="button" class="delete-button" @click="removeEntry(entry)">删除</button>
+              <button class="message-more" type="button" aria-label="消息操作" @click="toggleActions(entry.id)">···</button>
+              <div v-if="activeActionsId === entry.id" class="message-action-menu">
+                <button type="button" @click="setReply(entry); activeActionsId = ''">引用</button>
+                <button type="button" @click="setTimeMachine(entry); activeActionsId = ''">时间</button>
+                <button v-if="entry.kind !== 'attachment'" type="button" @click="startEdit(entry); activeActionsId = ''">编辑</button>
+                <button type="button" class="delete-button" @click="removeEntry(entry); activeActionsId = ''">删除</button>
+              </div>
             </footer>
           </div>
           <div v-if="identityById(entry.identityId)?.messagePosition !== 'left'" class="avatar" :aria-label="identityById(entry.identityId)?.name || '我'">
@@ -62,11 +74,14 @@
       <button class="tool-button" type="button" aria-label="添加图片、视频或音频" @click="fileInput?.click()">＋</button>
       <input ref="fileInput" class="hidden-file" type="file" accept="image/*,video/*,audio/*" @change="chooseFile" />
       <button class="tool-button time-tool" type="button" aria-label="设置消息时间" @click="setComposerTime">◷</button>
-      <select v-model="selectedIdentityId" class="identity-select" aria-label="选择消息身份" @change="handleIdentityChoice">
-        <option value="">我</option>
-        <option value="__new__">＋ 新身份</option>
-        <option v-for="identity in identities" :key="identity.id" :value="identity.id">{{ identity.name }}</option>
-      </select>
+      <details ref="identityPicker" class="identity-picker">
+        <summary aria-label="选择消息身份">{{ selectedIdentityName }}⌄</summary>
+        <div class="identity-picker-panel">
+          <button type="button" @click="selectIdentity('')">我</button>
+          <button v-for="identity in identities" :key="identity.id" type="button" @click="selectIdentity(identity.id)">{{ identity.name }}</button>
+          <button type="button" @click="handleIdentityChoice">＋ 新身份</button>
+        </div>
+      </details>
       <textarea v-model="draft" rows="1" class="composer-input" placeholder="输入日记内容…" @keydown.enter.exact.prevent="saveEntry"></textarea>
       <button class="send-button" type="button" :disabled="!draft.trim() && !selectedFile" @click="saveEntry">发送</button>
     </footer>
@@ -94,8 +109,11 @@ const draft = ref('')
 const keyword = ref('')
 const dayFilter = ref('')
 const editingId = ref('')
+const activeActionsId = ref('')
 const loadError = ref('')
 const syncMessage = ref('')
+const moreMenu = ref<HTMLDetailsElement>()
+const identityPicker = ref<HTMLDetailsElement>()
 let autoSyncRunning = false
 let lastAutoSyncAt = 0
 let autoSyncTimer: ReturnType<typeof setTimeout> | undefined
@@ -147,6 +165,7 @@ const runDiarySync = async (manual = false) => {
   }
 }
 const syncDiary = () => runDiarySync(true)
+const closeMoreMenu = () => moreMenu.value?.removeAttribute('open')
 const scheduleAutoSync = () => {
   if (autoSyncTimer) clearTimeout(autoSyncTimer)
   autoSyncTimer = setTimeout(() => { void runDiarySync(false) }, 700)
@@ -198,73 +217,104 @@ const importLegacySnapshot = async (event: Event) => {
   }
 }
 const chooseFile = (event: Event) => {
-  const file = (event.target as HTMLInputElement).files?.[0]
+  let file = (event.target as HTMLInputElement).files?.[0]
   if (!file) return
+  if (!file.type.startsWith('image/') && !file.type.startsWith('video/') && !file.type.startsWith('audio/')) {
+    const lowerName = file.name.toLowerCase()
+    const mimeType = lowerName.endsWith('.heic') || lowerName.endsWith('.heif') ? 'image/heic'
+      : lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg') ? 'image/jpeg'
+      : lowerName.endsWith('.png') ? 'image/png'
+      : lowerName.endsWith('.gif') ? 'image/gif'
+      : lowerName.endsWith('.webp') ? 'image/webp'
+      : lowerName.endsWith('.mp4') ? 'video/mp4'
+      : lowerName.endsWith('.mov') ? 'video/quicktime'
+      : lowerName.endsWith('.m4a') ? 'audio/mp4'
+      : lowerName.endsWith('.mp3') ? 'audio/mpeg'
+      : lowerName.endsWith('.wav') ? 'audio/wav'
+      : ''
+    if (!mimeType) {
+      syncMessage.value = '请选择图片、视频或音频附件'
+      clearSelectedFile()
+      return
+    }
+    file = new File([file], file.name, { type: mimeType, lastModified: file.lastModified })
+  }
   clearSelectedFile(); selectedFile.value = file; previewUrl.value = URL.createObjectURL(file)
 }
 const saveEntry = async () => {
   if (!model.value) return
-  const content = draft.value.trim()
-  let savedId = editingId.value
-  if (editingId.value) { if (!content) return; model.value.update(editingId.value, content) }
-  else if (selectedFile.value) {
-    const file = selectedFile.value
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`
-    await saveDiaryMedia(id, file)
-    try { model.value.addAttachment({ id, content, kind: 'attachment', attachmentId: id, attachmentName: file.name, mimeType: file.type, size: file.size }) }
-    catch (error) { await deleteDiaryMedia(id).catch(() => undefined); throw error }
-    savedId = id
-  } else {
-    if (!content) return
-    savedId = model.value.add(content)
-  }
-  if (savedId) {
-    if (selectedIdentityId.value && selectedIdentityId.value !== '__new__') model.value.setIdentity(savedId, selectedIdentityId.value)
-    if (replyToEntryId.value) {
-      model.value.setReplyTo(savedId, replyToEntryId.value)
+  try {
+    const content = draft.value.trim()
+    let savedId = editingId.value
+    if (editingId.value) { if (!content) return; model.value.update(editingId.value, content) }
+    else if (selectedFile.value) {
+      const file = selectedFile.value
+      const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`
+      await saveDiaryMedia(id, file)
+      try { model.value.addAttachment({ id, content, kind: 'attachment', attachmentId: id, attachmentName: file.name, mimeType: file.type, size: file.size }) }
+      catch (error) { await deleteDiaryMedia(id).catch(() => undefined); throw error }
+      savedId = id
+    } else {
+      if (!content) return
+      savedId = model.value.add(content)
     }
-    if (displayAt.value) {
-      const timestamp = Date.parse(displayAt.value)
-      if (Number.isFinite(timestamp)) model.value.setDisplayAt(savedId, timestamp)
+    if (savedId) {
+      if (selectedIdentityId.value && selectedIdentityId.value !== '__new__') model.value.setIdentity(savedId, selectedIdentityId.value)
+      if (replyToEntryId.value) {
+        model.value.setReplyTo(savedId, replyToEntryId.value)
+      }
+      if (displayAt.value) {
+        const timestamp = Date.parse(displayAt.value)
+        if (Number.isFinite(timestamp)) model.value.setDisplayAt(savedId, timestamp)
+      }
     }
+    await refresh(); draft.value = ''; editingId.value = ''; clearSelectedFile()
+    replyToEntryId.value = ''
+    displayAt.value = ''
+  } catch (error) {
+    syncMessage.value = error instanceof Error ? `附件保存失败：${error.message}` : '附件保存失败'
   }
-  await refresh(); draft.value = ''; editingId.value = ''; clearSelectedFile()
-  replyToEntryId.value = ''
-  displayAt.value = ''
 }
 const startEdit = (entry: DiaryEntry) => { if (entry.kind === 'attachment') return; editingId.value = entry.id; draft.value = entry.content; window.scrollTo({ top: 0, behavior: 'smooth' }) }
 const cancelEdit = () => { editingId.value = ''; draft.value = ''; clearSelectedFile() }
 const removeEntry = async (entry: DiaryEntry) => {
   if (!window.confirm('确定删除这条日记吗？此操作不可撤销。')) return
   model.value?.remove(entry.id)
-  if (entry.kind === 'attachment') await deleteDiaryMedia(entry.id).catch(error => console.error(error))
+  if (entry.kind === 'attachment') {
+    await deleteDiaryMedia(entry.id).catch(error => console.error(error))
+    await fetch(`/diary/attachment?id=${encodeURIComponent(entry.attachmentId ?? entry.id)}`, { method: 'DELETE', cache: 'no-store' }).catch(error => console.error(error))
+  }
   if (editingId.value === entry.id) cancelEdit()
   await refresh()
 }
 const handleIdentityChoice = () => {
-  if (selectedIdentityId.value !== '__new__') return
   const name = window.prompt('输入身份名称')
-  if (!name?.trim()) {
-    selectedIdentityId.value = ''
-    return
-  }
+  if (!name?.trim()) return
   try {
-    const id = model.value?.addIdentity(name)
+    const id = model.value?.addIdentity(name.trim())
     if (id) {
       identities.value = model.value?.listIdentities() ?? []
       selectedIdentityId.value = id
+      identityPicker.value?.removeAttribute('open')
     }
   } catch (error) {
     window.alert(error instanceof Error ? error.message : '创建身份失败')
-    selectedIdentityId.value = ''
   }
 }
 const identityById = (id?: string) => id ? identities.value.find(identity => identity.id === id) : undefined
+const selectedIdentityName = computed(() => identityById(selectedIdentityId.value)?.name || '我')
 const avatarText = (name: string) => name.trim().slice(0, 1).toUpperCase()
+const selectIdentity = (id: string) => {
+  selectedIdentityId.value = id
+  identityPicker.value?.removeAttribute('open')
+}
 const setReply = (entry: DiaryEntry) => {
   replyToEntryId.value = entry.id
   draft.value = ''
   window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' })
+}
+const toggleActions = (entryId: string) => {
+  activeActionsId.value = activeActionsId.value === entryId ? '' : entryId
 }
 const setTimeMachine = (entry: DiaryEntry) => {
   const initial = entry.createdAt.slice(0, 16)
@@ -337,55 +387,75 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.chat-page{box-sizing:border-box;display:flex;flex-direction:column;width:100%;height:100%;min-height:0;overflow:hidden;background:#ededed;color:#111;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
-.chat-tools{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;height:52px;flex-shrink:0;padding:0 7px;background:#ededed;border-bottom:1px solid #dedede}
-.back-link,.sync-button{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:#111;font-size:28px;line-height:1}
-.back-link:active,.sync-button:active{background:#dcdcdc}
-.sync-button{font-size:22px}
+:global(html){height:100vh;height:100dvh}
+:global(body),:global(#app){width:100%;height:100%;min-height:0;margin:0}
+.chat-page{--chat-bg:#111214;--bar-bg:#1a1b1d;--field-bg:#252629;--line:#292a2d;--text:#f2f2f2;--muted:#888b90;--bubble-out:#355f46;--bubble-in:#292a2d;box-sizing:border-box;display:flex;flex-direction:column;width:100%;height:100%;min-height:0;overflow:hidden;background:var(--chat-bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+.chat-tools{position:relative;z-index:5;display:grid;grid-template-columns:48px 1fr 48px;align-items:center;height:48px;flex-shrink:0;padding:0 8px;background:var(--bar-bg);border-bottom:1px solid #ffffff08}
+.back-link{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;background:transparent;color:#d9d9d9;font-size:32px;line-height:1}
+.back-link:active,.more-menu summary:active{opacity:.55}
 .chat-title-wrap{min-width:0;text-align:center}
-.chat-title-wrap h1{margin:0;font-size:17px;line-height:52px;font-weight:600}
-.filter-tools{flex-shrink:0;padding:7px 10px 8px;background:#ededed;border-bottom:1px solid #e2e2e2}
-.tool-fields{display:flex;gap:7px}
-.search-input,.date-input{box-sizing:border-box;height:32px;min-width:0;border:0;border-radius:5px;background:#f7f7f7;color:#333;box-shadow:inset 0 0 0 1px #e1e1e1;font:inherit;font-size:12px;outline:none}
-.search-input{flex:1;padding:0 10px}
-.date-input{width:132px;padding:0 8px}
-.search-input:focus,.date-input:focus{background:#fff;box-shadow:inset 0 0 0 1px #07c16055}
-.message-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px 18px;background:#ededed}
-.message-row{margin:0 0 16px}
-.message-date{width:max-content;max-width:70%;margin:8px auto 13px;border-radius:12px;padding:3px 8px;background:#dcdcdc;color:#777;font-size:10px;line-height:16px;text-align:center}
-.message-content{display:flex;justify-content:flex-end;align-items:flex-start;gap:7px}
+.chat-title-wrap h1{margin:0;font-size:17px;line-height:48px;font-weight:600;letter-spacing:.1px}
+.more-menu{position:relative;justify-self:end}
+.more-menu summary{display:flex;align-items:center;justify-content:center;width:42px;height:42px;list-style:none;border-radius:50%;color:#e6e6e6;font-size:24px;letter-spacing:1px;cursor:default}
+.more-menu summary::-webkit-details-marker,.identity-picker summary::-webkit-details-marker{display:none}
+.more-menu-panel,.identity-picker-panel{position:absolute;right:0;top:46px;z-index:20;min-width:142px;padding:5px;border:1px solid #38393c;border-radius:10px;background:#292a2d;box-shadow:0 8px 24px #0008}
+.more-menu-panel button,.identity-picker-panel button{display:block;width:100%;padding:10px 12px;border:0;border-radius:6px;background:transparent;color:#eee;text-align:left;font:inherit;font-size:13px}
+.more-menu-panel button:active,.identity-picker-panel button:active{background:#ffffff12}
+.filter-tools{flex-shrink:0;padding:7px 10px;background:var(--bar-bg);border-bottom:1px solid var(--line)}
+.tool-fields{display:flex;align-items:center;gap:8px}
+.search-input{box-sizing:border-box;flex:1;min-width:0;height:34px;border:0;border-radius:7px;background:var(--field-bg);color:var(--text);padding:0 12px;font:inherit;font-size:13px;outline:none;appearance:none}
+.search-input::placeholder{color:#777a7e}
+.search-input:focus{background:#2b2c2f;box-shadow:inset 0 0 0 1px #ffffff18}
+.search-input::-webkit-search-cancel-button{filter:grayscale(1);opacity:.7}
+.date-picker-button{position:relative;display:flex;flex:0 0 36px;align-items:center;justify-content:center;width:36px;height:34px;border-radius:7px;background:var(--field-bg);color:#b4b6ba;font-size:18px;overflow:hidden}
+.date-picker-button.has-date{color:#80bd91;background:#29382f}
+.date-input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.message-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px 18px;background:var(--chat-bg);scrollbar-width:none}
+.message-list::-webkit-scrollbar{display:none}
+.message-row{margin:0 0 15px}
+.message-date{width:max-content;max-width:70%;margin:10px auto 14px;border-radius:5px;padding:3px 8px;background:#242527;color:#85878b;font-size:10px;line-height:16px;text-align:center}
+.message-content{display:flex;justify-content:flex-end;align-items:flex-start;gap:8px}
 .message-content.message-left{justify-content:flex-start}
-.message-bubble{position:relative;max-width:min(76%,500px);min-width:42px;padding:9px 11px 5px;border-radius:7px;background:#95ec69;box-shadow:0 1px 2px #00000012;overflow-wrap:anywhere}
-.message-bubble:after{content:"";position:absolute;right:-6px;top:11px;width:0;height:0;border-top:6px solid transparent;border-bottom:6px solid transparent;border-left:7px solid #95ec69}
-.message-left .message-bubble{background:#fff}
-.message-left .message-bubble:after{right:auto;left:-6px;border-left:0;border-right:7px solid #fff}
-.reply-quote{margin:-3px 0 6px;border-left:2px solid #7aa56c;padding:2px 7px;background:#00000008;border-radius:3px;color:#64715f;font-size:11px;line-height:16px}
-.message-text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.48;color:#111}
-.avatar{display:flex;align-items:center;justify-content:center;flex:0 0 40px;width:40px;height:40px;border-radius:5px;background:#b8d2ad;color:#fff;font-size:13px;font-weight:700;box-shadow:0 1px 2px #00000012}
-.message-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;margin-top:4px;color:#6f8068;font-size:10px;line-height:18px;opacity:.82}
-.message-actions time{white-space:nowrap}
-.message-actions button{border:0;background:transparent;padding:0;color:#58704f;font-size:10px;line-height:18px}
-.message-actions .delete-button{color:#8a665e}
-.message-image,.message-video{display:block;width:auto;max-width:min(210px,58vw);max-height:300px;border-radius:4px;object-fit:cover}
+.message-bubble{position:relative;max-width:min(76%,500px);min-width:42px;padding:9px 11px 5px;border-radius:7px;background:var(--bubble-out);color:#f3f5f3;box-shadow:0 1px 2px #0003;overflow-wrap:anywhere}
+.message-bubble:after{content:"";position:absolute;right:-6px;top:11px;width:0;height:0;border-top:6px solid transparent;border-bottom:6px solid transparent;border-left:7px solid var(--bubble-out)}
+.message-left .message-bubble{background:var(--bubble-in);color:#eee}
+.message-left .message-bubble:after{right:auto;left:-6px;border-left:0;border-right:7px solid var(--bubble-in)}
+.reply-quote{margin:-3px 0 6px;border-left:2px solid #79a987;padding:2px 7px;background:#ffffff0b;border-radius:3px;color:#b2b6b3;font-size:11px;line-height:16px}
+.message-text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.5;color:inherit}
+.avatar{display:flex;align-items:center;justify-content:center;flex:0 0 38px;width:38px;height:38px;border-radius:6px;background:linear-gradient(145deg,#52735b,#35483b);color:#f2f4f2;font-size:13px;font-weight:600;box-shadow:0 1px 3px #0005}
+.message-actions{position:relative;display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:3px;color:#a8b2aa;font-size:10px;line-height:18px}
+.message-actions time{color:#bcc3bd;font-size:10px;white-space:nowrap}
+.message-more{display:flex;align-items:center;justify-content:center;width:24px;height:22px;border:0;border-radius:5px;background:transparent;color:#c2cac4;font-size:17px;line-height:1}
+.message-action-menu{position:absolute;right:0;bottom:25px;z-index:4;display:flex;gap:2px;padding:4px;border:1px solid #454649;border-radius:8px;background:#303134;box-shadow:0 5px 18px #0008}
+.message-action-menu button{min-width:40px;padding:7px 8px;border:0;border-radius:5px;background:transparent;color:#eee;font:inherit;font-size:11px;white-space:nowrap}
+.message-action-menu button:active{background:#ffffff16}
+.message-action-menu .delete-button{color:#f28b82}
+.message-image,.message-video{display:block;width:auto;max-width:min(210px,58vw);max-height:300px;border-radius:5px;object-fit:cover}
 .message-audio{display:block;width:min(230px,55vw);height:38px}
-.attachment-name,.media-missing{display:block;margin-top:4px;color:#61745b;font-size:10px}
-.empty-state{margin:auto;padding:86px 18px;text-align:center;color:#999;font-size:13px}
-.empty-icon{margin:0 auto 12px;width:48px;height:48px;border-radius:50%;background:#dcdcdc;color:#aaa;font-size:26px;line-height:48px}
+.attachment-name,.media-missing{display:block;margin-top:4px;color:#b5c2b8;font-size:10px}
+.empty-state{margin:auto;padding:86px 18px;text-align:center;color:#82858a;font-size:13px}
+.empty-icon{margin:0 auto 12px;width:48px;height:48px;border-radius:50%;background:#242527;color:#8b8e92;font-size:26px;line-height:48px}
 .empty-state p{margin:0}
-.attachment-preview{display:flex;align-items:center;gap:8px;flex-shrink:0;padding:7px 10px;background:#f7f7f7;border-top:1px solid #e4e4e4;color:#777;font-size:11px}
-.attachment-preview img,.attachment-preview video{max-width:72px;max-height:60px;border-radius:4px}
+.attachment-preview{display:flex;align-items:center;gap:8px;flex-shrink:0;padding:7px 10px;background:#222326;border-top:1px solid var(--line);color:#b9bbbf;font-size:11px}
+.attachment-preview img,.attachment-preview video{max-width:72px;max-height:60px;border-radius:5px}
 .attachment-preview audio{max-width:150px}
 .attachment-preview span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.attachment-preview button{border:0;background:transparent;color:#576b95}
-.composer{display:flex;align-items:flex-end;gap:7px;flex-shrink:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#f7f7f7;border-top:1px solid #ddd}
-.tool-button{flex:0 0 36px;width:36px;height:36px;border:1px solid #cfcfcf;border-radius:50%;background:#f7f7f7;color:#555;font-size:25px;line-height:34px}
-.time-tool{flex-basis:32px;width:32px;height:32px;font-size:17px;line-height:30px}
-.identity-select{box-sizing:border-box;flex:0 0 58px;width:58px;height:36px;border:1px solid #dfdfdf;border-radius:5px;background:#fff;color:#555;font:inherit;font-size:11px;outline:none}
+.attachment-preview button{border:0;background:transparent;color:#9bb8a3}
+.composer{display:flex;align-items:flex-end;gap:7px;flex-shrink:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#1b1c1e;border-top:1px solid #ffffff0b}
+.tool-button{display:flex;flex:0 0 36px;align-items:center;justify-content:center;width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:#d0d2d4;font-size:27px;line-height:1}
+.tool-button:active{background:#ffffff12}
+.time-tool{flex-basis:30px;width:30px;height:32px;color:#a8abad;font-size:19px}
+.identity-picker{position:relative;flex:0 0 auto;align-self:center}
+.identity-picker summary{max-width:64px;overflow:hidden;list-style:none;padding:7px 3px;color:#aeb1b4;font-size:11px;white-space:nowrap;text-overflow:ellipsis}
+.identity-picker-panel{top:auto;right:auto;bottom:42px;left:0;min-width:116px}
 .hidden-file{display:none}
-.composer-input{box-sizing:border-box;flex:1;min-width:0;max-height:96px;resize:none;border:0;border-radius:5px;background:#fff;padding:8px 9px;outline:none;font:inherit;font-size:15px;line-height:20px;box-shadow:0 0 0 1px #e7e7e7}
-.send-button{height:36px;min-width:52px;border:0;border-radius:5px;background:#07c160;color:#fff;padding:0 10px;font-size:13px;font-weight:600}
-.send-button:disabled{background:#bfcfc4;color:#fff}
-.load-error{flex-shrink:0;margin:0;padding:8px 12px;background:#fff0f0;color:#b44;font-size:12px}
-.sync-message{position:absolute;left:50%;bottom:57px;z-index:3;max-width:calc(100% - 40px);transform:translateX(-50%);margin:0;border-radius:15px;padding:5px 10px;background:#666666cc;color:#fff;font-size:11px;text-align:center;pointer-events:none}
-@media(max-width:420px){.chat-tools{height:48px}.chat-title-wrap h1{line-height:48px}.filter-tools{padding:6px 8px}.date-input{width:118px}.message-list{padding:8px 10px 16px}.message-bubble{max-width:76%;padding:8px 10px 5px}.avatar{flex-basis:38px;width:38px;height:38px}.composer{gap:6px;padding-left:7px;padding-right:7px}}
+.composer-input{box-sizing:border-box;flex:1;min-width:0;max-height:96px;resize:none;border:0;border-radius:6px;background:#292a2d;color:#f1f1f1;padding:8px 10px;outline:none;font:inherit;font-size:15px;line-height:20px;box-shadow:none}
+.composer-input::placeholder{color:#7d8084}
+.composer-input:focus{background:#2d2e31}
+.send-button{height:34px;min-width:48px;border:0;border-radius:5px;background:#3d7552;color:#f0f3f1;padding:0 10px;font-size:13px;font-weight:600}
+.send-button:active{background:#4b855f}
+.send-button:disabled{background:#2c3c31;color:#758078}
+.load-error{flex-shrink:0;margin:0;padding:8px 12px;background:#382323;color:#ffaaa4;font-size:12px}
+.sync-message{position:absolute;left:50%;bottom:57px;z-index:3;max-width:calc(100% - 40px);transform:translateX(-50%);margin:0;border:1px solid #ffffff14;border-radius:15px;padding:6px 11px;background:#303134;color:#e5e5e5;font-size:11px;text-align:center;pointer-events:none;box-shadow:0 4px 16px #0006}
+@media(max-width:420px){.chat-tools{height:46px}.chat-title-wrap h1{line-height:46px}.filter-tools{padding:6px 9px}.message-list{padding:8px 10px 16px}.message-bubble{max-width:76%;padding:8px 10px 5px}.avatar{flex-basis:36px;width:36px;height:36px}.composer{gap:5px;padding-left:6px;padding-right:6px}.identity-picker summary{max-width:48px}}
 </style>
