@@ -8,6 +8,8 @@ import io.legado.app.api.controller.BookSourceController
 import io.legado.app.api.controller.ReplaceRuleController
 import io.legado.app.api.controller.RssSourceController
 import io.legado.app.help.coroutine.Coroutine
+import io.legado.app.help.AppWebDav
+import java.io.File
 import io.legado.app.service.WebService
 import io.legado.app.utils.GSON
 import io.legado.app.utils.LogUtils
@@ -35,6 +37,7 @@ class HttpServer(port: Int) : NanoHTTPD(port) {
         }
 
         try {
+            if (uri.startsWith("/diary/")) return handleDiaryRequest(session)
             when (session.method) {
                 Method.OPTIONS -> {
                     val response = newFixedLengthResponse("")
@@ -143,6 +146,75 @@ class HttpServer(port: Int) : NanoHTTPD(port) {
             return newFixedLengthResponse(e.message)
         }
 
+    }
+
+
+
+    /** Private diary endpoints are local loopback service endpoints. */
+    private fun handleDiaryRequest(session: IHTTPSession): Response {
+        fun respond(status: Response.IStatus, mime: String, body: String): Response =
+            newFixedLengthResponse(status, mime, body).apply {
+                addHeader("Access-Control-Allow-Origin", session.headers["origin"] ?: "*")
+                addHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+                addHeader("Access-Control-Allow-Headers", "content-type")
+                addHeader("Cache-Control", "no-store")
+            }
+        if (session.method == Method.OPTIONS) return respond(Response.Status.OK, "text/plain", "")
+        return try {
+            when {
+                session.method == Method.GET && session.uri == "/diary/snapshot" -> {
+                    val payload = runBlocking { AppWebDav.downloadDiarySnapshot() }
+                        ?: return respond(Response.Status.NOT_FOUND, "application/json", """{"error":"云端暂无日记快照"}""")
+                    respond(Response.Status.OK, "text/plain; charset=utf-8", payload)
+                }
+                session.method == Method.POST && session.uri == "/diary/snapshot" -> {
+                    val files = HashMap<String, String>()
+                    session.parseBody(files)
+                    val payload = files["postData"] ?: throw IllegalArgumentException("日记快照内容为空")
+                    runBlocking { AppWebDav.uploadDiarySnapshot(payload) }
+                    respond(Response.Status.OK, "application/json", """{"ok":true}""")
+                }
+                session.method == Method.POST && session.uri == "/diary/attachment" -> {
+                    val files = HashMap<String, String>()
+                    session.parseBody(files)
+                    val id = session.parameters["id"]?.firstOrNull()
+                        ?: throw IllegalArgumentException("缺少附件 ID")
+                    val tempPath = files["file"] ?: throw IllegalArgumentException("缺少附件文件")
+                    val mime = session.parameters["mimeType"]?.firstOrNull() ?: "application/octet-stream"
+                    runBlocking { AppWebDav.uploadDiaryAttachment(id, File(tempPath), mime) }
+                    respond(Response.Status.OK, "application/json", """{"ok":true}""")
+                }
+                session.method == Method.GET && session.uri == "/diary/attachment" -> {
+                    val id = session.parameters["id"]?.firstOrNull()
+                        ?: throw IllegalArgumentException("缺少附件 ID")
+                    val bytes = runBlocking { AppWebDav.downloadDiaryAttachment(id) }
+                        ?: return respond(Response.Status.NOT_FOUND, "application/json", """{"error":"云端附件不存在"}""")
+                    newFixedLengthResponse(
+                        Response.Status.OK,
+                        "application/octet-stream",
+                        ByteArrayInputStream(bytes),
+                        bytes.size.toLong()
+                    ).apply {
+                        addHeader("Access-Control-Allow-Origin", session.headers["origin"] ?: "*")
+                        addHeader("Access-Control-Allow-Headers", "content-type")
+                        addHeader("Cache-Control", "no-store")
+                    }
+                }
+                session.method == Method.DELETE && session.uri == "/diary/attachment" -> {
+                    val id = session.parameters["id"]?.firstOrNull()
+                        ?: throw IllegalArgumentException("缺少附件 ID")
+                    runBlocking { AppWebDav.deleteDiaryAttachment(id) }
+                    respond(Response.Status.OK, "application/json", """{"ok":true}""")
+                }
+                else -> respond(Response.Status.NOT_FOUND, "application/json", """{"error":"未知日记接口"}""")
+            }
+        } catch (error: Exception) {
+            respond(
+                Response.Status.INTERNAL_ERROR,
+                "application/json",
+                GSON.toJson(mapOf("error" to (error.message ?: "日记同步失败")))
+            )
+        }
     }
 
     companion object {

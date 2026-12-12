@@ -15,7 +15,8 @@
     <string name="webdav_restore_never">还没有恢复记录。</string>
     <string name="webdav_latest_backup">最新共享备份</string>
     <string name="webdav_versions_title">选择要恢复的备份版本</string>
-    <string name="webdav_home_upload">立即同步</string>
+    <string name="webdav_home_upload">上传</string>
+    <string name="webdav_restore">下载</string>
     <string name="webdav_home_unconfigured">尚未配置 WebDAV，请到「阅读 → 我的」中设置。</string>
     <string name="webdav_home_last_upload">最近上传：%1$s</string>
     <string name="webdav_home_last_restore">最近恢复：%1$s</string>
@@ -33,7 +34,6 @@
     <string name="webdav_auto">修改后及每天自动上传</string>
     <string name="webdav_save">保存并测试</string>
     <string name="webdav_backup_now">立即备份</string>
-    <string name="webdav_restore">从云端合并</string>
     <string name="webdav_restore_action">恢复</string>
     <string name="webdav_restore_confirm_title">从 WebDAV 替换事件？</string>
     <string name="webdav_restore_confirm_message">最新的远程副本包含 %1$d 个事件，将替换当前所有事件。</string>

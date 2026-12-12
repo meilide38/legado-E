@@ -9,6 +9,7 @@ import io.legado.app.countdown.data.CountdownRepository
 import io.legado.app.countdown.data.CountdownSnapshot
 import io.legado.app.countdown.data.CountdownStorageCodec
 import io.legado.app.help.AppWebDav
+import io.legado.app.countdown.webdav.WebDavStore
 import kotlinx.coroutines.runBlocking
 import java.time.Instant
 import java.util.concurrent.Executors
@@ -107,7 +108,18 @@ object CountdownSync {
             AppWebDav.uploadCountdown(CountdownStorageCodec.encodeSnapshot(merged))
         }
 
-        lastSyncAt = System.currentTimeMillis()
+        val syncedAt = System.currentTimeMillis()
+        runCatching {
+            WebDavStore.update(app) { state ->
+                state.copy(
+                    savedRevision = if (remoteChanged) state.dirtyRevision else state.savedRevision,
+                    lastVerified = if (remoteChanged) syncedAt else state.lastVerified,
+                    lastError = null,
+                    retryCount = 0,
+                )
+            }
+        }
+        lastSyncAt = syncedAt
         lastError = null
         return Outcome(remoteChanged, localChanged, merged.events.size)
     }

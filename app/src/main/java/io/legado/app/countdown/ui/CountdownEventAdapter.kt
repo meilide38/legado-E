@@ -166,10 +166,11 @@ class CountdownEventAdapter(
             contentDescription = context.getString(EventIconPresentation.labelRes(event.icon))
         }
         view.findViewById<TextView>(R.id.eventTitle).apply {
-            text = EventTransport.preview(event.title)
+            val title = EventTransport.preview(event.title)
+            text = title
             maxLines = if (timed == null) Int.MAX_VALUE else 2
             ellipsize = if (timed == null) null else TextUtils.TruncateAt.END
-            contentDescription = EventTransport.preview(event.title)
+            contentDescription = title
         }
         val eventType = context.getString(EventTypePresentation.labelRes(event.type))
         val dateText = value.displayDate.format(dateFormatter)

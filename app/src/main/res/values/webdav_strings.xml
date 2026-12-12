@@ -15,7 +15,7 @@
     <string name="webdav_restore_never">No restore recorded yet.</string>
     <string name="webdav_latest_backup">Latest shared backup</string>
     <string name="webdav_versions_title">Choose a backup version</string>
-    <string name="webdav_home_upload">Sync now</string>
+    <string name="webdav_home_upload">Upload</string>
     <string name="webdav_home_unconfigured">WebDAV is not configured. Set it up in the reading app.</string>
     <string name="webdav_home_last_upload">Last upload: %1$s</string>
     <string name="webdav_home_last_restore">Last restore: %1$s</string>

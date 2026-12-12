@@ -27,6 +27,7 @@ object CountdownValidation {
             if (
                 event.id.isBlank() ||
                 event.title.isBlank() ||
+                event.title.length > MAX_TITLE_LENGTH ||
                 !CountdownDateDomain.contains(event.date) ||
                 !ids.add(event.id) ||
                 ((event.eventTime == null) != (event.eventZone == null)) ||

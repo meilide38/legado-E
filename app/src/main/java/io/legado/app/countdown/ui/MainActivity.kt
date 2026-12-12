@@ -37,8 +37,9 @@ import android.widget.Toast
 import io.legado.app.countdown.webdav.WebDavBackupEngine
 import io.legado.app.countdown.webdav.WebDavClient
 import io.legado.app.countdown.webdav.WebDavStore
-import java.text.DateFormat
+import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Locale
 
 class MainActivity : BaseActivity() {
     private lateinit var repository: CountdownRepository
@@ -141,10 +142,10 @@ class MainActivity : BaseActivity() {
             recreate()
             return
         }
-        runCatching { AutoBackupScheduler.ensureScheduled(applicationContext) }
         val snapshot = CountdownTime.snapshot()
         temporalInvalidationController.start(snapshot)
         refreshTemporalState(snapshot)
+        CountdownIo.execute { runCatching { AutoBackupScheduler.ensureScheduled(applicationContext) } }
         eventActions.resume()
         languageChooser.render()
         renderThemeButton()
@@ -156,7 +157,7 @@ class MainActivity : BaseActivity() {
             CountdownSync.requestSync(this) { result ->
                 webDavBusy = false
                 if (isFinishing || isDestroyed) return@requestSync
-                if (result?.isSuccess == true) {
+                if (result?.getOrNull()?.appliedLocally == true) {
                     refreshTemporalState(CountdownTime.snapshot())
                 }
                 renderWebDavHome()
@@ -201,11 +202,7 @@ class MainActivity : BaseActivity() {
 
         CountdownIo.submit(
             task = {
-                val result = repository.loadResult()
-                if (result is CountdownLoadResult.Success) {
-                    ArrivalNotifier.reconcileVisibleNotifications(context, result.events, snapshot)
-                }
-                result
+                repository.loadResult()
             },
             onComplete = { result ->
                 if (generation != loadGeneration || isFinishing || isDestroyed) return@submit
@@ -217,6 +214,12 @@ class MainActivity : BaseActivity() {
         )
 
         CountdownIo.execute {
+            val current = repository.loadResult()
+            if (current is CountdownLoadResult.Success) {
+                runCatching {
+                    ArrivalNotifier.reconcileVisibleNotifications(context, current.events, snapshot)
+                }
+            }
             runCatching { CountdownWidgetProvider.updateAllWidgets(context, snapshot) }
             runCatching { TimeWidgetProvider.updateAllWidgets(context, snapshot) }
             runCatching { WidgetUpdateScheduler.ensureScheduled(context, snapshot) }
@@ -291,69 +294,117 @@ class MainActivity : BaseActivity() {
     }
 
     private fun openWebDavSettings() {
-        startActivity(Intent(this, WebDavSettingsActivity::class.java))
+        startActivity(
+            Intent(this, io.legado.app.ui.config.ConfigActivity::class.java)
+                .putExtra("configTag", io.legado.app.ui.config.ConfigTag.BACKUP_CONFIG),
+        )
     }
 
-    private fun uploadWebDavBackup() = runCountdownSync()
-
-    private fun restoreWebDavBackup() = runCountdownSync()
-
-    /** 与阅读共用同一套 WebDAV 账号：拉取、合并、必要时回传。 */
-    private fun runCountdownSync() {
+    /** Upload only: never pull or overwrite local data as a side effect. */
+    private fun uploadWebDavBackup() {
         if (webDavBusy) return
-        if (!CountdownSync.isAvailable()) {
+        if (runCatching { WebDavStore.read(applicationContext).config == null }.getOrDefault(true)) {
             Toast.makeText(this, R.string.countdown_sync_need_webdav, Toast.LENGTH_LONG).show()
             return
         }
         webDavBusy = true
         renderWebDavHome()
-        CountdownSync.requestSync(this) { result ->
-            webDavBusy = false
-            if (isFinishing || isDestroyed) return@requestSync
-            if (result != null) {
+        CountdownIo.submitDocument(
+            task = { WebDavBackupEngine.backupNow(applicationContext) },
+            onComplete = { result ->
+                webDavBusy = false
+                if (isFinishing || isDestroyed) return@submitDocument
                 result.fold(
-                    onSuccess = { outcome ->
-                        val message = if (outcome.appliedLocally) {
-                            R.string.countdown_sync_merged
-                        } else {
-                            R.string.countdown_sync_done
-                        }
-                        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+                    onSuccess = { Toast.makeText(this, R.string.webdav_uploaded, Toast.LENGTH_SHORT).show() },
+                    onFailure = { error -> Toast.makeText(this, webDavErrorMessage(error), Toast.LENGTH_LONG).show() },
+                )
+                renderWebDavHome()
+            },
+        )
+    }
+
+    /** Download and validate first; replace local events only after explicit confirmation. */
+    private fun restoreWebDavBackup() {
+        if (webDavBusy) return
+        if (runCatching { WebDavStore.read(applicationContext).config == null }.getOrDefault(true)) {
+            Toast.makeText(this, R.string.countdown_sync_need_webdav, Toast.LENGTH_LONG).show()
+            return
+        }
+        webDavBusy = true
+        renderWebDavHome()
+        CountdownIo.submitDocument(
+            task = {
+                val payload = WebDavBackupEngine.fetchPayload(applicationContext)
+                payload to WebDavBackupEngine.previewCount(applicationContext, payload)
+            },
+            onComplete = { result ->
+                webDavBusy = false
+                if (isFinishing || isDestroyed) return@submitDocument
+                result.fold(
+                    onSuccess = { (payload, count) -> confirmHomeRestore(payload, count) },
+                    onFailure = { error -> Toast.makeText(this, webDavErrorMessage(error), Toast.LENGTH_LONG).show() },
+                )
+                renderWebDavHome()
+            },
+        )
+    }
+
+    private fun confirmHomeRestore(payload: String, count: Int) {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.webdav_restore_confirm_title)
+            .setMessage(getString(R.string.webdav_restore_confirm_message, count))
+            .setNegativeButton(R.string.action_cancel, null)
+            .setPositiveButton(R.string.webdav_restore_action) { _, _ -> applyHomeRestore(payload) }
+            .show()
+    }
+
+    private fun applyHomeRestore(payload: String) {
+        if (webDavBusy) return
+        webDavBusy = true
+        renderWebDavHome()
+        CountdownIo.submitDocument(
+            task = { WebDavBackupEngine.applyRestore(applicationContext, payload) },
+            onComplete = { result ->
+                webDavBusy = false
+                if (isFinishing || isDestroyed) return@submitDocument
+                result.fold(
+                    onSuccess = {
+                        Toast.makeText(this, R.string.webdav_restored, Toast.LENGTH_SHORT).show()
                         refreshTemporalState(CountdownTime.snapshot())
                     },
-                    onFailure = { error ->
-                        Toast.makeText(this, error.localizedMessage ?: getString(R.string.webdav_error_failed), Toast.LENGTH_LONG).show()
-                    },
+                    onFailure = { error -> Toast.makeText(this, webDavErrorMessage(error), Toast.LENGTH_LONG).show() },
                 )
-            }
-            renderWebDavHome()
-        }
+                renderWebDavHome()
+            },
+        )
     }
 
     private fun renderWebDavHome() {
         if (!::countdownList.isInitialized || isFinishing || isDestroyed) return
         val status = findViewById<TextView>(R.id.webdavHomeStatus)
         val error = findViewById<TextView>(R.id.webdavHomeError)
-        if (!CountdownSync.isAvailable()) {
+        val state = runCatching { WebDavStore.read(applicationContext) }.getOrNull()
+        if (state?.config == null) {
             status.setText(R.string.countdown_sync_need_webdav)
             error.visibility = View.GONE
         } else {
-            val last = CountdownSync.lastSyncAt
-            status.text = if (last > 0L) {
-                getString(R.string.webdav_home_last_upload, formatWebDavDate(last))
-            } else {
-                getString(R.string.countdown_sync_never)
-            }
-            val reason = CountdownSync.lastError
+            val uploaded = if (state.lastVerified > 0L)
+                getString(R.string.webdav_home_last_upload, formatWebDavDate(state.lastVerified))
+            else getString(R.string.webdav_never)
+            val restored = if (state.lastRestored > 0L)
+                getString(R.string.webdav_home_last_restore, formatWebDavDate(state.lastRestored))
+            else getString(R.string.webdav_restore_never)
+            status.text = "$uploaded\n$restored"
+            val reason = state.lastError
             error.visibility = if (reason == null) View.GONE else View.VISIBLE
-            error.text = reason?.let { getString(R.string.webdav_home_error, it) }.orEmpty()
+            error.text = reason?.let { getString(R.string.webdav_home_error, webDavErrorText(it)) }.orEmpty()
         }
         findViewById<View>(R.id.webdavHomeUpload).isEnabled = !webDavBusy
         findViewById<View>(R.id.webdavHomeRestore).isEnabled = !webDavBusy
     }
 
     private fun formatWebDavDate(timestamp: Long): String =
-        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(timestamp))
+        SimpleDateFormat("yyyy-MM-dd hh:mm a", Locale.getDefault()).format(Date(timestamp))
 
     private fun webDavFailureName(error: Throwable): String =
         (error as? WebDavClient.WebDavException)?.failure?.name ?: "FAILED"
