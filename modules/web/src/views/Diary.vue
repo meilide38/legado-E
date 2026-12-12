@@ -30,35 +30,38 @@
       </div>
       <article v-for="(entry, index) in chatEntries" :key="entry.id" class="message-row">
         <div v-if="showDate(index)" class="message-date">{{ formatDate(entry.createdAt) }}</div>
-        <div class="message-content" :class="{ 'message-left': identityById(entry.identityId)?.messagePosition === 'left' }">
-          <div v-if="identityById(entry.identityId)?.messagePosition === 'left'" class="avatar" :aria-label="identityById(entry.identityId)?.name || '身份'">
-            {{ avatarText(identityById(entry.identityId)?.name || '身份') }}
+        <div class="message-content" :class="{ 'message-left': !isCurrentIdentity(entry) }">
+          <div v-if="!isCurrentIdentity(entry)" class="avatar" :aria-label="senderName(entry)">
+            {{ avatarText(senderName(entry)) }}
           </div>
-          <div class="message-bubble">
-            <div v-if="entry.replyToEntryId" class="reply-quote">
-              {{ quoteText(entry.replyToEntryId) }}
-            </div>
-            <p v-if="entry.content" class="message-text">{{ entry.content }}</p>
-            <template v-if="entry.kind === 'attachment'">
-              <img v-if="entry.mimeType?.startsWith('image/') && mediaUrls[entry.id]" :src="mediaUrls[entry.id]" class="message-image" />
-              <video v-else-if="entry.mimeType?.startsWith('video/') && mediaUrls[entry.id]" :src="mediaUrls[entry.id]" class="message-video" controls playsinline />
-              <audio v-else-if="entry.mimeType?.startsWith('audio/') && mediaUrls[entry.id]" :src="mediaUrls[entry.id]" controls class="message-audio" />
-              <span v-else class="media-missing">附件暂时无法读取</span>
-              <small class="attachment-name">{{ entry.attachmentName }} · {{ formatSize(entry.size) }}</small>
-            </template>
-            <footer class="message-actions">
-              <time>{{ formatTime(entry.createdAt) }}</time>
-              <button class="message-more" type="button" aria-label="消息操作" @click="toggleActions(entry.id)">···</button>
-              <div v-if="activeActionsId === entry.id" class="message-action-menu">
-                <button type="button" @click="setReply(entry); activeActionsId = ''">引用</button>
-                <button type="button" @click="setTimeMachine(entry); activeActionsId = ''">时间</button>
-                <button v-if="entry.kind !== 'attachment'" type="button" @click="startEdit(entry); activeActionsId = ''">编辑</button>
-                <button type="button" class="delete-button" @click="removeEntry(entry); activeActionsId = ''">删除</button>
+          <div class="message-body">
+            <div v-if="!isCurrentIdentity(entry)" class="message-sender-name">{{ senderName(entry) }}</div>
+            <div class="message-bubble">
+              <div v-if="entry.replyToEntryId" class="reply-quote">
+                {{ quoteText(entry.replyToEntryId) }}
               </div>
-            </footer>
+              <p v-if="entry.content" class="message-text">{{ entry.content }}</p>
+              <template v-if="entry.kind === 'attachment'">
+                <img v-if="entry.mimeType?.startsWith('image/') && mediaUrls[entry.id]" :src="mediaUrls[entry.id]" class="message-image" />
+                <video v-else-if="entry.mimeType?.startsWith('video/') && mediaUrls[entry.id]" :src="mediaUrls[entry.id]" class="message-video" controls playsinline />
+                <audio v-else-if="entry.mimeType?.startsWith('audio/') && mediaUrls[entry.id]" :src="mediaUrls[entry.id]" controls class="message-audio" />
+                <span v-else class="media-missing">附件暂时无法读取</span>
+                <small class="attachment-name">{{ entry.attachmentName }} · {{ formatSize(entry.size) }}</small>
+              </template>
+              <footer class="message-actions">
+                <time>{{ formatTime(entry.createdAt) }}</time>
+                <button class="message-more" type="button" aria-label="消息操作" @click="toggleActions(entry.id)">···</button>
+                <div v-if="activeActionsId === entry.id" class="message-action-menu">
+                  <button type="button" @click="setReply(entry); activeActionsId = ''">引用</button>
+                  <button type="button" @click="setTimeMachine(entry); activeActionsId = ''">时间</button>
+                  <button v-if="entry.kind !== 'attachment'" type="button" @click="startEdit(entry); activeActionsId = ''">编辑</button>
+                  <button type="button" class="delete-button" @click="removeEntry(entry); activeActionsId = ''">删除</button>
+                </div>
+              </footer>
+            </div>
           </div>
-          <div v-if="identityById(entry.identityId)?.messagePosition !== 'left'" class="avatar" :aria-label="identityById(entry.identityId)?.name || '我'">
-            {{ avatarText(identityById(entry.identityId)?.name || '我') }}
+          <div v-if="isCurrentIdentity(entry)" class="avatar" :aria-label="senderName(entry)">
+            {{ avatarText(senderName(entry)) }}
           </div>
         </div>
       </article>
@@ -304,6 +307,8 @@ const handleIdentityChoice = () => {
 const identityById = (id?: string) => id ? identities.value.find(identity => identity.id === id) : undefined
 const selectedIdentityName = computed(() => identityById(selectedIdentityId.value)?.name || '我')
 const avatarText = (name: string) => name.trim().slice(0, 1).toUpperCase()
+const isCurrentIdentity = (entry: DiaryEntry) => (entry.identityId || '') === selectedIdentityId.value
+const senderName = (entry: DiaryEntry) => identityById(entry.identityId)?.name || '我'
 const selectIdentity = (id: string) => {
   selectedIdentityId.value = id
   identityPicker.value?.removeAttribute('open')
@@ -416,7 +421,10 @@ onBeforeUnmount(() => {
 .message-date{width:max-content;max-width:70%;margin:10px auto 14px;border-radius:5px;padding:3px 8px;background:#242527;color:#85878b;font-size:10px;line-height:16px;text-align:center}
 .message-content{display:flex;justify-content:flex-end;align-items:flex-start;gap:8px}
 .message-content.message-left{justify-content:flex-start}
-.message-bubble{position:relative;max-width:min(76%,500px);min-width:42px;padding:9px 11px 5px;border-radius:7px;background:var(--bubble-out);color:#f3f5f3;box-shadow:0 1px 2px #0003;overflow-wrap:anywhere}
+.message-body{display:flex;flex-direction:column;align-items:flex-end;min-width:42px;max-width:calc(100% - 46px)}
+.message-left .message-body{align-items:flex-start}
+.message-sender-name{max-width:100%;margin:0 0 4px 2px;overflow:hidden;color:#92959a;font-size:11px;line-height:15px;text-overflow:ellipsis;white-space:nowrap}
+.message-bubble{position:relative;max-width:min(76vw,500px);min-width:42px;padding:9px 11px 5px;border-radius:7px;background:var(--bubble-out);color:#f3f5f3;box-shadow:0 1px 2px #0003;overflow-wrap:anywhere}
 .message-bubble:after{content:"";position:absolute;right:-6px;top:11px;width:0;height:0;border-top:6px solid transparent;border-bottom:6px solid transparent;border-left:7px solid var(--bubble-out)}
 .message-left .message-bubble{background:var(--bubble-in);color:#eee}
 .message-left .message-bubble:after{right:auto;left:-6px;border-left:0;border-right:7px solid var(--bubble-in)}
