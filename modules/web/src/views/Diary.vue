@@ -59,7 +59,7 @@ import { useRouter } from 'vue-router'
 import { openDiaryModel, type DiaryEntry, type DiaryModel } from '@/services/diaryModel'
 import { deleteDiaryMedia, readDiaryMedia, saveDiaryMedia } from '@/services/diaryMedia'
 import { decryptLegacyAttachment, decryptLegacyDatabaseSnapshot } from '@/services/legacyIsletCrypto'
-import { checkDiaryCloudProgress, getDiarySyncPassword, resetDeclinedDiarySnapshot, setDiarySyncPassword, syncDiaryWithWebDav } from '@/services/diaryWebDav'
+import { checkDiaryCloudProgress, resetDeclinedDiarySnapshot, syncDiaryWithWebDav } from '@/services/diaryWebDav'
 
 const router = useRouter()
 const closeDiary = () => router.push('/')
@@ -92,14 +92,6 @@ const refresh = async () => {
   Object.values(mediaUrls.value).forEach(url => URL.revokeObjectURL(url))
   mediaUrls.value = next
 }
-const getSyncPassword = (manual = false) => {
-  let password = getDiarySyncPassword()
-  if (!password || manual) {
-    password = window.prompt('请输入阅读器本地密码（仅保存在当前运行内存，不会写入存储）') ?? ''
-    if (password) setDiarySyncPassword(password)
-  }
-  return password
-}
 const runDiarySync = async (manual = false) => {
   if (!model.value || autoSyncRunning || !navigator.onLine) return
   const now = Date.now()
@@ -107,17 +99,15 @@ const runDiarySync = async (manual = false) => {
   autoSyncRunning = true
   lastAutoSyncAt = now
   try {
-    const password = getSyncPassword(manual)
-    if (!password) return
     if (!manual) {
-      const status = await checkDiaryCloudProgress(model.value, password)
+      const status = await checkDiaryCloudProgress(model.value)
       if (status === 'same') return
       if (status === 'declined') return
     } else {
       resetDeclinedDiarySnapshot()
     }
     syncMessage.value = '正在检查并同步日记…'
-    const result = await syncDiaryWithWebDav(model.value, password)
+    const result = await syncDiaryWithWebDav(model.value)
     if (result.skipped) {
       syncMessage.value = '已保留本机和云端原状；下次云端进度变化时再询问。'
       return
@@ -126,7 +116,6 @@ const runDiarySync = async (manual = false) => {
     syncMessage.value = `同步完成，处理了 ${result.transferred} 个附件。`
   } catch (error) {
     syncMessage.value = error instanceof Error ? error.message : '同步失败'
-    if (/401|未配置|本地密码/.test(syncMessage.value)) setDiarySyncPassword('')
   } finally {
     autoSyncRunning = false
   }

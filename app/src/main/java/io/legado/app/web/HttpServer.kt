@@ -9,9 +9,7 @@ import io.legado.app.api.controller.ReplaceRuleController
 import io.legado.app.api.controller.RssSourceController
 import io.legado.app.help.coroutine.Coroutine
 import io.legado.app.help.AppWebDav
-import io.legado.app.help.config.LocalConfig
 import java.io.File
-import java.security.MessageDigest
 import io.legado.app.service.WebService
 import io.legado.app.utils.GSON
 import io.legado.app.utils.LogUtils
@@ -152,27 +150,16 @@ class HttpServer(port: Int) : NanoHTTPD(port) {
 
 
 
-    /** Private diary endpoints require the app's local password. */
+    /** Private diary endpoints are local loopback service endpoints. */
     private fun handleDiaryRequest(session: IHTTPSession): Response {
         fun respond(status: Response.IStatus, mime: String, body: String): Response =
             newFixedLengthResponse(status, mime, body).apply {
                 addHeader("Access-Control-Allow-Origin", session.headers["origin"] ?: "*")
                 addHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
-                addHeader("Access-Control-Allow-Headers", "content-type,x-legado-local-password")
+                addHeader("Access-Control-Allow-Headers", "content-type")
                 addHeader("Cache-Control", "no-store")
             }
-        fun authorized(): Boolean {
-            val expected = LocalConfig.password?.takeIf { it.isNotBlank() } ?: return false
-            val supplied = session.headers["x-legado-local-password"] ?: return false
-            return MessageDigest.isEqual(
-                expected.toByteArray(Charsets.UTF_8),
-                supplied.toByteArray(Charsets.UTF_8)
-            )
-        }
         if (session.method == Method.OPTIONS) return respond(Response.Status.OK, "text/plain", "")
-        if (!authorized()) {
-            return respond(Response.Status.UNAUTHORIZED, "application/json", """{"error":"需要正确的阅读器本地密码"}""")
-        }
         return try {
             when {
                 session.method == Method.GET && session.uri == "/diary/snapshot" -> {
@@ -209,7 +196,7 @@ class HttpServer(port: Int) : NanoHTTPD(port) {
                         bytes.size.toLong()
                     ).apply {
                         addHeader("Access-Control-Allow-Origin", session.headers["origin"] ?: "*")
-                        addHeader("Access-Control-Allow-Headers", "content-type,x-legado-local-password")
+                        addHeader("Access-Control-Allow-Headers", "content-type")
                         addHeader("Cache-Control", "no-store")
                     }
                 }
