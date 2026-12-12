@@ -21,8 +21,14 @@
       </div>
       <article v-for="(entry, index) in chatEntries" :key="entry.id" class="message-row">
         <div v-if="showDate(index)" class="message-date">{{ formatDate(entry.createdAt) }}</div>
-        <div class="message-content">
+        <div class="message-content" :class="{ 'message-left': identityById(entry.identityId)?.messagePosition === 'left' }">
+          <div v-if="identityById(entry.identityId)?.messagePosition === 'left'" class="avatar" :aria-label="identityById(entry.identityId)?.name || '身份'">
+            {{ avatarText(identityById(entry.identityId)?.name || '身份') }}
+          </div>
           <div class="message-bubble">
+            <div v-if="entry.replyToEntryId" class="reply-quote">
+              {{ quoteText(entry.replyToEntryId) }}
+            </div>
             <p v-if="entry.content" class="message-text">{{ entry.content }}</p>
             <template v-if="entry.kind === 'attachment'">
               <img v-if="entry.mimeType?.startsWith('image/') && mediaUrls[entry.id]" :src="mediaUrls[entry.id]" class="message-image" />
@@ -33,11 +39,15 @@
             </template>
             <footer class="message-actions">
               <time>{{ formatTime(entry.createdAt) }}</time>
+              <button type="button" @click="setReply(entry)">引用</button>
+              <button type="button" @click="setTimeMachine(entry)">时间</button>
               <button v-if="entry.kind !== 'attachment'" type="button" @click="startEdit(entry)">编辑</button>
               <button type="button" class="delete-button" @click="removeEntry(entry)">删除</button>
             </footer>
           </div>
-          <div class="avatar" aria-label="我">我</div>
+          <div v-if="identityById(entry.identityId)?.messagePosition !== 'left'" class="avatar" :aria-label="identityById(entry.identityId)?.name || '我'">
+            {{ avatarText(identityById(entry.identityId)?.name || '我') }}
+          </div>
         </div>
       </article>
     </section>
@@ -51,6 +61,12 @@
     <footer class="composer">
       <button class="tool-button" type="button" aria-label="添加图片、视频或音频" @click="fileInput?.click()">＋</button>
       <input ref="fileInput" class="hidden-file" type="file" accept="image/*,video/*,audio/*" @change="chooseFile" />
+      <button class="tool-button time-tool" type="button" aria-label="设置消息时间" @click="setComposerTime">◷</button>
+      <select v-model="selectedIdentityId" class="identity-select" aria-label="选择消息身份" @change="handleIdentityChoice">
+        <option value="">我</option>
+        <option value="__new__">＋ 新身份</option>
+        <option v-for="identity in identities" :key="identity.id" :value="identity.id">{{ identity.name }}</option>
+      </select>
       <textarea v-model="draft" rows="1" class="composer-input" placeholder="输入日记内容…" @keydown.enter.exact.prevent="saveEntry"></textarea>
       <button class="send-button" type="button" :disabled="!draft.trim() && !selectedFile" @click="saveEntry">发送</button>
     </footer>
@@ -61,7 +77,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { openDiaryModel, type DiaryEntry, type DiaryModel } from '@/services/diaryModel'
+import { openDiaryModel, type DiaryEntry, type DiaryIdentity, type DiaryModel } from '@/services/diaryModel'
 import { deleteDiaryMedia, readDiaryMedia, saveDiaryMedia } from '@/services/diaryMedia'
 import { decryptLegacyAttachment, decryptLegacyDatabaseSnapshot } from '@/services/legacyIsletCrypto'
 import { checkDiaryCloudProgress, resetDeclinedDiarySnapshot, syncDiaryWithWebDav } from '@/services/diaryWebDav'
@@ -70,6 +86,10 @@ const router = useRouter()
 const closeDiary = () => router.push('/')
 const model = ref<DiaryModel>()
 const entries = ref<DiaryEntry[]>([])
+const identities = ref<DiaryIdentity[]>([])
+const selectedIdentityId = ref('')
+const replyToEntryId = ref('')
+const displayAt = ref('')
 const draft = ref('')
 const keyword = ref('')
 const dayFilter = ref('')
@@ -88,6 +108,7 @@ const mediaUrls = ref<Record<string, string>>({})
 const refresh = async () => {
   if (!model.value) return
   entries.value = model.value.list()
+  identities.value = model.value.listIdentities()
   const next: Record<string, string> = {}
   for (const entry of entries.value) {
     if (entry.kind !== 'attachment') continue
@@ -184,6 +205,7 @@ const chooseFile = (event: Event) => {
 const saveEntry = async () => {
   if (!model.value) return
   const content = draft.value.trim()
+  let savedId = editingId.value
   if (editingId.value) { if (!content) return; model.value.update(editingId.value, content) }
   else if (selectedFile.value) {
     const file = selectedFile.value
@@ -191,8 +213,24 @@ const saveEntry = async () => {
     await saveDiaryMedia(id, file)
     try { model.value.addAttachment({ id, content, kind: 'attachment', attachmentId: id, attachmentName: file.name, mimeType: file.type, size: file.size }) }
     catch (error) { await deleteDiaryMedia(id).catch(() => undefined); throw error }
-  } else { if (!content) return; model.value.add(content) }
+    savedId = id
+  } else {
+    if (!content) return
+    savedId = model.value.add(content)
+  }
+  if (savedId) {
+    if (selectedIdentityId.value && selectedIdentityId.value !== '__new__') model.value.setIdentity(savedId, selectedIdentityId.value)
+    if (replyToEntryId.value) {
+      model.value.setReplyTo(savedId, replyToEntryId.value)
+    }
+    if (displayAt.value) {
+      const timestamp = Date.parse(displayAt.value)
+      if (Number.isFinite(timestamp)) model.value.setDisplayAt(savedId, timestamp)
+    }
+  }
   await refresh(); draft.value = ''; editingId.value = ''; clearSelectedFile()
+  replyToEntryId.value = ''
+  displayAt.value = ''
 }
 const startEdit = (entry: DiaryEntry) => { if (entry.kind === 'attachment') return; editingId.value = entry.id; draft.value = entry.content; window.scrollTo({ top: 0, behavior: 'smooth' }) }
 const cancelEdit = () => { editingId.value = ''; draft.value = ''; clearSelectedFile() }
@@ -202,6 +240,65 @@ const removeEntry = async (entry: DiaryEntry) => {
   if (entry.kind === 'attachment') await deleteDiaryMedia(entry.id).catch(error => console.error(error))
   if (editingId.value === entry.id) cancelEdit()
   await refresh()
+}
+const handleIdentityChoice = () => {
+  if (selectedIdentityId.value !== '__new__') return
+  const name = window.prompt('输入身份名称')
+  if (!name?.trim()) {
+    selectedIdentityId.value = ''
+    return
+  }
+  try {
+    const id = model.value?.addIdentity(name)
+    if (id) {
+      identities.value = model.value?.listIdentities() ?? []
+      selectedIdentityId.value = id
+    }
+  } catch (error) {
+    window.alert(error instanceof Error ? error.message : '创建身份失败')
+    selectedIdentityId.value = ''
+  }
+}
+const identityById = (id?: string) => id ? identities.value.find(identity => identity.id === id) : undefined
+const avatarText = (name: string) => name.trim().slice(0, 1).toUpperCase()
+const setReply = (entry: DiaryEntry) => {
+  replyToEntryId.value = entry.id
+  draft.value = ''
+  window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' })
+}
+const setTimeMachine = (entry: DiaryEntry) => {
+  const initial = entry.createdAt.slice(0, 16)
+  const value = window.prompt('设置这条消息的展示时间（格式：2026-12-12T10:30）', initial)
+  if (!value) return
+  const timestamp = Date.parse(value)
+  if (!Number.isFinite(timestamp)) {
+    window.alert('时间格式无效')
+    return
+  }
+  model.value?.setDisplayAt(entry.id, timestamp)
+  void refresh()
+}
+const setComposerTime = () => {
+  if (displayAt.value) {
+    displayAt.value = ''
+    syncMessage.value = '已取消时光机时间'
+    return
+  }
+  const value = window.prompt('设置下一条消息的展示时间（格式：2026-12-12T10:30）')
+  if (!value) return
+  const timestamp = Date.parse(value)
+  if (!Number.isFinite(timestamp)) {
+    window.alert('时间格式无效')
+    return
+  }
+  displayAt.value = new Date(timestamp).toISOString().slice(0, 16)
+  syncMessage.value = '下一条消息已设置时光机时间'
+}
+const quoteText = (replyId: string) => {
+  const quoted = entries.value.find(entry => entry.id === replyId)
+  if (!quoted) return '引用消息已删除'
+  const identity = identityById(quoted.identityId)
+  return `${identity?.name || '我'}：${quoted.content || quoted.attachmentName || '附件'}`
 }
 const visibleEntries = computed(() => entries.value.filter(entry => {
   const text = [entry.content, entry.attachmentName].filter(Boolean).join(' ').toLowerCase()
@@ -257,8 +354,12 @@ onBeforeUnmount(() => {
 .message-row{margin:0 0 16px}
 .message-date{width:max-content;max-width:70%;margin:8px auto 13px;border-radius:12px;padding:3px 8px;background:#dcdcdc;color:#777;font-size:10px;line-height:16px;text-align:center}
 .message-content{display:flex;justify-content:flex-end;align-items:flex-start;gap:7px}
+.message-content.message-left{justify-content:flex-start}
 .message-bubble{position:relative;max-width:min(76%,500px);min-width:42px;padding:9px 11px 5px;border-radius:7px;background:#95ec69;box-shadow:0 1px 2px #00000012;overflow-wrap:anywhere}
 .message-bubble:after{content:"";position:absolute;right:-6px;top:11px;width:0;height:0;border-top:6px solid transparent;border-bottom:6px solid transparent;border-left:7px solid #95ec69}
+.message-left .message-bubble{background:#fff}
+.message-left .message-bubble:after{right:auto;left:-6px;border-left:0;border-right:7px solid #fff}
+.reply-quote{margin:-3px 0 6px;border-left:2px solid #7aa56c;padding:2px 7px;background:#00000008;border-radius:3px;color:#64715f;font-size:11px;line-height:16px}
 .message-text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.48;color:#111}
 .avatar{display:flex;align-items:center;justify-content:center;flex:0 0 40px;width:40px;height:40px;border-radius:5px;background:#b8d2ad;color:#fff;font-size:13px;font-weight:700;box-shadow:0 1px 2px #00000012}
 .message-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;margin-top:4px;color:#6f8068;font-size:10px;line-height:18px;opacity:.82}
@@ -278,6 +379,8 @@ onBeforeUnmount(() => {
 .attachment-preview button{border:0;background:transparent;color:#576b95}
 .composer{display:flex;align-items:flex-end;gap:7px;flex-shrink:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#f7f7f7;border-top:1px solid #ddd}
 .tool-button{flex:0 0 36px;width:36px;height:36px;border:1px solid #cfcfcf;border-radius:50%;background:#f7f7f7;color:#555;font-size:25px;line-height:34px}
+.time-tool{flex-basis:32px;width:32px;height:32px;font-size:17px;line-height:30px}
+.identity-select{box-sizing:border-box;flex:0 0 58px;width:58px;height:36px;border:1px solid #dfdfdf;border-radius:5px;background:#fff;color:#555;font:inherit;font-size:11px;outline:none}
 .hidden-file{display:none}
 .composer-input{box-sizing:border-box;flex:1;min-width:0;max-height:96px;resize:none;border:0;border-radius:5px;background:#fff;padding:8px 9px;outline:none;font:inherit;font-size:15px;line-height:20px;box-shadow:0 0 0 1px #e7e7e7}
 .send-button{height:36px;min-width:52px;border:0;border-radius:5px;background:#07c160;color:#fff;padding:0 10px;font-size:13px;font-weight:600}

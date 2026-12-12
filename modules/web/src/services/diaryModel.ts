@@ -8,10 +8,33 @@ export type DiaryEntry = {
   createdAt: string;
   updatedAt: string;
   kind?: 'text' | 'attachment';
+  notebookId?: string;
+  identityId?: string;
+  replyToEntryId?: string;
+  displayAt?: string;
+  deletedAt?: string;
   attachmentId?: string;
   attachmentName?: string;
   mimeType?: string;
   size?: number;
+};
+
+export type DiaryIdentity = {
+  id: string;
+  name: string;
+  messagePosition: 'left' | 'right';
+  avatarAttachmentId?: string;
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type DiaryNotebook = {
+  id: string;
+  name: string;
+  avatarAttachmentId?: string;
+  chatBackgroundAttachmentId?: string;
+  createdAt: number;
+  updatedAt: number;
 };
 
 const SNAPSHOT_KEY = 'legado.diary.loro.snapshot.v1';
@@ -34,6 +57,10 @@ function fromBase64(value: string): Uint8Array {
 
 export class DiaryModel {
   private readonly doc = new LoroDoc();
+  private readonly notebooks = this.doc.getMap('notebooks');
+  private readonly notebookOrder = this.doc.getList('notebookOrder');
+  private readonly identities = this.doc.getMap('identities');
+  private readonly profile = this.doc.getMap('profile');
   private readonly entries = this.doc.getMap('entries');
   private readonly attachments = this.doc.getMap('attachments');
 
@@ -69,7 +96,11 @@ export class DiaryModel {
           model.doc.commit();
         }
       }
+      model.ensureDefaultNotebook();
+      model.ensureProfile();
     }
+    model.ensureDefaultNotebook();
+    model.ensureProfile();
     model.doc.subscribeLocalUpdates(() => model.persist());
     if (!snapshot) model.persist();
     return model;
@@ -83,10 +114,17 @@ export class DiaryModel {
       const createdAt = typeof item.createdAt === 'number'
         ? new Date(item.createdAt).toISOString()
         : typeof item.createdAt === 'string' ? item.createdAt : new Date().toISOString();
+      const displayAt = typeof item.displayAt === 'number'
+        ? new Date(item.displayAt).toISOString()
+        : typeof item.displayAt === 'string' ? item.displayAt : undefined;
       return {
         ...item,
         content: typeof item.content === 'string' ? item.content : typeof item.text === 'string' ? item.text : '',
         kind: item.kind === 'attachment' || item.type === 'attachment' ? 'attachment' : 'text',
+        notebookId: typeof item.notebookId === 'string' ? item.notebookId : 'default',
+        identityId: typeof item.identityId === 'string' ? item.identityId : undefined,
+        replyToEntryId: typeof item.replyToEntryId === 'string' ? item.replyToEntryId : undefined,
+        displayAt,
         mimeType: item.mimeType ?? attachment?.mimeType,
         size: item.size ?? attachment?.size,
         attachmentName: item.attachmentName ?? attachment?.name,
@@ -94,7 +132,74 @@ export class DiaryModel {
         updatedAt: typeof item.updatedAt === 'number' ? new Date(item.updatedAt).toISOString()
           : typeof item.updatedAt === 'string' ? item.updatedAt : createdAt,
       } as DiaryEntry;
-    }).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    }).filter(item => !item.deletedAt).sort((a, b) => {
+      const aTime = a.displayAt ?? a.createdAt;
+      const bTime = b.displayAt ?? b.createdAt;
+      return bTime.localeCompare(aTime);
+    });
+  }
+
+  ensureDefaultNotebook(): string {
+    const existing = this.notebooks.toJSON() as Record<string, any>;
+    const first = Object.values(existing).find(item => item && typeof item.id === 'string');
+    if (first) return first.id as string;
+    const now = Date.now();
+    this.notebooks.set('default', {
+      id: 'default',
+      name: '我的日记',
+      createdAt: now,
+      updatedAt: now,
+    });
+    this.doc.commit();
+    return 'default';
+  }
+
+  ensureProfile(): void {
+    if (!this.profile.get('updatedAt')) {
+      this.profile.set('name', '我');
+      this.profile.set('updatedAt', Date.now());
+      this.doc.commit();
+    }
+  }
+
+  listNotebooks(): DiaryNotebook[] {
+    const value = this.notebooks.toJSON() as Record<string, any>;
+    return Object.values(value).filter(item => item && typeof item.id === 'string' && !item.deletedAt).map(item => ({
+      id: item.id,
+      name: typeof item.name === 'string' ? item.name : '我的日记',
+      avatarAttachmentId: item.avatarAttachmentId,
+      chatBackgroundAttachmentId: item.chatBackgroundAttachmentId,
+      createdAt: typeof item.createdAt === 'number' ? item.createdAt : Date.now(),
+      updatedAt: typeof item.updatedAt === 'number' ? item.updatedAt : Date.now(),
+    })).sort((a, b) => a.createdAt - b.createdAt);
+  }
+
+  listIdentities(): DiaryIdentity[] {
+    const value = this.identities.toJSON() as Record<string, any>;
+    return Object.values(value).filter(item => item && typeof item.id === 'string' && !item.archivedAt).map(item => ({
+      id: item.id,
+      name: typeof item.name === 'string' ? item.name : '身份',
+      messagePosition: item.messagePosition === 'left' ? 'left' : 'right',
+      avatarAttachmentId: item.avatarAttachmentId,
+      createdAt: typeof item.createdAt === 'number' ? item.createdAt : Date.now(),
+      updatedAt: typeof item.updatedAt === 'number' ? item.updatedAt : Date.now(),
+    }));
+  }
+
+  addIdentity(name: string): string {
+    const trimmed = name.trim();
+    if (!trimmed) throw new Error('身份名称不能为空');
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const now = Date.now();
+    this.identities.set(id, {
+      id,
+      name: trimmed,
+      messagePosition: 'right',
+      createdAt: now,
+      updatedAt: now,
+    });
+    this.doc.commit();
+    return id;
   }
 
   getAttachmentMimeType(id: string): string | undefined {
@@ -116,11 +221,12 @@ export class DiaryModel {
     this.persist();
   }
 
-  add(content: string): void {
+  add(content: string): string {
     const now = new Date().toISOString();
     const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     this.entries.set(id, { id, content, text: content, type: 'text', notebookId: 'default', createdAt: now, updatedAt: now });
     this.doc.commit();
+    return id;
   }
 
   update(id: string, content: string): void {
@@ -142,6 +248,39 @@ export class DiaryModel {
       ...metadata, kind: 'attachment', type: 'attachment', text: metadata.content,
       notebookId: 'default', attachmentId: metadata.id, createdAt: now, updatedAt: now,
     });
+    this.doc.commit();
+  }
+
+  setIdentity(id: string, identityId?: string): void {
+    const current = this.entries.get(id) as any;
+    if (!current) return;
+    if (identityId) current.identityId = identityId;
+    else delete current.identityId;
+    current.updatedAt = new Date().toISOString();
+    this.entries.set(id, current);
+    this.doc.commit();
+  }
+
+  setDisplayAt(id: string, displayAt: number): void {
+    const current = this.entries.get(id) as any;
+    if (!current) return;
+    const createdAt = typeof current.createdAt === 'number'
+      ? current.createdAt
+      : Date.parse(current.createdAt);
+    if (displayAt === createdAt) delete current.displayAt;
+    else current.displayAt = displayAt;
+    current.updatedAt = new Date().toISOString();
+    this.entries.set(id, current);
+    this.doc.commit();
+  }
+
+  setReplyTo(id: string, replyToEntryId?: string): void {
+    const current = this.entries.get(id) as any;
+    if (!current) return;
+    if (replyToEntryId) current.replyToEntryId = replyToEntryId;
+    else delete current.replyToEntryId;
+    current.updatedAt = new Date().toISOString();
+    this.entries.set(id, current);
     this.doc.commit();
   }
 
