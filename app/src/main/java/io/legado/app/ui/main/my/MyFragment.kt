@@ -1,5 +1,6 @@
 package io.legado.app.ui.main.my
 
+import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.Menu
@@ -18,6 +19,7 @@ import io.legado.app.lib.prefs.SwitchPreference
 import io.legado.app.lib.prefs.fragment.PreferenceFragment
 import io.legado.app.lib.theme.primaryColor
 import io.legado.app.service.WebService
+import io.legado.app.ui.browser.WebViewActivity
 import io.legado.app.ui.about.AboutActivity
 import io.legado.app.ui.about.ReadRecordActivity
 import io.legado.app.ui.book.bookmark.AllBookmarkActivity
@@ -30,6 +32,7 @@ import io.legado.app.ui.file.FileManageActivity
 import io.legado.app.ui.main.MainFragmentInterface
 import io.legado.app.ui.replace.ReplaceRuleActivity
 import io.legado.app.utils.LogUtils
+import io.legado.app.utils.getPrefInt
 import io.legado.app.utils.getPrefBoolean
 import io.legado.app.utils.observeEventSticky
 import io.legado.app.utils.openUrl
@@ -145,6 +148,26 @@ class MyFragment() : BaseFragment(R.layout.fragment_my_config), MainFragmentInte
         override fun onPreferenceTreeClick(preference: Preference): Boolean {
             when (preference.key) {
                 "bookSourceManage" -> startActivity<BookSourceActivity>()
+                "privateDiary" -> {
+                    val context = requireContext()
+                    val configuredPort = context.getPrefInt(PreferKey.webPort, 1122)
+                    val port = configuredPort.takeIf { it in 1024..65530 } ?: 1122
+                    val openDiary = {
+                        if (isAdded) {
+                            context.startActivity(
+                                Intent(context, WebViewActivity::class.java)
+                                    .putExtra("url", "http://127.0.0.1:$port/vue/index.html#/diary")
+                                    .putExtra("title", "私人日记"),
+                            )
+                        }
+                    }
+                    if (WebService.isRun) {
+                        openDiary()
+                    } else {
+                        WebService.start(context)
+                        view?.postDelayed({ openDiary() }, 700L)
+                    }
+                }
                 "countdownManage" -> requireContext().startActivity(
                     android.content.Intent(
                         requireContext(),

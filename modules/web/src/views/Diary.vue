@@ -1,48 +1,55 @@
 <template>
-  <main class="diary-page">
-    <header class="diary-header">
-      <button class="back" @click="closeDiary">‹ 返回倒数日</button>
-      <div><h1>日记</h1><p>把今天记下来</p></div>
-      <span class="count">{{ entries.length }} 条记录</span>
-    </header>
-
-    <p v-if="loadError" class="load-error">{{ loadError }}</p>
-    <section class="diary-compose">
-      <textarea v-model="draft" rows="4" placeholder="今天发生了什么？"></textarea>
-      <div class="media-picker"><input ref="fileInput" type="file" accept="image/*,video/*,audio/*" @change="chooseFile" /><span v-if="selectedFile">{{ selectedFile.name }} · {{ formatSize(selectedFile.size) }}</span><button v-if="selectedFile" type="button" @click="clearSelectedFile">移除附件</button><img v-if="previewUrl && selectedFile?.type.startsWith('image/')" :src="previewUrl" class="media-preview" /><video v-else-if="previewUrl && selectedFile?.type.startsWith('video/')" :src="previewUrl" class="media-preview" controls /><audio v-else-if="previewUrl && selectedFile?.type.startsWith('audio/')" :src="previewUrl" controls /></div>
-      <div class="compose-footer">
-        <span>{{ editingId ? '正在编辑记录' : '仅保存在当前设备' }}</span>
-        <div>
-          <button v-if="editingId" class="cancel" @click="cancelEdit">取消</button>
-          <button class="save" :disabled="!draft.trim() && !selectedFile" @click="saveEntry">{{ editingId ? '保存修改' : '记录今天' }}</button>
-        </div>
+  <main class="chat-page">
+    <header class="chat-tools">
+      <button class="back-link" type="button" @click="closeDiary">‹ 返回阅读</button>
+      <div class="tool-fields">
+        <input v-model="keyword" class="search-input" type="search" placeholder="搜索聊天记录" aria-label="搜索日记" />
+        <input v-model="dayFilter" class="date-input" type="date" aria-label="按日期查看日记" />
       </div>
-    </section>
-
-    <div class="legacy-import"><input ref="legacyInput" type="file" accept=".json,application/json" @change="importLegacySnapshot" /><span>导入旧 Islet 加密快照（需要原恢复密钥；密钥不会保存）</span></div>
-    <div class="legacy-import"><input ref="legacyAttachmentInput" type="file" @change="importLegacyAttachment" /><span>导入旧 Islet 加密附件（需填写附件 ID 和原恢复密钥）</span></div>
-    <div class="diary-sync"><button type="button" @click="syncDiary">同步到阅读器 WebDAV</button><span>返回前台或网络恢复时自动检查；发现进度差异会先询问。密码仅保存在本次运行内存。</span><p v-if="syncMessage">{{ syncMessage }}</p></div>
-    <section class="diary-tools">
-      <input v-model="keyword" placeholder="搜索日记内容" />
-      <input v-model="dayFilter" type="date" aria-label="按日期筛选" />
-      <button v-if="keyword || dayFilter" @click="keyword = ''; dayFilter = ''">清除</button>
-    </section>
-
-    <section v-if="visibleEntries.length" class="timeline">
-      <article v-for="entry in visibleEntries" :key="entry.id" class="entry">
-        <div class="entry-date">{{ formatDate(entry.createdAt) }}</div>
-        <div class="bubble">
-          <p v-if="entry.content">{{ entry.content }}</p>
-          <template v-if="entry.kind === 'attachment'"><img v-if="entry.mimeType?.startsWith('image/') && mediaUrls[entry.id]" :src="mediaUrls[entry.id]" class="media-preview" /><video v-else-if="entry.mimeType?.startsWith('video/') && mediaUrls[entry.id]" :src="mediaUrls[entry.id]" class="media-preview" controls /><audio v-else-if="entry.mimeType?.startsWith('audio/') && mediaUrls[entry.id]" :src="mediaUrls[entry.id]" controls /><span v-else class="media-missing">附件暂时无法读取</span><small class="attachment-name">{{ entry.attachmentName }} · {{ formatSize(entry.size) }}</small></template>
-          <footer><time>{{ formatTime(entry.createdAt) }}</time>
-            <button v-if="entry.kind !== 'attachment'" @click="startEdit(entry)">编辑</button>
-            <button class="delete" @click="removeEntry(entry)">删除</button>
-          </footer>
+      <button class="sync-button" type="button" @click="syncDiary">同步</button>
+    </header>
+    <p v-if="loadError" class="load-error">{{ loadError }}</p>
+    <section class="message-list">
+      <div v-if="!visibleEntries.length" class="empty-state">
+        <div class="empty-icon">✎</div>
+        <p>{{ entries.length ? '没有找到匹配的记录' : '还没有聊天记录，写下今天的第一句话吧。' }}</p>
+      </div>
+      <article v-for="entry in visibleEntries.slice().reverse()" :key="entry.id" class="message-row">
+        <div class="message-date">{{ formatDate(entry.createdAt) }}</div>
+        <div class="message-content">
+          <div class="message-bubble">
+            <p v-if="entry.content" class="message-text">{{ entry.content }}</p>
+            <template v-if="entry.kind === 'attachment'">
+              <img v-if="entry.mimeType?.startsWith('image/') && mediaUrls[entry.id]" :src="mediaUrls[entry.id]" class="message-image" />
+              <video v-else-if="entry.mimeType?.startsWith('video/') && mediaUrls[entry.id]" :src="mediaUrls[entry.id]" class="message-video" controls playsinline />
+              <audio v-else-if="entry.mimeType?.startsWith('audio/') && mediaUrls[entry.id]" :src="mediaUrls[entry.id]" controls class="message-audio" />
+              <span v-else class="media-missing">附件暂时无法读取</span>
+              <small class="attachment-name">{{ entry.attachmentName }} · {{ formatSize(entry.size) }}</small>
+            </template>
+            <footer class="message-actions">
+              <time>{{ formatTime(entry.createdAt) }}</time>
+              <button v-if="entry.kind !== 'attachment'" type="button" @click="startEdit(entry)">编辑</button>
+              <button type="button" class="delete-button" @click="removeEntry(entry)">删除</button>
+            </footer>
+          </div>
+          <div class="avatar" aria-label="我">我</div>
         </div>
       </article>
     </section>
-    <div v-else class="empty">{{ entries.length ? '没有找到匹配的记录' : '还没有日记。写下第一条吧。' }}</div>
-    <p class="storage-note">自动同步会在重新进入页面、从后台返回或网络恢复时检查云端；发现本机与云端进度不同时先询问，不会静默覆盖。</p>
+    <section v-if="selectedFile" class="attachment-preview">
+      <img v-if="previewUrl && selectedFile.type.startsWith('image/')" :src="previewUrl" />
+      <video v-else-if="previewUrl && selectedFile.type.startsWith('video/')" :src="previewUrl" controls playsinline />
+      <audio v-else-if="previewUrl && selectedFile.type.startsWith('audio/')" :src="previewUrl" controls />
+      <span>{{ selectedFile.name }} · {{ formatSize(selectedFile.size) }}</span>
+      <button type="button" @click="clearSelectedFile">取消</button>
+    </section>
+    <footer class="composer">
+      <button class="tool-button" type="button" aria-label="添加图片、视频或音频" @click="fileInput?.click()">＋</button>
+      <input ref="fileInput" class="hidden-file" type="file" accept="image/*,video/*,audio/*" @change="chooseFile" />
+      <textarea v-model="draft" rows="1" class="composer-input" placeholder="输入日记内容…" @keydown.enter.exact.prevent="saveEntry"></textarea>
+      <button class="send-button" type="button" :disabled="!draft.trim() && !selectedFile" @click="saveEntry">发送</button>
+    </footer>
+    <p v-if="syncMessage" class="sync-message">{{ syncMessage }}</p>
   </main>
 </template>
 
@@ -55,7 +62,7 @@ import { decryptLegacyAttachment, decryptLegacyDatabaseSnapshot } from '@/servic
 import { checkDiaryCloudProgress, getDiarySyncPassword, resetDeclinedDiarySnapshot, setDiarySyncPassword, syncDiaryWithWebDav } from '@/services/diaryWebDav'
 
 const router = useRouter()
-const closeDiary = () => window.close()
+const closeDiary = () => router.push('/')
 const model = ref<DiaryModel>()
 const entries = ref<DiaryEntry[]>([])
 const draft = ref('')
@@ -232,15 +239,40 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.diary-page{box-sizing:border-box;width:100%;height:100%;min-height:100%;overflow:auto;padding:28px max(20px,calc((100% - 760px)/2));background:#f6f6f3;color:#292a28;font-family:inherit}
-.diary-header{display:flex;align-items:center;gap:18px;margin:0 auto 28px;max-width:760px}
-.diary-header h1{margin:0;font-size:26px;font-weight:600}.diary-header p{margin:5px 0 0;color:#888;font-size:13px}.back,.count{border:0;background:none;color:#777}.back{cursor:pointer;font-size:14px}.count{margin-left:auto;white-space:nowrap;font-size:12px}
-.diary-compose,.bubble{background:#fff;border:1px solid #e9e9e4;border-radius:16px;box-shadow:0 4px 18px #22220708}
-.diary-compose{max-width:760px;margin:0 auto 18px;padding:16px}
-textarea{box-sizing:border-box;width:100%;resize:vertical;border:0;outline:0;font:inherit;font-size:15px;line-height:1.7;color:#292a28}
-.media-picker{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0}.media-picker input{max-width:100%;font-size:12px}.media-picker span,.attachment-name,.media-missing{color:#999;font-size:12px}.media-preview{display:block;max-width:100%;max-height:360px;margin:10px 0;border-radius:10px;object-fit:contain}.compose-footer{display:flex;justify-content:space-between;align-items:center;color:#aaa;font-size:12px}.compose-footer button,.bubble footer button,.diary-tools button{border:0;background:none;color:#777;cursor:pointer;padding:7px 10px}.compose-footer .save{background:#333;color:white;border-radius:9px;padding:9px 16px}.compose-footer .save:disabled{opacity:.35;cursor:not-allowed}.compose-footer .cancel{margin-right:5px}
-.legacy-import{max-width:760px;margin:0 auto 14px;color:#999;font-size:11px}.legacy-import input{max-width:100%;font-size:12px}.diary-sync{max-width:760px;margin:0 auto 14px;color:#999;font-size:11px}.diary-sync button{border:1px solid #ddd;border-radius:9px;background:#fff;padding:9px 13px;color:#444;cursor:pointer}.diary-sync p{margin:6px 0;color:#777}.diary-tools{display:flex;gap:10px;max-width:760px;margin:0 auto 24px}.diary-tools input{min-width:0;box-sizing:border-box;border:1px solid #e6e6e1;border-radius:10px;padding:10px 12px;background:#fff;font:inherit}.diary-tools input:first-child{flex:1}
-.timeline{max-width:760px;margin:0 auto}.entry{margin:0 0 20px 14px;padding-left:20px;border-left:1px solid #ddd}.entry-date{position:relative;margin-bottom:8px;color:#999;font-size:12px}.entry-date:before{position:absolute;content:'';width:7px;height:7px;left:-24px;top:4px;border-radius:50%;background:#aaa}.bubble{padding:14px 16px}.bubble p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;font-size:15px}.bubble footer{display:flex;justify-content:flex-end;align-items:center;margin-top:8px;color:#aaa;font-size:11px}.bubble footer time{margin-right:auto}.bubble footer button{font-size:12px}.bubble footer .delete{color:#b66}
-.empty{max-width:760px;margin:70px auto;text-align:center;color:#aaa;font-size:14px}.load-error{max-width:760px;margin:0 auto 12px;color:#b66;font-size:13px}.storage-note{max-width:760px;margin:32px auto 10px;color:#aaa;font-size:11px;line-height:1.6}
-@media(max-width:600px){.diary-page{padding:18px 14px}.diary-header{gap:10px}.diary-tools{flex-wrap:wrap}.diary-tools input:first-child{flex-basis:100%}.count{font-size:11px}}
+.chat-page{box-sizing:border-box;display:flex;flex-direction:column;width:100%;height:100%;min-height:0;overflow:hidden;background:#ededed;color:#191919;font-family:Arial,"PingFang SC","Microsoft YaHei",sans-serif}
+.chat-tools{display:flex;align-items:center;gap:9px;flex-shrink:0;padding:10px 12px;background:#f7f7f7;border-bottom:1px solid #e5e5e5}
+.back-link,.sync-button{border:0;background:transparent;color:#576b95;font-size:13px;white-space:nowrap;padding:6px 2px}
+.tool-fields{display:flex;gap:6px;flex:1;min-width:0}
+.search-input,.date-input{box-sizing:border-box;min-width:0;width:50%;height:34px;border:1px solid #e4e4e4;border-radius:6px;background:#fff;padding:0 8px;font:inherit;font-size:12px;color:#333}
+.message-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 12px 18px}
+.message-row{margin:4px 0 18px}
+.message-date{text-align:center;margin:8px auto 12px;color:#999;font-size:11px;line-height:1.4}
+.message-content{display:flex;justify-content:flex-end;align-items:flex-start;gap:8px}
+.message-bubble{position:relative;max-width:min(78%,520px);min-width:38px;padding:9px 11px 6px;border-radius:6px;background:#95ec69;box-shadow:0 1px 1px #00000008;overflow-wrap:anywhere}
+.message-bubble:after{content:"";position:absolute;right:-5px;top:12px;width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:6px solid #95ec69}
+.message-text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.55;color:#191919}
+.avatar{display:flex;align-items:center;justify-content:center;flex:0 0 38px;width:38px;height:38px;border-radius:4px;background:#d6e5d2;color:#52724d;font-size:14px}
+.message-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:5px;color:#71856a;font-size:10px}
+.message-actions button{border:0;background:transparent;padding:1px 2px;color:#71856a;font-size:10px}
+.message-actions .delete-button{color:#9a6d6d}
+.message-image,.message-video{display:block;max-width:100%;max-height:340px;border-radius:4px;object-fit:contain}
+.message-audio{display:block;max-width:230px;width:100%;height:38px}
+.attachment-name,.media-missing{display:block;margin-top:5px;color:#61745b;font-size:10px}
+.empty-state{margin:auto;padding:70px 18px;text-align:center;color:#999;font-size:13px}
+.empty-icon{margin:0 auto 12px;width:44px;height:44px;border-radius:50%;background:#e2e2e2;color:#999;font-size:25px;line-height:44px}
+.empty-state p{margin:0}
+.attachment-preview{display:flex;align-items:center;gap:8px;flex-shrink:0;padding:8px 12px;background:#f7f7f7;border-top:1px solid #e4e4e4;color:#777;font-size:11px}
+.attachment-preview img,.attachment-preview video{max-width:72px;max-height:60px;border-radius:4px}
+.attachment-preview audio{max-width:150px}
+.attachment-preview span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.attachment-preview button{border:0;background:transparent;color:#576b95}
+.composer{display:flex;align-items:flex-end;gap:8px;flex-shrink:0;padding:9px 10px calc(9px + env(safe-area-inset-bottom));background:#f7f7f7;border-top:1px solid #e3e3e3}
+.tool-button{flex:0 0 36px;width:36px;height:36px;border:1px solid #d5d5d5;border-radius:50%;background:transparent;color:#555;font-size:25px;line-height:1}
+.hidden-file{display:none}
+.composer-input{box-sizing:border-box;flex:1;min-width:0;max-height:100px;resize:none;border:0;border-radius:6px;background:#fff;padding:9px 10px;outline:none;font:inherit;font-size:15px;line-height:1.4}
+.send-button{height:36px;border:0;border-radius:5px;background:#07c160;color:#fff;padding:0 13px;font-size:13px}
+.send-button:disabled{background:#a9d9bc;color:#fff}
+.load-error{flex-shrink:0;margin:0;padding:8px 12px;background:#fff0f0;color:#b44;font-size:12px}
+.sync-message{flex-shrink:0;margin:0;padding:3px 10px;background:#f7f7f7;color:#888;font-size:10px;text-align:center}
+@media(max-width:420px){.chat-tools{gap:5px;padding:8px}.back-link,.sync-button{font-size:11px}.date-input{font-size:10px}.message-bubble{max-width:78%}}
 </style>
