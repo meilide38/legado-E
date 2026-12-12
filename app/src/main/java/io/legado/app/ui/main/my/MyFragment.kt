@@ -152,8 +152,10 @@ class MyFragment() : BaseFragment(R.layout.fragment_my_config), MainFragmentInte
                     val context = requireContext()
                     val configuredPort = context.getPrefInt(PreferKey.webPort, 1122)
                     val port = configuredPort.takeIf { it in 1024..65530 } ?: 1122
+                    var diaryOpened = false
                     val openDiary = {
-                        if (isAdded) {
+                        if (!diaryOpened && isAdded) {
+                            diaryOpened = true
                             context.startActivity(
                                 Intent(context, WebViewActivity::class.java)
                                     .putExtra("url", "http://127.0.0.1:$port/vue/index.html#/diary")
@@ -165,7 +167,11 @@ class MyFragment() : BaseFragment(R.layout.fragment_my_config), MainFragmentInte
                         openDiary()
                     } else {
                         WebService.start(context)
-                        view?.postDelayed({ openDiary() }, 700L)
+                        observeEventSticky<String>(EventBus.WEB_SERVICE) { address ->
+                            if (address.isNotBlank() && address != getString(R.string.network_connection_unavailable)) {
+                                openDiary()
+                            }
+                        }
                     }
                 }
                 "countdownManage" -> requireContext().startActivity(

@@ -202,11 +202,7 @@ class MainActivity : BaseActivity() {
 
         CountdownIo.submit(
             task = {
-                val result = repository.loadResult()
-                if (result is CountdownLoadResult.Success) {
-                    ArrivalNotifier.reconcileVisibleNotifications(context, result.events, snapshot)
-                }
-                result
+                repository.loadResult()
             },
             onComplete = { result ->
                 if (generation != loadGeneration || isFinishing || isDestroyed) return@submit
@@ -218,6 +214,12 @@ class MainActivity : BaseActivity() {
         )
 
         CountdownIo.execute {
+            val current = repository.loadResult()
+            if (current is CountdownLoadResult.Success) {
+                runCatching {
+                    ArrivalNotifier.reconcileVisibleNotifications(context, current.events, snapshot)
+                }
+            }
             runCatching { CountdownWidgetProvider.updateAllWidgets(context, snapshot) }
             runCatching { TimeWidgetProvider.updateAllWidgets(context, snapshot) }
             runCatching { WidgetUpdateScheduler.ensureScheduled(context, snapshot) }
