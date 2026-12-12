@@ -23,7 +23,7 @@
       </div>
     </div>
     <p v-if="loadError" class="load-error">{{ loadError }}</p>
-    <section class="message-list">
+    <section ref="messageList" class="message-list">
       <div v-if="!visibleEntries.length" class="empty-state">
         <div class="empty-icon">✎</div>
         <p>{{ entries.length ? '没有找到匹配的记录' : '还没有聊天记录，写下今天的第一句话吧。' }}</p>
@@ -101,7 +101,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { openDiaryModel, type DiaryEntry, type DiaryIdentity, type DiaryModel } from '@/services/diaryModel'
 import { deleteDiaryMedia, readDiaryMedia, saveDiaryMedia } from '@/services/diaryMedia'
@@ -125,6 +125,7 @@ const loadError = ref('')
 const syncMessage = ref('')
 const moreMenu = ref<HTMLDetailsElement>()
 const identityPicker = ref<HTMLDetailsElement>()
+const messageList = ref<HTMLElement>()
 let autoSyncRunning = false
 let lastAutoSyncAt = 0
 let autoSyncTimer: ReturnType<typeof setTimeout> | undefined
@@ -147,6 +148,13 @@ const refresh = async () => {
   Object.values(mediaUrls.value).forEach(url => URL.revokeObjectURL(url))
   mediaUrls.value = next
 }
+const scrollToLatest = async () => {
+  await nextTick()
+  requestAnimationFrame(() => {
+    const element = messageList.value
+    if (element) element.scrollTop = element.scrollHeight
+  })
+}
 const runDiarySync = async (manual = false) => {
   if (!model.value || autoSyncRunning || !navigator.onLine) return
   const now = Date.now()
@@ -168,6 +176,7 @@ const runDiarySync = async (manual = false) => {
       return
     }
     await refresh()
+    await scrollToLatest()
     syncMessage.value = `同步完成，处理了 ${result.transferred} 个附件。`
   } catch (error) {
     syncMessage.value = error instanceof Error ? error.message : '同步失败'
@@ -259,7 +268,9 @@ const saveEntry = async () => {
         if (Number.isFinite(timestamp)) model.value.setDisplayAt(savedId, timestamp)
       }
     }
-    await refresh(); draft.value = ''; editingId.value = ''; clearSelectedFile()
+    await refresh()
+    await scrollToLatest()
+    draft.value = ''; editingId.value = ''; clearSelectedFile()
     replyToEntryId.value = ''
     displayAt.value = ''
   } catch (error) {
@@ -372,6 +383,7 @@ onMounted(async () => {
   try {
     model.value = await openDiaryModel()
     await refresh()
+    await scrollToLatest()
     window.addEventListener('pageshow', onDiaryPageShow)
     document.addEventListener('visibilitychange', onDiaryVisibilityChange)
     window.addEventListener('online', onDiaryOnline)
