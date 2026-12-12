@@ -45,6 +45,13 @@
                 <img v-if="entry.mimeType?.startsWith('image/') && mediaUrls[entry.id]" :src="mediaUrls[entry.id]" class="message-image" />
                 <video v-else-if="entry.mimeType?.startsWith('video/') && mediaUrls[entry.id]" :src="mediaUrls[entry.id]" class="message-video" controls playsinline />
                 <audio v-else-if="entry.mimeType?.startsWith('audio/') && mediaUrls[entry.id]" :src="mediaUrls[entry.id]" controls class="message-audio" />
+                <a v-else-if="mediaUrls[entry.id]" class="file-download" :href="mediaUrls[entry.id]" :download="entry.attachmentName || '附件'">
+                  <span class="file-icon" aria-hidden="true">{{ fileIcon(entry.attachmentName, entry.mimeType) }}</span>
+                  <span class="file-info">
+                    <strong>{{ entry.attachmentName || '附件' }}</strong>
+                    <small>{{ formatSize(entry.size) }}</small>
+                  </span>
+                </a>
                 <span v-else class="media-missing">附件暂时无法读取</span>
                 <small class="attachment-name">{{ entry.attachmentName }} · {{ formatSize(entry.size) }}</small>
               </template>
@@ -70,12 +77,13 @@
       <img v-if="previewUrl && selectedFile.type.startsWith('image/')" :src="previewUrl" />
       <video v-else-if="previewUrl && selectedFile.type.startsWith('video/')" :src="previewUrl" controls playsinline />
       <audio v-else-if="previewUrl && selectedFile.type.startsWith('audio/')" :src="previewUrl" controls />
+      <span v-else class="generic-preview-icon" aria-hidden="true">{{ fileIcon(selectedFile.name, selectedFile.type) }}</span>
       <span>{{ selectedFile.name }} · {{ formatSize(selectedFile.size) }}</span>
       <button type="button" @click="clearSelectedFile">取消</button>
     </section>
     <footer class="composer">
-      <button class="tool-button" type="button" aria-label="添加图片、视频或音频" @click="fileInput?.click()">＋</button>
-      <input ref="fileInput" class="hidden-file" type="file" accept="image/*,video/*,audio/*" @change="chooseFile" />
+      <button class="tool-button" type="button" aria-label="添加附件" @click="fileInput?.click()">＋</button>
+      <input ref="fileInput" class="hidden-file" type="file" accept="*/*" @change="chooseFile" />
       <button class="tool-button time-tool" type="button" aria-label="设置消息时间" @click="setComposerTime">◷</button>
       <details ref="identityPicker" class="identity-picker">
         <summary aria-label="选择消息身份">{{ selectedIdentityName }}⌄</summary>
@@ -222,26 +230,6 @@ const importLegacySnapshot = async (event: Event) => {
 const chooseFile = (event: Event) => {
   let file = (event.target as HTMLInputElement).files?.[0]
   if (!file) return
-  if (!file.type.startsWith('image/') && !file.type.startsWith('video/') && !file.type.startsWith('audio/')) {
-    const lowerName = file.name.toLowerCase()
-    const mimeType = lowerName.endsWith('.heic') || lowerName.endsWith('.heif') ? 'image/heic'
-      : lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg') ? 'image/jpeg'
-      : lowerName.endsWith('.png') ? 'image/png'
-      : lowerName.endsWith('.gif') ? 'image/gif'
-      : lowerName.endsWith('.webp') ? 'image/webp'
-      : lowerName.endsWith('.mp4') ? 'video/mp4'
-      : lowerName.endsWith('.mov') ? 'video/quicktime'
-      : lowerName.endsWith('.m4a') ? 'audio/mp4'
-      : lowerName.endsWith('.mp3') ? 'audio/mpeg'
-      : lowerName.endsWith('.wav') ? 'audio/wav'
-      : ''
-    if (!mimeType) {
-      syncMessage.value = '请选择图片、视频或音频附件'
-      clearSelectedFile()
-      return
-    }
-    file = new File([file], file.name, { type: mimeType, lastModified: file.lastModified })
-  }
   clearSelectedFile(); selectedFile.value = file; previewUrl.value = URL.createObjectURL(file)
 }
 const saveEntry = async () => {
@@ -307,6 +295,17 @@ const handleIdentityChoice = () => {
 const identityById = (id?: string) => id ? identities.value.find(identity => identity.id === id) : undefined
 const selectedIdentityName = computed(() => identityById(selectedIdentityId.value)?.name || '我')
 const avatarText = (name: string) => name.trim().slice(0, 1).toUpperCase()
+const fileIcon = (name?: string, mimeType?: string) => {
+  const lowerName = name?.toLowerCase() || ''
+  if (lowerName.endsWith('.apk') || mimeType === 'application/vnd.android.package-archive') return 'APK'
+  if (lowerName.match(/\.(zip|rar|7z|tar|gz)$/) || mimeType?.includes('zip')) return 'ZIP'
+  if (lowerName.endsWith('.pdf') || mimeType === 'application/pdf') return 'PDF'
+  if (lowerName.match(/\.(doc|docx)$/) || mimeType?.includes('word')) return 'DOC'
+  if (lowerName.match(/\.(xls|xlsx|csv)$/) || mimeType?.includes('sheet')) return 'XLS'
+  if (lowerName.match(/\.(ppt|pptx)$/) || mimeType?.includes('presentation')) return 'PPT'
+  if (lowerName.match(/\.(txt|md|json|js|ts|xml|html)$/)) return 'TXT'
+  return 'FILE'
+}
 const isCurrentIdentity = (entry: DiaryEntry) => (entry.identityId || '') === selectedIdentityId.value
 const senderName = (entry: DiaryEntry) => identityById(entry.identityId)?.name || '我'
 const selectIdentity = (id: string) => {
@@ -441,6 +440,12 @@ onBeforeUnmount(() => {
 .message-image,.message-video{display:block;width:auto;max-width:min(210px,58vw);max-height:300px;border-radius:5px;object-fit:cover}
 .message-audio{display:block;width:min(230px,55vw);height:38px}
 .attachment-name,.media-missing{display:block;margin-top:4px;color:#b5c2b8;font-size:10px}
+.file-download{display:flex;align-items:center;gap:8px;min-width:150px;color:#f1f3f1;text-decoration:none}
+.file-icon,.generic-preview-icon{display:flex;align-items:center;justify-content:center;flex:0 0 38px;width:38px;height:38px;border-radius:5px;background:#1f2320;color:#bdc9c0;font-size:9px;font-weight:700}
+.generic-preview-icon{height:38px}
+.file-info{display:flex;min-width:0;flex-direction:column;line-height:16px}
+.file-info strong{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.file-info small{color:#b5bcb7;font-size:10px}
 .empty-state{margin:auto;padding:86px 18px;text-align:center;color:#82858a;font-size:13px}
 .empty-icon{margin:0 auto 12px;width:48px;height:48px;border-radius:50%;background:#242527;color:#8b8e92;font-size:26px;line-height:48px}
 .empty-state p{margin:0}

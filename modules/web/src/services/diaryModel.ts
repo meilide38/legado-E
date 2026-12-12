@@ -239,7 +239,9 @@ export class DiaryModel {
   addAttachment(metadata: Omit<DiaryEntry, 'createdAt' | 'updatedAt'>): void {
     const now = new Date().toISOString();
     const type = metadata.mimeType?.startsWith('image/') ? 'image'
-      : metadata.mimeType?.startsWith('video/') ? 'video' : 'audio';
+      : metadata.mimeType?.startsWith('video/') ? 'video'
+      : metadata.mimeType?.startsWith('audio/') ? 'audio'
+      : 'file';
     this.attachments.set(metadata.id, {
       id: metadata.id, notebookId: 'default', type, mimeType: metadata.mimeType ?? 'application/octet-stream',
       size: metadata.size ?? 0, createdAt: Date.now(),
