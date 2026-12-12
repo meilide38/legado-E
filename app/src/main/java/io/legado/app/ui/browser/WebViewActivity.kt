@@ -407,7 +407,7 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                 if (fileChooserParams?.mode == FileChooserParams.MODE_OPEN_MULTIPLE) {
                     openMultipleDocuments.launch(mimeTypes)
                 } else {
-                    openDocument.launch(mimeTypes.firstOrNull() ?: "*/*")
+                    openDocument.launch(mimeTypes)
                 }
                 true
             } catch (error: Exception) {
