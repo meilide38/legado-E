@@ -17,6 +17,7 @@ export type DiaryEntry = {
   attachmentName?: string;
   mimeType?: string;
   size?: number;
+  capturedAt?: string;
 };
 
 export type DiaryIdentity = {

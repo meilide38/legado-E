@@ -9,11 +9,17 @@
         <summary aria-label="更多操作">···</summary>
         <div class="more-menu-panel">
           <button type="button" @click="closeMoreMenu(); syncDiary()">同步日记</button>
+          <button type="button" @click="closeMoreMenu(); exportDiaryText()">导出文字日记</button>
           <button v-if="dayFilter" type="button" @click="dayFilter = ''; closeMoreMenu()">清除日期筛选</button>
         </div>
       </details>
     </header>
-    <div class="filter-tools">
+    <nav class="diary-tabs" aria-label="日记视图">
+      <button type="button" :class="{ active: viewMode === 'chat' }" @click="viewMode = 'chat'">聊天</button>
+      <button type="button" :class="{ active: viewMode === 'calendar' }" @click="viewMode = 'calendar'">日历</button>
+      <button type="button" :class="{ active: viewMode === 'media' }" @click="viewMode = 'media'">媒体</button>
+    </nav>
+    <div v-if="viewMode === 'chat'" class="filter-tools">
       <div class="tool-fields">
         <input v-model="keyword" class="search-input" type="search" placeholder="搜索聊天记录" aria-label="搜索日记" />
         <label class="date-picker-button" :class="{ 'has-date': dayFilter }" aria-label="按日期筛选">
@@ -23,13 +29,49 @@
       </div>
     </div>
     <p v-if="loadError" class="load-error">{{ loadError }}</p>
-    <section ref="messageList" class="message-list">
+    <section v-if="viewMode === 'calendar'" class="calendar-panel">
+      <div class="calendar-heading">
+        <button type="button" aria-label="上个月" @click="changeCalendarMonth(-1)">‹</button>
+        <strong>{{ calendarMonthLabel }}</strong>
+        <button type="button" aria-label="下个月" @click="changeCalendarMonth(1)">›</button>
+      </div>
+      <div class="calendar-grid">
+        <span v-for="weekday in weekdays" :key="weekday" class="calendar-weekday">{{ weekday }}</span>
+        <button v-for="day in calendarDays" :key="day.key" type="button" class="calendar-day"
+          :class="{ muted: !day.day, selected: day.key === calendarSelectedDay }"
+          :disabled="!day.day" @click="selectCalendarDay(day.key)">
+          <span>{{ day.day }}</span><i v-if="day.count" class="calendar-dot">{{ day.count > 9 ? '9+' : day.count }}</i>
+        </button>
+      </div>
+      <div class="calendar-records">
+        <strong>{{ calendarSelectedDay }}</strong>
+        <button v-for="entry in calendarSelectedEntries" :key="entry.id" type="button" @click="openCalendarEntry(entry)">
+          <span>{{ formatTime(entry.capturedAt || entry.createdAt) }}</span>
+          <span>{{ entry.content || entry.attachmentName || '媒体附件' }}</span>
+        </button>
+        <p v-if="!calendarSelectedEntries.length">这一天还没有记录</p>
+      </div>
+    </section>
+    <section v-else-if="viewMode === 'media'" class="media-panel">
+      <p v-if="!mediaEntries.length" class="media-empty">还没有图片或视频</p>
+      <div v-else class="media-grid">
+        <article v-for="entry in mediaEntries" :key="entry.id" class="media-card">
+          <img v-if="entry.mimeType?.startsWith('image/') && mediaUrls[entry.id]" :src="mediaUrls[entry.id]" :alt="entry.attachmentName || '日记图片'" @click="playLivePhoto(entry)" />
+          <video v-else-if="mediaUrls[entry.id]" :src="mediaUrls[entry.id]" controls playsinline preload="metadata" />
+          <span class="media-card-name">{{ entry.attachmentName || '附件' }}</span>
+          <small>{{ formatDate(entry.capturedAt || entry.createdAt) }}</small>
+          <a v-if="mediaUrls[entry.id]" :href="mediaUrls[entry.id]" :download="entry.attachmentName || '日记附件'">保存附件</a>
+          <video v-if="livePhotoUrls[entry.id]" :src="livePhotoUrls[entry.id]" class="live-photo-video" controls playsinline />
+        </article>
+      </div>
+    </section>
+    <section v-else ref="messageList" class="message-list">
       <div v-if="!visibleEntries.length" class="empty-state">
         <div class="empty-icon">✎</div>
         <p>{{ entries.length ? '没有找到匹配的记录' : '还没有聊天记录，写下今天的第一句话吧。' }}</p>
       </div>
       <article v-for="(entry, index) in chatEntries" :key="entry.id" class="message-row">
-        <div v-if="showDate(index)" class="message-date">{{ formatDate(entry.createdAt) }}</div>
+        <div v-if="showDate(index)" class="message-date">{{ formatDate(entry.capturedAt || entry.createdAt) }}</div>
         <div class="message-content" :class="{ 'message-left': !isCurrentIdentity(entry) }">
           <div v-if="!isCurrentIdentity(entry)" class="avatar" :aria-label="senderName(entry)">
             {{ avatarText(senderName(entry)) }}
@@ -73,7 +115,7 @@
         </div>
       </article>
     </section>
-    <section v-if="selectedFile" class="attachment-preview">
+    <section v-if="viewMode === 'chat' && selectedFile" class="attachment-preview">
       <img v-if="previewUrl && selectedFile.type.startsWith('image/')" :src="previewUrl" />
       <video v-else-if="previewUrl && selectedFile.type.startsWith('video/')" :src="previewUrl" controls playsinline />
       <audio v-else-if="previewUrl && selectedFile.type.startsWith('audio/')" :src="previewUrl" controls />
@@ -81,7 +123,7 @@
       <span>{{ selectedFile.name }} · {{ formatSize(selectedFile.size) }}</span>
       <button type="button" @click="clearSelectedFile">取消</button>
     </section>
-    <footer class="composer">
+    <footer v-if="viewMode === 'chat'" class="composer">
       <button class="tool-button" type="button" aria-label="添加附件" @click="fileInput?.click()">＋</button>
       <input ref="fileInput" class="hidden-file" type="file" accept="*/*" @change="chooseFile" />
       <button class="tool-button time-tool" type="button" aria-label="设置消息时间" @click="setComposerTime">◷</button>
@@ -106,6 +148,8 @@ import { useRouter } from 'vue-router'
 import { openDiaryModel, type DiaryEntry, type DiaryIdentity, type DiaryModel } from '@/services/diaryModel'
 import { deleteDiaryMedia, readDiaryMedia, saveDiaryMedia } from '@/services/diaryMedia'
 import { decryptLegacyAttachment, decryptLegacyDatabaseSnapshot } from '@/services/legacyIsletCrypto'
+import { extractCaptureDate } from '@/services/diaryMediaDate'
+import { extractLivePhotoVideo } from '@/services/livePhoto'
 import { checkDiaryCloudProgress, resetDeclinedDiarySnapshot, syncDiaryWithWebDav } from '@/services/diaryWebDav'
 
 const router = useRouter()
@@ -119,6 +163,11 @@ const displayAt = ref('')
 const draft = ref('')
 const keyword = ref('')
 const dayFilter = ref('')
+const viewMode = ref<'chat' | 'calendar' | 'media'>('chat')
+const calendarMonth = ref(new Date().toISOString().slice(0, 7))
+const calendarSelectedDay = ref(new Date().toISOString().slice(0, 10))
+const livePhotoUrls = ref<Record<string, string>>({})
+const weekdays = ['日', '一', '二', '三', '四', '五', '六']
 const editingId = ref('')
 const activeActionsId = ref('')
 const loadError = ref('')
@@ -251,7 +300,8 @@ const saveEntry = async () => {
       const file = selectedFile.value
       const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`
       await saveDiaryMedia(id, file)
-      try { model.value.addAttachment({ id, content, kind: 'attachment', attachmentId: id, attachmentName: file.name, mimeType: file.type, size: file.size }) }
+      const capturedDate = await extractCaptureDate(file)
+      try { model.value.addAttachment({ id, content, kind: 'attachment', attachmentId: id, attachmentName: file.name, mimeType: file.type, size: file.size, capturedAt: capturedDate?.toISOString() }) }
       catch (error) { await deleteDiaryMedia(id).catch(() => undefined); throw error }
       savedId = id
     } else {
@@ -365,16 +415,82 @@ const quoteText = (replyId: string) => {
   const identity = identityById(quoted.identityId)
   return `${identity?.name || '我'}：${quoted.content || quoted.attachmentName || '附件'}`
 }
+const entryDateKey = (entry: DiaryEntry) => (entry.capturedAt || entry.createdAt).slice(0, 10)
 const visibleEntries = computed(() => entries.value.filter(entry => {
   const text = [entry.content, entry.attachmentName].filter(Boolean).join(' ').toLowerCase()
-  return (!keyword.value || text.includes(keyword.value.toLowerCase())) && (!dayFilter.value || entry.createdAt.slice(0, 10) === dayFilter.value)
+  return (!keyword.value || text.includes(keyword.value.toLowerCase())) && (!dayFilter.value || entryDateKey(entry) === dayFilter.value)
 }))
+const mediaEntries = computed(() => entries.value.filter(entry => entry.kind === 'attachment' && (entry.mimeType?.startsWith('image/') || entry.mimeType?.startsWith('video/'))).sort((a, b) => entryDateKey(b).localeCompare(entryDateKey(a))))
+const calendarSelectedEntries = computed(() => entries.value.filter(entry => entryDateKey(entry) === calendarSelectedDay.value).sort((a, b) => (a.capturedAt || a.createdAt).localeCompare(b.capturedAt || b.createdAt)))
+const calendarMonthLabel = computed(() => {
+  const [year, month] = calendarMonth.value.split('-').map(Number)
+  return new Date(year, month - 1, 1).toLocaleDateString('zh-CN', { year: 'numeric', month: 'long' })
+})
+const calendarDays = computed(() => {
+  const [year, month] = calendarMonth.value.split('-').map(Number)
+  const firstWeekday = new Date(year, month - 1, 1).getDay()
+  const dayCount = new Date(year, month, 0).getDate()
+  const counts = new Map<string, number>()
+  for (const entry of entries.value) counts.set(entryDateKey(entry), (counts.get(entryDateKey(entry)) || 0) + 1)
+  const days: { key: string; day: number | null; count: number }[] = []
+  for (let i = 0; i < firstWeekday; i++) days.push({ key: 'blank-' + i, day: null, count: 0 })
+  for (let day = 1; day <= dayCount; day++) {
+    const key = calendarMonth.value + '-' + String(day).padStart(2, '0')
+    days.push({ key, day, count: counts.get(key) || 0 })
+  }
+  return days
+})
+const changeCalendarMonth = (offset: number) => {
+  const [year, month] = calendarMonth.value.split('-').map(Number)
+  const next = new Date(year, month - 1 + offset, 1)
+  calendarMonth.value = next.getFullYear() + '-' + String(next.getMonth() + 1).padStart(2, '0')
+}
+const selectCalendarDay = (day: string) => {
+  calendarSelectedDay.value = day
+  dayFilter.value = day
+}
+const openCalendarEntry = (entry: DiaryEntry) => {
+  viewMode.value = 'chat'
+  dayFilter.value = entryDateKey(entry)
+  void nextTick(() => { void scrollToLatest() })
+}
+const exportDiaryText = () => {
+  const content = entries.value.slice().sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map(entry => {
+    const identity = identities.value.find(item => item.id === entry.identityId)?.name || '我'
+    const time = new Date(entry.capturedAt || entry.createdAt).toLocaleString('zh-CN')
+    const body = entry.content || (entry.kind === 'attachment' ? '[附件] ' + (entry.attachmentName || '未命名') : '')
+    return '[' + time + '] ' + identity + '\n' + body
+  }).join('\n\n')
+  const blob = new Blob(['\uFEFF私人日记\n\n' + content + '\n'], { type: 'text/plain;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = '私人日记-' + new Date().toISOString().slice(0, 10) + '.txt'
+  link.click()
+  URL.revokeObjectURL(url)
+  syncMessage.value = '文字日记已导出'
+}
+const playLivePhoto = async (entry: DiaryEntry) => {
+  if (livePhotoUrls.value[entry.id]) return
+  try {
+    const blob = await readDiaryMedia(entry.attachmentId || entry.id)
+    if (!blob) return
+    const video = await extractLivePhotoVideo(blob)
+    if (!video) {
+      syncMessage.value = '这张照片不包含可识别的动态视频'
+      return
+    }
+    livePhotoUrls.value = { ...livePhotoUrls.value, [entry.id]: URL.createObjectURL(video) }
+  } catch (error) {
+    syncMessage.value = error instanceof Error ? error.message : '动态照片读取失败'
+  }
+}
 const chatEntries = computed(() => visibleEntries.value.slice().reverse())
 const showDate = (index: number) => {
   if (index === 0) return true
   const previous = chatEntries.value[index - 1]
   const current = chatEntries.value[index]
-  return previous.createdAt.slice(0, 10) !== current.createdAt.slice(0, 10)
+  return entryDateKey(previous) !== entryDateKey(current)
 }
 const formatDate = (value: string) => new Date(value).toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' })
 const formatTime = (value: string) => new Date(value).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
@@ -399,6 +515,7 @@ onBeforeUnmount(() => {
   if (autoSyncTimer) clearTimeout(autoSyncTimer)
   if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
   Object.values(mediaUrls.value).forEach(url => URL.revokeObjectURL(url))
+  Object.values(livePhotoUrls.value).forEach(url => URL.revokeObjectURL(url))
 })
 </script>
 
@@ -482,5 +599,31 @@ onBeforeUnmount(() => {
 .send-button:disabled{background:#2c3c31;color:#758078}
 .load-error{flex-shrink:0;margin:0;padding:8px 12px;background:#382323;color:#ffaaa4;font-size:12px}
 .sync-message{position:absolute;left:50%;bottom:57px;z-index:3;max-width:calc(100% - 40px);transform:translateX(-50%);margin:0;border:1px solid #ffffff14;border-radius:15px;padding:6px 11px;background:#303134;color:#e5e5e5;font-size:11px;text-align:center;pointer-events:none;box-shadow:0 4px 16px #0006}
-@media(max-width:420px){.chat-tools{height:46px}.chat-title-wrap h1{line-height:46px}.filter-tools{padding:6px 9px}.message-list{padding:8px 10px 16px}.message-bubble{max-width:76%;padding:8px 10px 5px}.avatar{flex-basis:36px;width:36px;height:36px}.composer{gap:5px;padding-left:6px;padding-right:6px}.identity-picker summary{max-width:48px}}
+.diary-tabs{display:flex;gap:8px;justify-content:center;flex-shrink:0;padding:7px 12px;background:var(--bar-bg);border-bottom:1px solid var(--line)}
+.diary-tabs button{min-width:68px;border:0;border-radius:16px;padding:6px 14px;background:transparent;color:#a9adb1;font:inherit;font-size:12px}
+.diary-tabs button.active{background:#304638;color:#d7eadc}
+.calendar-panel,.media-panel{flex:1;min-height:0;overflow:auto;padding:14px;background:var(--chat-bg)}
+.calendar-heading{display:flex;align-items:center;justify-content:space-between;margin:2px 0 14px}
+.calendar-heading strong{font-size:16px}
+.calendar-heading button{width:36px;height:36px;border:0;border-radius:50%;background:var(--field-bg);color:var(--text);font-size:24px}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.calendar-weekday{padding:7px 0;color:var(--muted);font-size:11px;text-align:center}
+.calendar-day{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:1;border:1px solid transparent;border-radius:9px;background:var(--bar-bg);color:var(--text);font:inherit;font-size:13px}
+.calendar-day:disabled{visibility:hidden}
+.calendar-day.selected{border-color:#75a785;background:#263c2e}
+.calendar-day .calendar-dot{position:absolute;right:3px;bottom:2px;min-width:13px;border-radius:8px;background:#477653;color:#fff;font-size:8px;font-style:normal;line-height:13px;text-align:center}
+.calendar-records{display:flex;flex-direction:column;gap:7px;margin-top:20px}
+.calendar-records>strong{margin-bottom:4px;color:#c9d9cd;font-size:13px}
+.calendar-records button{display:flex;gap:12px;width:100%;border:0;border-radius:8px;padding:10px;background:var(--bar-bg);color:var(--text);text-align:left;font:inherit;font-size:12px}
+.calendar-records button span:first-child{flex:0 0 44px;color:var(--muted)}
+.calendar-records button span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.calendar-records p,.media-empty{color:var(--muted);font-size:12px;text-align:center}
+.media-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.media-card{display:flex;min-width:0;flex-direction:column;gap:5px;border-radius:8px;padding:6px;background:var(--bar-bg);overflow:hidden}
+.media-card img,.media-card video{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:5px;background:#090a0b}
+.media-card-name{overflow:hidden;color:var(--text);font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.media-card small{color:var(--muted);font-size:9px}
+.media-card a{color:#9ac7a7;font-size:10px;text-decoration:none}
+.media-card .live-photo-video{aspect-ratio:16/9}
+@media(max-width:420px){.chat-tools{height:46px}.chat-title-wrap h1{line-height:46px}.filter-tools{padding:6px 9px}.message-list{padding:8px 10px 16px}.message-bubble{max-width:76%;padding:8px 10px 5px}.avatar{flex-basis:36px;width:36px;height:36px}.composer{gap:5px;padding-left:6px;padding-right:6px}.identity-picker summary{max-width:48px}.media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}.chat-tools{height:46px}.chat-title-wrap h1{line-height:46px}.filter-tools{padding:6px 9px}.message-list{padding:8px 10px 16px}.message-bubble{max-width:76%;padding:8px 10px 5px}.avatar{flex-basis:36px;width:36px;height:36px}.composer{gap:5px;padding-left:6px;padding-right:6px}.identity-picker summary{max-width:48px}}
 </style>
