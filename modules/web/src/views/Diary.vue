@@ -625,5 +625,5 @@ onBeforeUnmount(() => {
 .media-card small{color:var(--muted);font-size:9px}
 .media-card a{color:#9ac7a7;font-size:10px;text-decoration:none}
 .media-card .live-photo-video{aspect-ratio:16/9}
-@media(max-width:420px){.chat-tools{height:46px}.chat-title-wrap h1{line-height:46px}.filter-tools{padding:6px 9px}.message-list{padding:8px 10px 16px}.message-bubble{max-width:76%;padding:8px 10px 5px}.avatar{flex-basis:36px;width:36px;height:36px}.composer{gap:5px;padding-left:6px;padding-right:6px}.identity-picker summary{max-width:48px}.media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}.chat-tools{height:46px}.chat-title-wrap h1{line-height:46px}.filter-tools{padding:6px 9px}.message-list{padding:8px 10px 16px}.message-bubble{max-width:76%;padding:8px 10px 5px}.avatar{flex-basis:36px;width:36px;height:36px}.composer{gap:5px;padding-left:6px;padding-right:6px}.identity-picker summary{max-width:48px}}
+@media(max-width:420px){.chat-tools{height:46px}.chat-title-wrap h1{line-height:46px}.filter-tools{padding:6px 9px}.message-list{padding:8px 10px 16px}.message-bubble{max-width:76%;padding:8px 10px 5px}.avatar{flex-basis:36px;width:36px;height:36px}.composer{gap:5px;padding-left:6px;padding-right:6px}.identity-picker summary{max-width:48px}.media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
