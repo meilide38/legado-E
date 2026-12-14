@@ -278,4 +278,3 @@ async function sliceMp4Range(blob: Blob, range: VideoRange): Promise<Blob | unde
   return new Blob([blob.slice(range.start, range.end)], { type: 'video/mp4' });
 }
 
-export { extractLivePhotoVideo };
