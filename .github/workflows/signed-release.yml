@@ -88,7 +88,7 @@ jobs:
           grep -q "CN=legado-E" /tmp/certs.txt
           PACKAGE=$(find "$ANDROID_HOME" -name apkanalyzer -type f | head -1)
           test "$("$PACKAGE" manifest application-id "$APK")" = "io.legado.app.release"
-          curl -fL --retry 3 "https://github.com/meilide38/legado-E/releases/download/legado-e-9/legado_app_3.26.121123.apk" -o /tmp/current-installed.apk
+          curl -fL --retry 3 "https://github.com/meilide38/legado-E/releases/download/legado-e-38/legado_app_3.26.121300.apk" -o /tmp/current-installed.apk
           test "$("$PACKAGE" manifest application-id /tmp/current-installed.apk)" = "io.legado.app.release"
           "$APKSIGNER" verify --print-certs /tmp/current-installed.apk > /tmp/current-certs.txt
           NEW_CERT=$(grep -m1 'certificate SHA-256 digest:' /tmp/certs.txt | sed 's/.*certificate SHA-256 digest: *//')
