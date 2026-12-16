@@ -245,7 +245,7 @@ class MainActivity : BaseActivity() {
     }
 
     private fun renderBackupFlow() {
-        val idle = backupFlow.stage == BackupFlow.Stage.IDLE
+        val idle = backupFlow.stage == BackupFlow.Stage.IDLE && !webDavActionBusy
         findViewById<View>(R.id.homeExportButton).isEnabled = idle
         findViewById<View>(R.id.homeImportButton).isEnabled = idle
         if (!activityResumed || isFinishing || isDestroyed) return
@@ -489,12 +489,11 @@ class MainActivity : BaseActivity() {
     }
 
     private fun setHomeBackupActionsEnabled(enabled: Boolean) {
-        listOf(
-            R.id.homeExportButton,
-            R.id.homeImportButton,
-            R.id.homeWebDavUploadButton,
-            R.id.homeWebDavRestoreButton,
-        ).forEach { id -> findViewById<View>(id).isEnabled = enabled }
+        val localEnabled = enabled && backupFlow.stage == BackupFlow.Stage.IDLE
+        findViewById<View>(R.id.homeExportButton).isEnabled = localEnabled
+        findViewById<View>(R.id.homeImportButton).isEnabled = localEnabled
+        findViewById<View>(R.id.homeWebDavUploadButton).isEnabled = enabled
+        findViewById<View>(R.id.homeWebDavRestoreButton).isEnabled = enabled
     }
 
     private fun finishWebDavRestore() {
