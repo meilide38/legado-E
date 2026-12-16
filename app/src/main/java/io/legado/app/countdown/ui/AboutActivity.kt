@@ -15,7 +15,9 @@ import android.widget.Toast
 import io.legado.app.R
 import io.legado.app.countdown.data.BackupFlow
 import io.legado.app.countdown.backup.AutoBackupStore
-import io.legado.app.countdown.webdav.WebDavStore
+import io.legado.app.countdown.sync.CountdownSync
+import java.text.DateFormat
+import java.util.Date
 
 class AboutActivity : BaseActivity() {
     private lateinit var flow: BackupFlow
@@ -24,6 +26,7 @@ class AboutActivity : BaseActivity() {
     private var confirmation: AlertDialog? = null
     private var resumed = false
     private var calendarTapCount = 0
+    private var countdownSyncBusy = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,6 +51,8 @@ class AboutActivity : BaseActivity() {
         importButton = findViewById(R.id.importButton)
         exportButton.setOnClickListener { exportBackup() }
         importButton.setOnClickListener { importBackup() }
+        findViewById<View>(R.id.webdavSyncUpload).setOnClickListener { runCountdownSync() }
+        findViewById<View>(R.id.webdavSyncRestore).setOnClickListener { runCountdownSync() }
         findViewById<View>(R.id.automaticBackupRow).setOnClickListener {
             startActivity(Intent(this, AutoBackupSettingsActivity::class.java))
         }
@@ -88,6 +93,7 @@ class AboutActivity : BaseActivity() {
         resumed = true
         renderBackup()
         renderAutomaticBackup()
+        renderCountdownSync()
     }
 
     override fun onPause() {
@@ -210,6 +216,66 @@ class AboutActivity : BaseActivity() {
             .setType("application/json")
         runCatching { startActivityForResult(intent, REQUEST_IMPORT) }
             .onFailure { flow.providerUnavailable() }
+    }
+
+    /** Manual cloud sync lives in this existing backup/settings area, not on the home screen. */
+    private fun runCountdownSync() {
+        if (countdownSyncBusy) return
+        if (!CountdownSync.isAvailable()) {
+            Toast.makeText(this, R.string.countdown_sync_need_webdav, Toast.LENGTH_LONG).show()
+            renderCountdownSync()
+            return
+        }
+        countdownSyncBusy = true
+        renderCountdownSync()
+        CountdownSync.requestSync(this) { result ->
+            countdownSyncBusy = false
+            if (isFinishing || isDestroyed) return@requestSync
+            if (result != null) {
+                result.fold(
+                    onSuccess = { outcome ->
+                        val message = if (outcome.appliedLocally) {
+                            R.string.countdown_sync_merged
+                        } else {
+                            R.string.countdown_sync_done
+                        }
+                        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+                    },
+                    onFailure = { error ->
+                        Toast.makeText(
+                            this,
+                            error.localizedMessage ?: getString(R.string.webdav_error_failed),
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    },
+                )
+            }
+            renderCountdownSync()
+        }
+    }
+
+    private fun renderCountdownSync() {
+        val status = findViewById<TextView>(R.id.webdavSyncStatus)
+        val error = findViewById<TextView>(R.id.webdavSyncError)
+        if (!CountdownSync.isAvailable()) {
+            status.setText(R.string.countdown_sync_need_webdav)
+            error.visibility = View.GONE
+        } else {
+            val last = CountdownSync.lastSyncAt
+            status.text = if (last > 0L) {
+                getString(
+                    R.string.webdav_home_last_upload,
+                    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(last)),
+                )
+            } else {
+                getString(R.string.countdown_sync_never)
+            }
+            val reason = CountdownSync.lastError
+            error.visibility = if (reason == null) View.GONE else View.VISIBLE
+            error.text = reason?.let { getString(R.string.webdav_home_error, it) }.orEmpty()
+        }
+        findViewById<View>(R.id.webdavSyncUpload).isEnabled = !countdownSyncBusy
+        findViewById<View>(R.id.webdavSyncRestore).isEnabled = !countdownSyncBusy
     }
 
     private fun renderAutomaticBackup() {
