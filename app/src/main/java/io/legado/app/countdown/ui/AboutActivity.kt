@@ -16,6 +16,7 @@ import io.legado.app.R
 import io.legado.app.countdown.data.BackupFlow
 import io.legado.app.countdown.backup.AutoBackupStore
 import io.legado.app.countdown.sync.CountdownSync
+import io.legado.app.countdown.webdav.WebDavStore
 import java.text.DateFormat
 import java.util.Date
 
@@ -261,7 +262,8 @@ class AboutActivity : BaseActivity() {
             status.setText(R.string.countdown_sync_need_webdav)
             error.visibility = View.GONE
         } else {
-            val last = CountdownSync.lastSyncAt
+            val syncState = runCatching { WebDavStore.read(applicationContext) }.getOrNull()
+            val last = syncState?.lastSyncAt ?: CountdownSync.lastSyncAt
             status.text = if (last > 0L) {
                 getString(
                     R.string.webdav_home_last_upload,
@@ -270,7 +272,7 @@ class AboutActivity : BaseActivity() {
             } else {
                 getString(R.string.countdown_sync_never)
             }
-            val reason = CountdownSync.lastError
+            val reason = syncState?.lastError ?: CountdownSync.lastError
             error.visibility = if (reason == null) View.GONE else View.VISIBLE
             error.text = reason?.let { getString(R.string.webdav_home_error, it) }.orEmpty()
         }
