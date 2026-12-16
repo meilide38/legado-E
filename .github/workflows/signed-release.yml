@@ -7,6 +7,11 @@
 # 5. 不得把密钥、密码、令牌或 keystore 内容写入仓库、日志、Release 或工作流明文。
 # 6. 发布前必须确认只生成一个 APK，且 APK 通过 zipalign、签名和包名验证。
 # 7. 不得覆盖已有版本标签；失败时先定位原因，不得通过删除检查或降低验证标准来让流程变绿。
+# 8. 同一仓库的正式发布必须串行执行，不得并发构建或发布；不得取消正在执行的发布任务。
+# 9. 发布版本号对应的 Tag/Release 必须从未存在；发布前再次检查，绝不覆盖已有版本。
+# 10. GITHUB_TOKEN 和 Actions 权限遵循最小权限：全局只读，只有发布 job 可写 contents；不得授予无关权限。
+# 11. 必须校验最终 APK 内的 applicationId、versionName、versionCode 和签名证书；版本号及 versionCode 必须与本次源码一致且不低于上一正式版本。
+# 12. 覆盖安装兼容性以 applicationId 不变、签名证书一致、versionCode 递增为硬性门槛；任一条件不满足立即终止发布。
 # 所有检查、测试和发布步骤都直接写在本文件里。
 # 发布流程：手动触发 → 前端构建 → 单元测试 → 签名打包 → 校验包名/签名证书 → 生成 SHA-256 → 发布 GitHub Release。
 name: Release APK
@@ -24,7 +29,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-apk
+  group: ${{ github.repository }}-release-apk
   cancel-in-progress: false
 
 jobs:
@@ -200,6 +205,13 @@ jobs:
           "$ZIPALIGN" -c -v 4 "$APK"
 
           test "$("$APKANALYZER" manifest application-id "$APK")" = "io.legado.app.release"
+          APK_VERSION_NAME=$("$APKANALYZER" manifest version-name "$APK")
+          APK_VERSION_CODE=$("$APKANALYZER" manifest version-code "$APK")
+          EXPECTED_VERSION_CODE=$(git rev-list --count HEAD)
+          test "$APK_VERSION_NAME" = "${{ steps.version.outputs.version }}"
+          test "$APK_VERSION_CODE" = "$EXPECTED_VERSION_CODE"
+          echo "APK versionName: $APK_VERSION_NAME"
+          echo "APK versionCode: $APK_VERSION_CODE"
           "$APKSIGNER" verify --print-certs "$APK" > /tmp/new-certs.txt
 
           NEW_CERT=$(grep -m1 'certificate SHA-256 digest:' /tmp/new-certs.txt | sed 's/.*certificate SHA-256 digest: *//' | tr -d ':' | tr 'A-F' 'a-f')
@@ -229,6 +241,17 @@ jobs:
             echo "| APK SHA-256 | \`$APK_SHA\` |"
             echo "| 签名证书 SHA-256 | \`${{ steps.verify.outputs.cert }}\` |"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Final release guard
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null 2>&1; then
+            echo "::error::发布前检测到标签 $VERSION 已存在，拒绝创建或覆盖 Release"
+            exit 1
+          fi
 
       - name: Publish GitHub Release
         # 固定到 v2.6.2，避免上游标签移动导致行为变化
