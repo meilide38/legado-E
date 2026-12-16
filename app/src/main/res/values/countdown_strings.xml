@@ -7,6 +7,7 @@
     <string name="language_catalan">Catalan</string>
 
     <string name="action_add_countdown">@string/action_add_event</string>
+    <string name="countdown_press_back_again_to_exit">Press back again to exit</string>
     <string name="action_about">About</string>
     <string name="countdown_action_save">Save</string>
     <string name="action_share">Share</string>
@@ -19,7 +20,7 @@
     <string name="empty_title">No events yet</string>
     <string name="empty_description">Add a trip, exam, birthday, anniversary, or any date worth tracking.</string>
     <string name="data_error_title">Saved data needs attention</string>
-    <string name="data_error_description">CountAway stopped editing to protect the existing file. Restore a valid backup from About before making changes.</string>
+    <string name="data_error_description">CountAway stopped editing to protect the existing file. Import a valid backup before making changes.</string>
     <string name="event_meta">%1$s · %2$s</string>
     <string name="status_days">%1$d days</string>
     <string name="status_tomorrow">Tomorrow</string>

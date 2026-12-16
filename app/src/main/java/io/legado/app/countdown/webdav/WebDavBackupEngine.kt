@@ -1,7 +1,6 @@
 package io.legado.app.countdown.webdav
 
 import android.content.Context
-import io.legado.app.countdown.backup.AutoBackupFiles
 import io.legado.app.countdown.data.CountdownImportSnapshot
 import io.legado.app.countdown.data.CountdownMutations
 import io.legado.app.countdown.data.CountdownRepository
@@ -11,6 +10,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.nio.charset.StandardCharsets
 import java.util.UUID
+import java.security.MessageDigest
 
 /** Uploads and restores verified JSON documents; never runs on the UI thread. */
 internal object WebDavBackupEngine {
@@ -24,12 +24,17 @@ internal object WebDavBackupEngine {
 
     private val lock = Any()
 
+    private fun sha256(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") {
+            "%02x".format(it)
+        }
+
     fun backupNow(context: Context): Outcome = synchronized(lock) {
         val app = context.applicationContext
         val state = WebDavStore.read(app)
         val config = state.config ?: throw WebDavClient.WebDavException(WebDavClient.Failure.CONFIG)
         val payload = CountdownRepository(app).exportPayload()
-        val digest = AutoBackupFiles.sha256(payload.toByteArray(StandardCharsets.UTF_8))
+        val digest = sha256(payload.toByteArray(StandardCharsets.UTF_8))
         val client = WebDavClient(config)
         val indexLock = acquireIndexLock(client)
         try {
@@ -41,7 +46,7 @@ internal object WebDavBackupEngine {
             client.upload(WebDavClient.FILE_NAME, payload)
             val echoed = client.download(WebDavClient.FILE_NAME)
             CountdownStorageCodec.decodeForImport(echoed)
-            check(AutoBackupFiles.sha256(echoed.toByteArray(StandardCharsets.UTF_8)) == digest) {
+            check(sha256(echoed.toByteArray(StandardCharsets.UTF_8)) == digest) {
                 "Remote copy does not match the uploaded backup"
             }
 

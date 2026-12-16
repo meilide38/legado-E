@@ -559,10 +559,6 @@
             android:theme="@style/Theme.CountAway"
             android:windowSoftInputMode="adjustResize" />
 
-        <activity
-            android:name=".countdown.ui.AboutActivity"
-            android:exported="false"
-            android:theme="@style/Theme.CountAway" />
 
         <activity
             android:name=".countdown.ui.WebDavSettingsActivity"
@@ -570,10 +566,6 @@
             android:theme="@style/Theme.CountAway"
             android:windowSoftInputMode="adjustResize" />
 
-        <activity
-            android:name=".countdown.ui.AutoBackupSettingsActivity"
-            android:exported="false"
-            android:theme="@style/Theme.CountAway" />
 
         <activity
             android:name=".countdown.widget.WidgetConfigActivity"
@@ -600,8 +592,9 @@
             android:exported="false"
             android:theme="@style/Theme.CountAway" />
 
+
         <service
-            android:name=".countdown.backup.AutoBackupJobService"
+            android:name=".countdown.webdav.WebDavBackupJobService"
             android:exported="true"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
