@@ -102,7 +102,10 @@ export class DiaryModel {
     }
     model.ensureDefaultNotebook();
     model.ensureProfile();
-    model.doc.subscribeLocalUpdates(() => model.persist());
+    model.doc.subscribeLocalUpdates(() => {
+      model.persist();
+      window.dispatchEvent(new Event('diary-local-update'));
+    });
     if (!snapshot) model.persist();
     return model;
   }
