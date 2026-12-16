@@ -110,12 +110,12 @@ jobs:
             exit 1
           fi
           VERSION_BODY="${VERSION#3.}"
+          YY="${VERSION_BODY%%.*}"
           MMDDHH="${VERSION_BODY#*.}"
-          MM=$((10#${MMDDHH:0:2}))
-          DD=$((10#${MMDDHH:2:2}))
-          HH=$((10#${MMDDHH:4:2}))
-          if [ "$MM" -lt 1 ] || [ "$MM" -gt 12 ] || [ "$DD" -lt 1 ] || [ "$DD" -gt 31 ] || [ "$HH" -gt 23 ]; then
-            echo "::error::版本号日期部分无效: $VERSION（应为 3.yy.MMddHH，MM=01-12, dd=01-31, HH=00-23）"
+          # 真实日历日期校验：用 date 反解并比对，拒绝 2 月 30 日、24 点等非法时间
+          CANON=$(TZ=Asia/Shanghai date -d "20${YY}-${MMDDHH:0:2}-${MMDDHH:2:2} ${MMDDHH:4:2}:00:00" +%y.%m%d%H 2>/dev/null || true)
+          if [ "$CANON" != "$VERSION_BODY" ]; then
+            echo "::error::版本号日期部分无效: $VERSION（应为真实存在的 3.yy.MMddHH，例如 3.26.121623）"
             exit 1
           fi
           if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null 2>&1; then
@@ -176,9 +176,8 @@ jobs:
           test -n "$KEY_PASSWORD"
           test -n "$KEY_ALIAS"
           chmod +x gradlew
-          sed -i -E "s|^def version = .*|def version = \"$VERSION\"|" app/build.gradle
-          grep -qF "def version = \"$VERSION\"" app/build.gradle
           ./gradlew :app:assembleAppRelease --build-cache --parallel --console=plain \
+            -PappVersion="$VERSION" \
             -PRELEASE_STORE_FILE=legado-e.jks \
             -PRELEASE_KEY_ALIAS="$KEY_ALIAS" \
             -PRELEASE_STORE_PASSWORD="$STORE_PASSWORD" \
