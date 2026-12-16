@@ -1343,6 +1343,20 @@
     <string name="click_image_way">点击图片方式</string>
     <string name="auto_update_summary">每天自动检查软件是否更新</string>
     <string name="shibboleth">口令</string>
+    <string name="countdown_webdav_upload">WebDAV upload</string>
+    <string name="countdown_webdav_restore">WebDAV restore</string>
+    <string name="countdown_backup_times_empty">Upload: never · Restore: never</string>
+    <string name="countdown_backup_never_uploaded">never</string>
+    <string name="countdown_backup_never_restored">never</string>
+    <string name="countdown_backup_times">%1$s · %2$s</string>
+    <string name="countdown_backup_uploaded">Upload %1$s</string>
+    <string name="countdown_backup_restored">Restore %1$s</string>
+    <string name="countdown_backup_working">Backup operation in progress…</string>
+    <string name="countdown_backup_upload_done">WebDAV backup uploaded and verified.</string>
+    <string name="countdown_backup_restore_confirm_title">Restore WebDAV backup?</string>
+    <string name="countdown_backup_restore_confirm_message">The remote backup contains %1$d events. Restoring replaces the countdowns on this device. Make sure you have a local backup first.</string>
+    <string name="countdown_backup_restore_done">WebDAV backup restored.</string>
+    <string name="countdown_backup_long_press">Long press to open Reader WebDAV settings</string>
     <string name="countdown_feature_title">Countdowns</string>
     <string name="countdown_feature_desc">Count down · count up · reminders · widgets</string>
 </resources>
