@@ -134,6 +134,7 @@ object CountdownSync {
                 state.copy(
                     savedRevision = if (remoteChanged) state.dirtyRevision else state.savedRevision,
                     lastVerified = if (remoteChanged) syncedAt else state.lastVerified,
+                    lastUploadedAt = if (remoteChanged) syncedAt else state.lastUploadedAt,
                     lastSyncAt = syncedAt,
                     lastError = null,
                     retryCount = 0,
