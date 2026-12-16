@@ -325,16 +325,18 @@ class MainActivity : BaseActivity() {
 
     private fun uploadWebDavBackup() {
         if (webDavActionBusy || !ensureWebDavReady()) return
-        if (CountdownSync.isBusy()) {
+        if (!CountdownSync.tryBeginExternalOperation()) {
             Toast.makeText(this, R.string.countdown_backup_working, Toast.LENGTH_SHORT).show()
             return
         }
         webDavActionBusy = true
         findViewById<View>(R.id.homeWebDavUploadButton).isEnabled = false
-        CountdownIo.submit(
+        CountdownIo.submitDocument(
             task = { WebDavBackupEngine.backupNow(applicationContext) },
             onComplete = { result ->
+                CountdownSync.endExternalOperation()
                 webDavActionBusy = false
+                if (isFinishing || isDestroyed) return@submitDocument
                 findViewById<View>(R.id.homeWebDavUploadButton).isEnabled = true
                 result.fold(
                     onSuccess = {
@@ -351,18 +353,22 @@ class MainActivity : BaseActivity() {
 
     private fun restoreWebDavBackup() {
         if (webDavActionBusy || !ensureWebDavReady()) return
-        if (CountdownSync.isBusy()) {
+        if (!CountdownSync.tryBeginExternalOperation()) {
             Toast.makeText(this, R.string.countdown_backup_working, Toast.LENGTH_SHORT).show()
             return
         }
         webDavActionBusy = true
         findViewById<View>(R.id.homeWebDavRestoreButton).isEnabled = false
-        CountdownIo.submit(
+        CountdownIo.submitDocument(
             task = {
                 val payload = WebDavBackupEngine.fetchPayload(applicationContext)
                 payload to WebDavBackupEngine.previewCount(applicationContext, payload)
             },
             onComplete = { result ->
+                if (isFinishing || isDestroyed) {
+                    finishWebDavRestore()
+                    return@submitDocument
+                }
                 result.fold(
                     onSuccess = { (payload, count) ->
                         AlertDialog.Builder(this)
@@ -374,6 +380,7 @@ class MainActivity : BaseActivity() {
                                     task = { WebDavBackupEngine.applyRestore(applicationContext, payload) },
                                     onComplete = { applied ->
                                         finishWebDavRestore()
+                                        if (isFinishing || isDestroyed) return@submit
                                         applied.fold(
                                             onSuccess = {
                                                 Toast.makeText(this, R.string.countdown_backup_restore_done, Toast.LENGTH_SHORT).show()
@@ -400,8 +407,12 @@ class MainActivity : BaseActivity() {
     }
 
     private fun finishWebDavRestore() {
+        if (!webDavActionBusy) return
         webDavActionBusy = false
-        findViewById<View>(R.id.homeWebDavRestoreButton).isEnabled = true
+        CountdownSync.endExternalOperation()
+        if (!isFinishing && !isDestroyed) {
+            findViewById<View>(R.id.homeWebDavRestoreButton).isEnabled = true
+        }
     }
 
     private fun setAddEnabled(enabled: Boolean) {
