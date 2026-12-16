@@ -55,19 +55,29 @@ export async function syncDiaryWithWebDav(
     if (entry.kind !== 'attachment') continue;
     const id = entry.attachmentId ?? entry.id;
     const local = await readDiaryMedia(id);
-    if (local) {
-      const form = new FormData();
-      form.append('file', new File([local], entry.attachmentName || id, { type: entry.mimeType || local.type || 'application/octet-stream' }));
-      const response = await request(`/diary/attachment?id=${encodeURIComponent(id)}&mimeType=${encodeURIComponent(entry.mimeType || local.type || 'application/octet-stream')}`, { method: 'POST', body: form });
-      if (!response.ok) throw new Error(`附件上传失败：${entry.attachmentName || id}`);
-      transferred++;
-    } else {
-      const response = await request(`/diary/attachment?id=${encodeURIComponent(id)}`);
-      if (response.ok) {
-        const blob = await response.blob();
+    const attachmentUrl = `/diary/attachment?id=${encodeURIComponent(id)}`;
+    // HEAD checks cloud presence without downloading the photo/video body.
+    const remote = await request(attachmentUrl, { method: 'HEAD' });
+    if (remote.ok) {
+      // Cloud already has this attachment: never upload it again.
+      if (!local) {
+        const downloaded = await request(attachmentUrl);
+        if (!downloaded.ok) throw new Error(`附件下载失败：${entry.attachmentName || id}`);
+        const blob = await downloaded.blob();
         await saveDiaryMedia(id, new File([blob], entry.attachmentName || id, { type: entry.mimeType || blob.type }));
         transferred++;
       }
+      continue;
+    }
+    if (remote.status !== 404) {
+      throw new Error(`无法检查云端附件状态（HTTP ${remote.status}）：${entry.attachmentName || id}`);
+    }
+    if (local) {
+      const form = new FormData();
+      form.append('file', new File([local], entry.attachmentName || id, { type: entry.mimeType || local.type || 'application/octet-stream' }));
+      const uploaded = await request(`/diary/attachment?id=${encodeURIComponent(id)}&mimeType=${encodeURIComponent(entry.mimeType || local.type || 'application/octet-stream')}`, { method: 'POST', body: form });
+      if (!uploaded.ok) throw new Error(`附件上传失败：${entry.attachmentName || id}`);
+      transferred++;
     }
   }
 
