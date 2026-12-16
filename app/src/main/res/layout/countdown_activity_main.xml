@@ -72,17 +72,6 @@
             android:textSize="20sp" />
     </LinearLayout>
 
-    <ImageView
-        android:layout_width="206dp"
-        android:layout_height="134dp"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginTop="4dp"
-        android:adjustViewBounds="true"
-        android:contentDescription="@string/app_logo_content_description"
-        android:padding="8dp"
-        android:scaleType="fitCenter"
-        android:src="@drawable/brand_logo" />
-
     <EditText
         android:id="@+id/homeSearchInput"
         android:layout_width="match_parent"
@@ -99,71 +88,6 @@
         android:textColor="@color/foreground"
         android:textColorHint="@color/secondary_text"
         android:textSize="15sp" />
-
-    <LinearLayout
-        android:id="@+id/webdavHomeCard"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:background="@drawable/surface_card"
-        android:orientation="vertical"
-        android:paddingStart="12dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="12dp"
-        android:paddingBottom="8dp">
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-medium"
-            android:text="@string/webdav_title"
-            android:textColor="@color/foreground"
-            android:textSize="13sp" />
-
-        <TextView
-            android:id="@+id/webdavHomeStatus"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
-            android:text="@string/webdav_home_unconfigured"
-            android:textColor="@color/secondary_text"
-            android:textSize="11sp" />
-
-        <TextView
-            android:id="@+id/webdavHomeError"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:textColor="@color/danger"
-            android:textSize="11sp"
-            android:visibility="gone" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/webdavHomeUpload"
-                style="@style/Widget.CountAway.SmallAction"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_weight="1"
-                android:minHeight="40dp"
-                android:text="@string/webdav_home_upload" />
-
-            <Button
-                android:id="@+id/webdavHomeRestore"
-                style="@style/Widget.CountAway.SmallAction"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_marginStart="8dp"
-                android:layout_weight="1"
-                android:minHeight="40dp"
-                android:text="@string/webdav_restore" />
-        </LinearLayout>
-    </LinearLayout>
 
     <FrameLayout
         android:layout_width="match_parent"

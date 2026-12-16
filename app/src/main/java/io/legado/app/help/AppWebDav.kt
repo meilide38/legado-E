@@ -44,6 +44,8 @@ object AppWebDav {
     private val exportsWebDavUrl get() = "${rootWebDavUrl}books/"
     private val bgWebDavUrl get() = "${rootWebDavUrl}background/"
     private val countdownUrl get() = "${rootWebDavUrl}countdown/"
+    /** Shared backup folder for CountAway, using the reader app WebDAV account. */
+    val countdownBackupBaseUrl: String get() = countdownUrl
 
     var authorization: Authorization? = null
         private set
@@ -101,6 +103,8 @@ object AppWebDav {
         WebDav(countdownUrl, auth).makeAsDir()
         WebDav(countdownUrl + COUNTDOWN_FILE_NAME, auth).upload(payload.toByteArray(Charsets.UTF_8))
     }
+
+
 
     /** 远端还没有倒数日文件时返回 null，调用方据此决定是否首次上传。 */
     @Throws(Exception::class)
