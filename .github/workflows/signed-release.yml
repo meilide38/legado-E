@@ -1,11 +1,7 @@
 name: Signed Release Build
 
 on:
-  # One final build for the completed task branch; no build per file/commit.
-  push:
-    branches:
-      - codex/islet-integration-20261212
-      - codex/integrated-diary-countdown-20261216
+  # Only build when explicitly preparing a GitHub Release.
   workflow_dispatch:
     inputs:
       version:
