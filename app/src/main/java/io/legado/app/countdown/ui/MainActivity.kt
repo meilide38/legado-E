@@ -330,14 +330,14 @@ class MainActivity : BaseActivity() {
             return
         }
         webDavActionBusy = true
-        findViewById<View>(R.id.homeWebDavUploadButton).isEnabled = false
+        setHomeBackupActionsEnabled(false)
         CountdownIo.submitDocument(
             task = { WebDavBackupEngine.backupNow(applicationContext) },
             onComplete = { result ->
                 CountdownSync.endExternalOperation()
                 webDavActionBusy = false
                 if (isFinishing || isDestroyed) return@submitDocument
-                findViewById<View>(R.id.homeWebDavUploadButton).isEnabled = true
+                setHomeBackupActionsEnabled(true)
                 result.fold(
                     onSuccess = {
                         Toast.makeText(this, R.string.countdown_backup_upload_done, Toast.LENGTH_SHORT).show()
@@ -358,7 +358,7 @@ class MainActivity : BaseActivity() {
             return
         }
         webDavActionBusy = true
-        findViewById<View>(R.id.homeWebDavRestoreButton).isEnabled = false
+        setHomeBackupActionsEnabled(false)
         CountdownIo.submitDocument(
             task = {
                 val payload = WebDavBackupEngine.fetchPayload(applicationContext)
@@ -406,12 +406,21 @@ class MainActivity : BaseActivity() {
         )
     }
 
+    private fun setHomeBackupActionsEnabled(enabled: Boolean) {
+        listOf(
+            R.id.homeExportButton,
+            R.id.homeImportButton,
+            R.id.homeWebDavUploadButton,
+            R.id.homeWebDavRestoreButton,
+        ).forEach { id -> findViewById<View>(id).isEnabled = enabled }
+    }
+
     private fun finishWebDavRestore() {
         if (!webDavActionBusy) return
         webDavActionBusy = false
         CountdownSync.endExternalOperation()
         if (!isFinishing && !isDestroyed) {
-            findViewById<View>(R.id.homeWebDavRestoreButton).isEnabled = true
+            setHomeBackupActionsEnabled(true)
         }
     }
 
