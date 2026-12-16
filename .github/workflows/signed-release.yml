@@ -1,11 +1,10 @@
-name: Signed Release Build
+name: Release APK
 
 on:
-  # Only build when explicitly preparing a GitHub Release.
   workflow_dispatch:
     inputs:
       version:
-        description: "覆盖 versionName（留空则自动生成 3.yy.MMddHH）"
+        description: "版本号（留空则自动生成）"
         required: false
         default: ""
 
@@ -13,22 +12,25 @@ permissions:
   contents: write
 
 concurrency:
-  group: signed-release-${{ github.ref }}
+  group: release-apk
   cancel-in-progress: false
 
 jobs:
-  build:
+  release:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          # app/build.gradle uses git rev-list HEAD --count for versionCode.
           fetch-depth: 0
 
-      - name: Set up Node.js
+      - name: Set up Node.js and pnpm cache
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: pnpm
+          cache-dependency-path: modules/web/pnpm-lock.yaml
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4
@@ -38,7 +40,7 @@ jobs:
       - name: Build web assets
         working-directory: modules/web
         run: |
-          pnpm install
+          pnpm install --frozen-lockfile
           pnpm build
 
       - name: Set up JDK 17
@@ -47,7 +49,7 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Resolve release version
+      - name: Set up release version
         id: version
         env:
           INPUT_VERSION: ${{ inputs.version }}
@@ -60,16 +62,26 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "Release version: $VERSION"
 
-      - name: Install Android SDK packages
+      - name: Install only missing Android SDK packages
         run: |
-          SDKMGR=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)
-          echo "sdkmanager: $SDKMGR"
-          yes | "$SDKMGR" --licenses > /dev/null 2>&1 || true
-          "$SDKMGR" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+          SDKMGR=$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort -V | tail -1)
+          test -n "$SDKMGR"
+          PACKAGES=()
+          [ -d "$ANDROID_HOME/platforms/android-36" ] || PACKAGES+=("platforms;android-36")
+          [ -d "$ANDROID_HOME/build-tools/36.0.0" ] || PACKAGES+=("build-tools;36.0.0")
+          if [ "${#PACKAGES[@]}" -gt 0 ]; then
+            yes | "$SDKMGR" --licenses >/dev/null 2>&1 || true
+            "$SDKMGR" "${PACKAGES[@]}"
+          else
+            echo "Android SDK 36 and Build Tools 36.0.0 are already installed."
+          fi
 
       - name: Restore signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > app/legado-e.jks
+          test -n "$KEYSTORE_BASE64"
+          echo "$KEYSTORE_BASE64" | base64 --decode > app/legado-e.jks
           test -s app/legado-e.jks
 
       - name: Build signed APK
@@ -79,40 +91,40 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
+          test -n "$STORE_PASSWORD"
+          test -n "$KEY_PASSWORD"
+          test -n "$KEY_ALIAS"
           chmod +x gradlew
           sed -i "/^def version = /c def version = \"$VERSION\"" app/build.gradle
-          ./gradlew :app:assembleAppRelease --no-daemon --stacktrace \
-            -PRELEASE_STORE_FILE=legado-e.jks \
-            -PRELEASE_KEY_ALIAS="$KEY_ALIAS" \
-            -PRELEASE_STORE_PASSWORD="$STORE_PASSWORD" \
-            -PRELEASE_KEY_PASSWORD="$KEY_PASSWORD"
+          ./gradlew :app:assembleAppRelease --build-cache --parallel             -PRELEASE_STORE_FILE=legado-e.jks             -PRELEASE_KEY_ALIAS="$KEY_ALIAS"             -PRELEASE_STORE_PASSWORD="$STORE_PASSWORD"             -PRELEASE_KEY_PASSWORD="$KEY_PASSWORD"
 
-      - name: Verify signature and update compatibility
+      - name: Verify package and upgrade-compatible signature
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          APK=$(find app/build/outputs/apk -name "*.apk" | head -1)
+          APK=$(find app/build/outputs/apk/app/release -maxdepth 1 -name '*.apk' -type f | head -1)
           test -n "$APK"
-          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-          PACKAGE=$(find "$ANDROID_HOME" -name apkanalyzer -type f | head -1)
-          test -n "$PACKAGE"
-          "$APKSIGNER" verify --print-certs "$APK" | tee /tmp/certs.txt
-          grep -q "CN=legado-E" /tmp/certs.txt
-          test "$("$PACKAGE" manifest application-id "$APK")" = "io.legado.app.release"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -path '*/apksigner' -type f | sort -V | tail -1)
+          APKANALYZER=$(find "$ANDROID_HOME" -name apkanalyzer -type f | head -1)
+          test -n "$APKSIGNER"
+          test -n "$APKANALYZER"
 
-          curl -fL --retry 3 "https://github.com/meilide38/legado-E/releases/download/legado-e-41/legado_app_3.26.121503.apk" -o /tmp/current-installed.apk
-          test "$("$PACKAGE" manifest application-id /tmp/current-installed.apk)" = "io.legado.app.release"
-          "$APKSIGNER" verify --print-certs /tmp/current-installed.apk > /tmp/current-certs.txt
-          NEW_CERT=$(grep -m1 'certificate SHA-256 digest:' /tmp/certs.txt | sed 's/.*certificate SHA-256 digest: *//')
-          OLD_CERT=$(grep -m1 'certificate SHA-256 digest:' /tmp/current-certs.txt | sed 's/.*certificate SHA-256 digest: *//')
-          echo "Installed certificate SHA-256: $OLD_CERT"
-          echo "New certificate SHA-256: $NEW_CERT"
-          test -n "$OLD_CERT" && test "$NEW_CERT" = "$OLD_CERT"
+          test "$("$APKANALYZER" manifest application-id "$APK")" = "io.legado.app.release"
+          "$APKSIGNER" verify --print-certs "$APK" > /tmp/new-certs.txt
 
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: legado-signed-apk
-          path: app/build/outputs/apk/app/release/*.apk
-          if-no-files-found: error
+          # 3.26.121620 is the user's current installed release. Never publish
+          # an APK unless its signing certificate matches that exact release.
+          curl -fL --retry 3             "https://github.com/meilide38/legado-E/releases/download/3.26.121620/legado_app_3.26.121620.apk"             -o /tmp/installed-baseline.apk
+          test "$("$APKANALYZER" manifest application-id /tmp/installed-baseline.apk)" = "io.legado.app.release"
+          "$APKSIGNER" verify --print-certs /tmp/installed-baseline.apk > /tmp/baseline-certs.txt
+
+          NEW_CERT=$(grep -m1 'certificate SHA-256 digest:' /tmp/new-certs.txt | sed 's/.*certificate SHA-256 digest: *//')
+          BASE_CERT=$(grep -m1 'certificate SHA-256 digest:' /tmp/baseline-certs.txt | sed 's/.*certificate SHA-256 digest: *//')
+          echo "Installed 3.26.121620 certificate: $BASE_CERT"
+          echo "New APK certificate: $NEW_CERT"
+          test -n "$BASE_CERT"
+          test "$NEW_CERT" = "$BASE_CERT"
+          echo "Package ID and signing certificate are compatible with 3.26.121620."
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -123,5 +135,6 @@ jobs:
           draft: false
           prerelease: false
           files: app/build/outputs/apk/app/release/*.apk
+          fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
