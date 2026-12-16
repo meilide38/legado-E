@@ -25,17 +25,17 @@ jobs:
           # app/build.gradle uses git rev-list HEAD --count for versionCode.
           fetch-depth: 0
 
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
       - name: Set up Node.js and pnpm cache
         uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: pnpm
           cache-dependency-path: modules/web/pnpm-lock.yaml
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 9
 
       - name: Build web assets
         working-directory: modules/web
@@ -48,6 +48,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v5
 
       - name: Set up release version
         id: version
@@ -96,11 +99,9 @@ jobs:
           test -n "$KEY_ALIAS"
           chmod +x gradlew
           sed -i "/^def version = /c def version = \"$VERSION\"" app/build.gradle
-          ./gradlew :app:assembleAppRelease --build-cache --parallel             -PRELEASE_STORE_FILE=legado-e.jks             -PRELEASE_KEY_ALIAS="$KEY_ALIAS"             -PRELEASE_STORE_PASSWORD="$STORE_PASSWORD"             -PRELEASE_KEY_PASSWORD="$KEY_PASSWORD"
+          ./gradlew :app:assembleAppRelease --build-cache --parallel -PRELEASE_STORE_FILE=legado-e.jks -PRELEASE_KEY_ALIAS="$KEY_ALIAS" -PRELEASE_STORE_PASSWORD="$STORE_PASSWORD" -PRELEASE_KEY_PASSWORD="$KEY_PASSWORD"
 
       - name: Verify package and upgrade-compatible signature
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
         run: |
           APK=$(find app/build/outputs/apk/app/release -maxdepth 1 -name '*.apk' -type f | head -1)
           test -n "$APK"
@@ -112,9 +113,8 @@ jobs:
           test "$("$APKANALYZER" manifest application-id "$APK")" = "io.legado.app.release"
           "$APKSIGNER" verify --print-certs "$APK" > /tmp/new-certs.txt
 
-          # 3.26.121620 is the user's current installed release. Never publish
-          # an APK unless its signing certificate matches that exact release.
-          curl -fL --retry 3             "https://github.com/meilide38/legado-E/releases/download/3.26.121620/legado_app_3.26.121620.apk"             -o /tmp/installed-baseline.apk
+          # Compare against the exact version currently installed by the user.
+          curl -fL --retry 3 "https://github.com/meilide38/legado-E/releases/download/3.26.121620/legado_app_3.26.121620.apk" -o /tmp/installed-baseline.apk
           test "$("$APKANALYZER" manifest application-id /tmp/installed-baseline.apk)" = "io.legado.app.release"
           "$APKSIGNER" verify --print-certs /tmp/installed-baseline.apk > /tmp/baseline-certs.txt
 
