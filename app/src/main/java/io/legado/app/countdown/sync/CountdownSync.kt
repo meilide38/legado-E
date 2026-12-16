@@ -47,6 +47,14 @@ object CountdownSync {
 
     fun isBusy(): Boolean = busy.get()
 
+    /** Reserves the shared WebDAV lane for a standalone upload/restore operation. */
+    fun tryBeginExternalOperation(): Boolean = busy.compareAndSet(false, true)
+
+    /** Releases a reservation obtained with [tryBeginExternalOperation]. */
+    fun endExternalOperation() {
+        busy.set(false)
+    }
+
     /** 编辑后延迟合并上传，避免连续修改触发多次网络请求。 */
     fun scheduleSync(context: Context, delayMs: Long = 20_000L) {
         if (!isAvailable()) return
