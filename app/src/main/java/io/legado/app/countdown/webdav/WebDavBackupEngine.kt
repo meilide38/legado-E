@@ -91,6 +91,7 @@ internal object WebDavBackupEngine {
                 it.copy(
                     savedRevision = state.dirtyRevision,
                     lastVerified = verifiedAt,
+                    lastUploadedAt = verifiedAt,
                     lastError = if (confirmed.pendingDeletions.isEmpty()) null else "RETENTION",
                     retryCount = 0,
                 )
