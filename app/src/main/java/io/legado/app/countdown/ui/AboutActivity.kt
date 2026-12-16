@@ -70,6 +70,12 @@ class AboutActivity : BaseActivity() {
 
         renderBackup()
         restoreCalendarMoment()
+        if (savedInstanceState == null) {
+            when (intent.getStringExtra(EXTRA_HOME_BACKUP_ACTION)) {
+                ACTION_EXPORT -> window.decorView.post { exportBackup() }
+                ACTION_IMPORT -> window.decorView.post { importBackup() }
+            }
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -333,7 +339,11 @@ class AboutActivity : BaseActivity() {
         }
     }
 
-    private companion object {
+    companion object {
+        const val EXTRA_HOME_BACKUP_ACTION = "home_backup_action"
+        const val ACTION_EXPORT = "export"
+        const val ACTION_IMPORT = "import"
+
         const val PROJECT_HOMEPAGE = "https://github.com/meilide38"
         const val REQUEST_EXPORT = 5101
         const val REQUEST_IMPORT = 5102

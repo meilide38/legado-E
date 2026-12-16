@@ -47,6 +47,14 @@ object CountdownSync {
 
     fun isBusy(): Boolean = busy.get()
 
+    /** Reserves the shared WebDAV lane for a standalone upload/restore operation. */
+    fun tryBeginExternalOperation(): Boolean = busy.compareAndSet(false, true)
+
+    /** Releases a reservation obtained with [tryBeginExternalOperation]. */
+    fun endExternalOperation() {
+        busy.set(false)
+    }
+
     /** 编辑后延迟合并上传，避免连续修改触发多次网络请求。 */
     fun scheduleSync(context: Context, delayMs: Long = 20_000L) {
         if (!isAvailable()) return
@@ -54,7 +62,11 @@ object CountdownSync {
         pending?.let { scheduler.removeCallbacks(it) }
         val runnable = Runnable {
             pending = null
-            requestSync(app)
+            requestSync(app) { result ->
+                // A standalone upload/restore may own the WebDAV lane. Retry the
+                // deferred mutation sync instead of silently dropping that update.
+                if (result == null && isAvailable()) scheduleSync(app, delayMs)
+            }
         }
         pending = runnable
         scheduler.postDelayed(runnable, delayMs)
@@ -122,6 +134,7 @@ object CountdownSync {
                 state.copy(
                     savedRevision = if (remoteChanged) state.dirtyRevision else state.savedRevision,
                     lastVerified = if (remoteChanged) syncedAt else state.lastVerified,
+                    lastUploadedAt = if (remoteChanged) syncedAt else state.lastUploadedAt,
                     lastSyncAt = syncedAt,
                     lastError = null,
                     retryCount = 0,

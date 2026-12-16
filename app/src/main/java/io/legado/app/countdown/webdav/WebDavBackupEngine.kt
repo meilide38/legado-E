@@ -6,6 +6,7 @@ import io.legado.app.countdown.data.CountdownImportSnapshot
 import io.legado.app.countdown.data.CountdownMutations
 import io.legado.app.countdown.data.CountdownRepository
 import io.legado.app.countdown.data.CountdownStorageCodec
+import io.legado.app.countdown.sync.CountdownSync
 import org.json.JSONArray
 import org.json.JSONObject
 import java.nio.charset.StandardCharsets
@@ -91,6 +92,7 @@ internal object WebDavBackupEngine {
                 it.copy(
                     savedRevision = state.dirtyRevision,
                     lastVerified = verifiedAt,
+                    lastUploadedAt = verifiedAt,
                     lastError = if (confirmed.pendingDeletions.isEmpty()) null else "RETENTION",
                     retryCount = 0,
                 )
@@ -106,9 +108,14 @@ internal object WebDavBackupEngine {
         val state = runCatching { WebDavStore.read(context.applicationContext) }.getOrNull() ?: return
         if (!state.enabled) return
         if (state.savedRevision >= state.dirtyRevision) return
-        runCatching { backupNow(context) }.onFailure {
-            val code = (it as? WebDavClient.WebDavException)?.failure?.name ?: "FAILED"
-            runCatching { WebDavStore.update(context) { current -> current.copy(lastError = code, retryCount = current.retryCount + 1) } }
+        if (!CountdownSync.tryBeginExternalOperation()) return
+        try {
+            runCatching { backupNow(context) }.onFailure {
+                val code = (it as? WebDavClient.WebDavException)?.failure?.name ?: "FAILED"
+                runCatching { WebDavStore.update(context) { current -> current.copy(lastError = code, retryCount = current.retryCount + 1) } }
+            }
+        } finally {
+            CountdownSync.endExternalOperation()
         }
     }
 
@@ -135,19 +142,19 @@ internal object WebDavBackupEngine {
     }
 
     /** Downloads the selected remote document and validates it without touching stored events. */
-    fun fetchPayload(context: Context, fileName: String = WebDavClient.FILE_NAME): String {
+    fun fetchPayload(context: Context, fileName: String = WebDavClient.FILE_NAME): String = synchronized(lock) {
         val config = WebDavStore.read(context.applicationContext).config
             ?: throw WebDavClient.WebDavException(WebDavClient.Failure.CONFIG)
         val payload = WebDavClient(config).download(fileName)
         CountdownStorageCodec.decodeForImport(payload)
-        return payload
+        payload
     }
 
     fun previewCount(context: Context, payload: String): Int =
         CountdownRepository(context.applicationContext).previewImport(payload)
 
     /** Applies a previously validated payload through the same path as a file import. */
-    fun applyRestore(context: Context, payload: String) {
+    fun applyRestore(context: Context, payload: String) = synchronized(lock) {
         val app = context.applicationContext
         val snapshot = CountdownImportSnapshot.create(app)
         try {
@@ -157,6 +164,7 @@ internal object WebDavBackupEngine {
         } finally {
             snapshot.clear()
         }
+        Unit
     }
 
     private fun acquireIndexLock(client: WebDavClient): IndexLock {

@@ -13,8 +13,7 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:minHeight="48dp"
+        android:layout_height="48dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -35,42 +34,87 @@
             android:textAllCaps="false"
             android:textSize="14sp" />
 
-        <Space
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
-
-
-
         <TextView
             android:id="@+id/themeButton"
             android:layout_width="48dp"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:minHeight="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="4dp"
             android:background="@drawable/icon_button"
             android:contentDescription="@string/theme_switch_to_light"
             android:focusable="true"
-            android:fontFamily="sans-serif"
             android:gravity="center"
             android:text="☀"
             android:textColor="@color/foreground"
             android:textSize="18sp" />
 
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
         <TextView
-            android:id="@+id/aboutButton"
+            android:id="@+id/homeExportButton"
             android:layout_width="48dp"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
+            android:layout_height="48dp"
             android:background="@drawable/icon_button"
-            android:contentDescription="@string/action_about"
+            android:contentDescription="@string/backup_export"
             android:focusable="true"
-            android:fontFamily="sans-serif-medium"
             android:gravity="center"
-            android:text="i"
+            android:text="⇧"
             android:textColor="@color/foreground"
             android:textSize="20sp" />
+
+        <TextView
+            android:id="@+id/homeImportButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="2dp"
+            android:background="@drawable/icon_button"
+            android:contentDescription="@string/backup_import"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="⇩"
+            android:textColor="@color/foreground"
+            android:textSize="20sp" />
+
+        <TextView
+            android:id="@+id/homeWebDavUploadButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="2dp"
+            android:background="@drawable/icon_button"
+            android:contentDescription="@string/countdown_webdav_upload"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="☁↑"
+            android:textColor="@color/foreground"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/homeWebDavRestoreButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="2dp"
+            android:background="@drawable/icon_button"
+            android:contentDescription="@string/countdown_webdav_restore"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="☁↓"
+            android:textColor="@color/foreground"
+            android:textSize="14sp" />
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/homeBackupTimes"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:gravity="end"
+        android:maxLines="1"
+        android:text="@string/countdown_backup_times_empty"
+        android:textColor="@color/secondary_text"
+        android:textSize="10sp" />
 
     <EditText
         android:id="@+id/homeSearchInput"

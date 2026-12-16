@@ -25,6 +25,7 @@ internal object WebDavStore {
         val lastRestored: Long = 0,
         val lastError: String? = null,
         val retryCount: Int = 0,
+        val lastUploadedAt: Long = 0,
     ) {
         val enabled: Boolean get() = autoBackup && config != null
     }
@@ -32,7 +33,7 @@ internal object WebDavStore {
     private val lock = Any()
     private const val PREFERENCES = "countaway_webdav"
     private const val STATE_KEY = "configuration_v1"
-    private const val STATE_VERSION = 5
+    private const val STATE_VERSION = 6
 
     fun read(context: Context): State = synchronized(lock) {
         readUnsafe(context).copy(config = sharedConfig())
@@ -86,6 +87,7 @@ internal object WebDavStore {
             dirtyRevision = o.optLong("dirtyRevision", 0),
             savedRevision = o.optLong("savedRevision", 0),
             lastVerified = o.optLong("lastVerified", 0),
+            lastUploadedAt = o.optLong("lastUploadedAt", o.optLong("lastVerified", 0)),
             lastSyncAt = o.optLong("lastSyncAt", o.optLong("lastVerified", 0)),
             lastRestored = o.optLong("lastRestored", 0),
             lastError = o.optString("lastError").takeIf(String::isNotBlank),
@@ -101,6 +103,7 @@ internal object WebDavStore {
         put("dirtyRevision", state.dirtyRevision)
         put("savedRevision", state.savedRevision)
         put("lastVerified", state.lastVerified)
+        put("lastUploadedAt", state.lastUploadedAt)
         put("lastSyncAt", state.lastSyncAt)
         put("lastRestored", state.lastRestored)
         put("lastError", state.lastError ?: "")
