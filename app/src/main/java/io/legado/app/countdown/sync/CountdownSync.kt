@@ -77,7 +77,15 @@ object CountdownSync {
         executor.execute {
             val result = runCatching { runBlocking { sync(app) } }
             busy.set(false)
-            result.exceptionOrNull()?.let { lastError = it.message ?: it.javaClass.simpleName }
+            result.exceptionOrNull()?.let { error ->
+                val message = error.message ?: error.javaClass.simpleName
+                lastError = message
+                runCatching {
+                    WebDavStore.update(app) { state ->
+                        state.copy(lastError = message, retryCount = state.retryCount + 1)
+                    }
+                }
+            }
             mainHandler.post { onDone?.invoke(result) }
         }
     }
@@ -114,6 +122,7 @@ object CountdownSync {
                 state.copy(
                     savedRevision = if (remoteChanged) state.dirtyRevision else state.savedRevision,
                     lastVerified = if (remoteChanged) syncedAt else state.lastVerified,
+                    lastSyncAt = syncedAt,
                     lastError = null,
                     retryCount = 0,
                 )
