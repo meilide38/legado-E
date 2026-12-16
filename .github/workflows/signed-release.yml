@@ -1,4 +1,12 @@
 # ⚠️ 如以下约束已存在，保持原样并忽略重复添加；本仓库只保留这一个工作流（Release APK），严禁新增其他 workflow 文件。
+# 修改规则：
+# 1. 只允许修改本文件；新增检查、测试、发布步骤必须写在本文件，不得拆分成其他 workflow。
+# 2. 普通代码提交不得自动发布；正式发布必须由 main 分支手动触发。
+# 3. 不得删除或绕过测试、包名校验、签名证书校验、版本号检查和 SHA-256 校验。
+# 4. 不得更换 applicationId、签名密钥或签名证书基线；确需更换时必须先确认旧版本覆盖安装兼容性。
+# 5. 不得把密钥、密码、令牌或 keystore 内容写入仓库、日志、Release 或工作流明文。
+# 6. 发布前必须确认只生成一个 APK，且 APK 通过 zipalign、签名和包名验证。
+# 7. 不得覆盖已有版本标签；失败时先定位原因，不得通过删除检查或降低验证标准来让流程变绿。
 # 所有检查、测试和发布步骤都直接写在本文件里。
 # 发布流程：手动触发 → 前端构建 → 单元测试 → 签名打包 → 校验包名/签名证书 → 生成 SHA-256 → 发布 GitHub Release。
 name: Release APK
@@ -41,6 +49,18 @@ jobs:
           # app/build.gradle uses git rev-list HEAD --count for versionCode.
           fetch-depth: 0
           persist-credentials: false
+      
+      - name: Enforce single workflow policy
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t WORKFLOWS < <(find .github/workflows -maxdepth 1 -type f \\( -name '*.yml' -o -name '*.yaml' \\) | sort)
+          if [ "${#WORKFLOWS[@]}" -ne 1 ] || [ "${WORKFLOWS[0]}" != ".github/workflows/signed-release.yml" ]; then
+            printf '::error::本仓库只允许 .github/workflows/signed-release.yml，检测到：\\n'
+            printf '%s\\n' "${WORKFLOWS[@]}"
+            exit 1
+          fi
+          echo "Single workflow policy verified."
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4
@@ -163,12 +183,21 @@ jobs:
           # 更换签名密钥时才需要更新此值。
           EXPECTED_CERT: "${{ vars.BASELINE_CERT_SHA256 || '0193065916df2d235d27f312075d113b9fcc54df4441a73e4d65143687b5cd96' }}"
         run: |
-          APK=$(find app/build/outputs/apk/app/release -maxdepth 1 -name '*.apk' -type f | head -1)
-          test -n "$APK"
+          set -euo pipefail
+          mapfile -t APKS < <(find app/build/outputs/apk/app/release -maxdepth 1 -name '*.apk' -type f | sort)
+          if [ "${#APKS[@]}" -ne 1 ]; then
+            echo "::error::正式发布必须且只能生成一个 APK，当前数量：${#APKS[@]}"
+            printf '%s\\n' "${APKS[@]}"
+            exit 1
+          fi
+          APK="${APKS[0]}"
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -path '*/apksigner' -type f | sort -V | tail -1)
           APKANALYZER=$(find "$ANDROID_HOME" -name apkanalyzer -type f | head -1)
+          ZIPALIGN=$(find "$ANDROID_HOME/build-tools" -path '*/zipalign' -type f | sort -V | tail -1)
           test -n "$APKSIGNER"
           test -n "$APKANALYZER"
+          test -n "$ZIPALIGN"
+          "$ZIPALIGN" -c -v 4 "$APK"
 
           test "$("$APKANALYZER" manifest application-id "$APK")" = "io.legado.app.release"
           "$APKSIGNER" verify --print-certs "$APK" > /tmp/new-certs.txt
