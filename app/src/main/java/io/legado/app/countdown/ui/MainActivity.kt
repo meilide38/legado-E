@@ -318,7 +318,9 @@ class MainActivity : BaseActivity() {
     }
 
     private fun ensureWebDavReady(): Boolean {
-        if (WebDavStore.read(applicationContext).config != null) return true
+        val configured = runCatching { WebDavStore.read(applicationContext).config != null }
+            .getOrDefault(false)
+        if (configured) return true
         Toast.makeText(this, R.string.countdown_sync_need_webdav, Toast.LENGTH_LONG).show()
         return false
     }
