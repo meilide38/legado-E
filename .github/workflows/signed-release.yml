@@ -127,8 +127,8 @@ jobs:
           if [ -n "$PREV_TAG" ]; then
             HEAD_COUNT=$(git rev-list --count HEAD)
             PREV_COUNT=$(git rev-list --count "$PREV_TAG")
-            if [ "$HEAD_COUNT" -lt "$PREV_COUNT" ]; then
-              echo "::error::versionCode 低于已发布版本（HEAD=$HEAD_COUNT, $PREV_TAG=$PREV_COUNT），打包后将无法覆盖安装"
+            if [ "$HEAD_COUNT" -le "$PREV_COUNT" ]; then
+              echo "::error::versionCode 必须高于上一正式版本（HEAD=$HEAD_COUNT, $PREV_TAG=$PREV_COUNT），打包后才能覆盖安装"
               exit 1
             fi
           fi
