@@ -296,10 +296,12 @@ class MainActivity : BaseActivity() {
     private fun renderHomeBackupTimes() {
         val state = runCatching { WebDavStore.read(applicationContext) }.getOrNull()
         val formatter = SimpleDateFormat("yyyy/MM/dd h:mm a", Locale.getDefault())
-        val uploaded = state?.lastUploadedAt?.takeIf { it > 0L }?.let { formatter.format(Date(it)) }
+        val uploadedTime = state?.lastUploadedAt?.takeIf { it > 0L }?.let { formatter.format(Date(it)) }
             ?: getString(R.string.countdown_backup_never_uploaded)
-        val restored = state?.lastRestored?.takeIf { it > 0L }?.let { formatter.format(Date(it)) }
+        val restoredTime = state?.lastRestored?.takeIf { it > 0L }?.let { formatter.format(Date(it)) }
             ?: getString(R.string.countdown_backup_never_restored)
+        val uploaded = getString(R.string.countdown_backup_uploaded, uploadedTime)
+        val restored = getString(R.string.countdown_backup_restored, restoredTime)
         findViewById<TextView>(R.id.homeBackupTimes).text =
             getString(R.string.countdown_backup_times, uploaded, restored)
     }
