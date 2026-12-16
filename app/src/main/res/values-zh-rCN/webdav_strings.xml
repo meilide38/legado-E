@@ -16,7 +16,7 @@
     <string name="webdav_latest_backup">最新共享备份</string>
     <string name="webdav_versions_title">选择要恢复的备份版本</string>
     <string name="webdav_home_upload">上传</string>
-    <string name="webdav_restore">下载</string>
+    <string name="webdav_restore">合并云端</string>
     <string name="webdav_home_unconfigured">尚未配置 WebDAV，请到「阅读 → 我的」中设置。</string>
     <string name="webdav_home_last_upload">最近上传：%1$s</string>
     <string name="webdav_home_last_restore">最近恢复：%1$s</string>
@@ -60,4 +60,5 @@
     <string name="countdown_sync_done">已同步。</string>
     <string name="countdown_sync_merged">已合并云端数据。</string>
     <string name="countdown_sync_never">尚未同步。</string>
+    <string name="countdown_sync_now">立即同步</string>
 </resources>
