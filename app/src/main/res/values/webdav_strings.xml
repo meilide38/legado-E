@@ -60,4 +60,5 @@
     <string name="countdown_sync_done">Synced.</string>
     <string name="countdown_sync_merged">Cloud data merged.</string>
     <string name="countdown_sync_never">Not synced yet.</string>
+    <string name="countdown_sync_now">Sync now</string>
 </resources>
