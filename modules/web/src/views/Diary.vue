@@ -246,6 +246,7 @@ const runDiarySync = async () => {
   autoSyncRunning = true
   const list = messageList.value
   const wasAtLatest = !list || list.scrollHeight - list.scrollTop - list.clientHeight < 48
+  let syncFailed = false
   try {
     syncMessage.value = '正在后台同步日记…'
     const result = await syncDiaryWithWebDav(model.value)
@@ -254,6 +255,7 @@ const runDiarySync = async () => {
     syncMessage.value = `后台同步完成，处理了 ${result.transferred} 个附件。`
     autoSyncRetryDelay = 5000
   } catch (error) {
+    syncFailed = true
     syncMessage.value = error instanceof Error ? error.message : '后台同步失败'
     console.warn('私密日记后台同步失败，将自动重试。', error)
     scheduleAutoSync(autoSyncRetryDelay)
@@ -262,7 +264,7 @@ const runDiarySync = async () => {
     autoSyncRunning = false
     if (autoSyncPending) {
       autoSyncPending = false
-      scheduleAutoSync()
+      if (!syncFailed) scheduleAutoSync()
     }
   }
 }
