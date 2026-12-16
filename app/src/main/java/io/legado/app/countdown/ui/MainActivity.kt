@@ -1,9 +1,11 @@
 package io.legado.app.countdown.ui
 
+import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
+import android.os.SystemClock
 import android.os.Handler
 import android.os.Looper
 import android.text.Editable
@@ -15,7 +17,7 @@ import android.widget.Button
 import android.widget.ListView
 import android.widget.TextView
 import io.legado.app.R
-import io.legado.app.countdown.backup.AutoBackupScheduler
+import io.legado.app.countdown.data.BackupFlow
 import io.legado.app.countdown.countdown.CountdownEventOrder
 import io.legado.app.countdown.countdown.CountdownTime
 import io.legado.app.countdown.countdown.CountdownTimeSnapshot
@@ -61,6 +63,15 @@ class MainActivity : BaseActivity() {
     private var renderedToday: LocalDate = LocalDate.now()
     private var searchQuery: String = ""
     private var webDavActionBusy = false
+    private lateinit var backupFlow: BackupFlow
+    private var backupConfirmation: AlertDialog? = null
+    private var activityResumed = false
+    private var lastBackPressedAt = 0L
+
+    private data class RetainedState(
+        val eventActionsSession: HomeEventActions.Session,
+        val backupFlow: BackupFlow,
+    )
     private var loadGeneration = 0
     private val clockHandler = Handler(Looper.getMainLooper())
     private var clockVisible = false
@@ -87,8 +98,11 @@ class MainActivity : BaseActivity() {
         InsetUtils.applySystemBarPadding(findViewById(R.id.mainRoot))
 
         repository = CountdownRepository(this)
+        val retained = lastNonConfigurationInstance as? RetainedState
+        backupFlow = retained?.backupFlow ?: BackupFlow(applicationContext, savedInstanceState)
+        backupFlow.onChanged = ::renderBackupFlow
         eventActions = HomeEventActions(this,
-            lastNonConfigurationInstance as? HomeEventActions.Session ?: HomeEventActions.Session(),
+            retained?.eventActionsSession ?: HomeEventActions.Session(),
             ::openEditor, ::openWidgetPinSetup,
         ) { refreshTemporalState(CountdownTime.snapshot()) }
         adapter = CountdownEventAdapter(this, ::openWidgetPinSetup, ::openEditor, eventActions::show)
@@ -125,12 +139,8 @@ class MainActivity : BaseActivity() {
             startActivity(Intent(this, EditorActivity::class.java))
         }
         findViewById<View>(R.id.themeButton).setOnClickListener { showThemePicker() }
-        findViewById<View>(R.id.homeExportButton).setOnClickListener {
-            startActivity(Intent(this, AboutActivity::class.java).putExtra(AboutActivity.EXTRA_HOME_BACKUP_ACTION, AboutActivity.ACTION_EXPORT))
-        }
-        findViewById<View>(R.id.homeImportButton).setOnClickListener {
-            startActivity(Intent(this, AboutActivity::class.java).putExtra(AboutActivity.EXTRA_HOME_BACKUP_ACTION, AboutActivity.ACTION_IMPORT))
-        }
+        findViewById<View>(R.id.homeExportButton).setOnClickListener { exportBackup() }
+        findViewById<View>(R.id.homeImportButton).setOnClickListener { importBackup() }
         val upload = findViewById<View>(R.id.homeWebDavUploadButton)
         val restore = findViewById<View>(R.id.homeWebDavRestoreButton)
         upload.setOnClickListener { uploadWebDavBackup() }
@@ -142,10 +152,11 @@ class MainActivity : BaseActivity() {
         renderHomeBackupTimes()
     }
 
-    override fun onRetainNonConfigurationInstance(): Any = eventActions.session
+    override fun onRetainNonConfigurationInstance(): Any = RetainedState(eventActions.session, backupFlow)
 
     override fun onResume() {
         super.onResume()
+        activityResumed = true
         clockVisible = true
         if (LanguageManager.currentLanguageTag(this) != renderedLanguage) {
             recreate()
@@ -154,12 +165,13 @@ class MainActivity : BaseActivity() {
         val snapshot = CountdownTime.snapshot()
         temporalInvalidationController.start(snapshot)
         refreshTemporalState(snapshot)
-        CountdownIo.execute { runCatching { AutoBackupScheduler.ensureScheduled(applicationContext) } }
+        CountdownIo.execute { runCatching { WebDavBackupScheduler.ensureScheduled(applicationContext) } }
         eventActions.resume()
         languageChooser.render()
         renderThemeButton()
         // 每次回到倒数日页面静默拉取一次，保证换设备后立刻看到最新数据。
         renderHomeBackupTimes()
+        renderBackupFlow()
         if (!webDavActionBusy && CountdownSync.isAvailable() && !CountdownSync.isBusy()) {
             CountdownSync.requestSync(this) { result ->
                 if (isFinishing || isDestroyed) return@requestSync
@@ -179,12 +191,16 @@ class MainActivity : BaseActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        backupFlow.saveState(outState)
         outState.putBoolean(STATE_LANGUAGE_FOCUS, languageButton.hasFocus())
         outState.putBoolean(STATE_LANGUAGE_ACCESSIBILITY_FOCUS, languageButton.isAccessibilityFocused)
         super.onSaveInstanceState(outState)
     }
 
     override fun onPause() {
+        activityResumed = false
+        backupConfirmation?.dismiss()
+        backupConfirmation = null
         clockVisible = false
         clockHandler.removeCallbacks(clockTick)
         eventActions.pause()
@@ -194,9 +210,73 @@ class MainActivity : BaseActivity() {
     }
 
     override fun onDestroy() {
+        backupFlow.onChanged = null
+        if (!isChangingConfigurations) backupFlow.abandon()
         eventActions.close()
         languageChooser.dismiss()
         super.onDestroy()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_EXPORT || requestCode == REQUEST_IMPORT) {
+            backupFlow.pickerResult(if (resultCode == Activity.RESULT_OK) data?.data else null)
+        }
+    }
+
+    private fun exportBackup(first: Boolean = false) {
+        backupFlow.pickExport(first)
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("application/json")
+            .putExtra(Intent.EXTRA_TITLE, "CountAway-backup.json")
+        runCatching { startActivityForResult(intent, REQUEST_EXPORT) }
+            .onFailure { backupFlow.providerUnavailable() }
+    }
+
+    private fun importBackup() {
+        backupFlow.pickImport()
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("application/json")
+        runCatching { startActivityForResult(intent, REQUEST_IMPORT) }
+            .onFailure { backupFlow.providerUnavailable() }
+    }
+
+    private fun renderBackupFlow() {
+        val idle = backupFlow.stage == BackupFlow.Stage.IDLE && !webDavActionBusy
+        findViewById<View>(R.id.homeExportButton).isEnabled = idle
+        findViewById<View>(R.id.homeImportButton).isEnabled = idle
+        if (!activityResumed || isFinishing || isDestroyed) return
+        val notice = backupFlow.takeNotice()
+        if (notice != null) {
+            Toast.makeText(this, notice, Toast.LENGTH_LONG).show()
+            if (notice == R.string.backup_import_success) refreshTemporalState(CountdownTime.snapshot())
+        }
+        if (backupFlow.stage != BackupFlow.Stage.CONFIRM) {
+            backupConfirmation?.dismiss()
+            backupConfirmation = null
+            return
+        }
+        if (backupConfirmation != null) return
+        val message = backupFlow.currentCount?.let {
+            getString(R.string.backup_import_confirm_details, backupFlow.incomingCount, it)
+        } ?: getString(R.string.backup_import_confirm_details_unknown, backupFlow.incomingCount)
+        backupConfirmation = AlertDialog.Builder(this)
+            .setTitle(R.string.backup_import_confirm_title)
+            .setMessage(message)
+            .setNegativeButton(R.string.action_cancel) { _, _ -> backupFlow.cancelConfirmation() }
+            .setNeutralButton(R.string.backup_export_current_first) { _, _ -> exportBackup(true) }
+            .setPositiveButton(R.string.backup_import_action) { _, _ -> backupFlow.confirmImport() }
+            .setOnCancelListener { backupFlow.cancelConfirmation() }
+            .show().also { dialog ->
+                DialogPresentation.polish(dialog)
+                dialog.setOnDismissListener {
+                    if (backupConfirmation === dialog) backupConfirmation = null
+                    if (activityResumed) window.decorView.post { renderBackupFlow() }
+                }
+            }
     }
 
     private fun refreshTemporalState(snapshot: CountdownTimeSnapshot) {
@@ -409,12 +489,11 @@ class MainActivity : BaseActivity() {
     }
 
     private fun setHomeBackupActionsEnabled(enabled: Boolean) {
-        listOf(
-            R.id.homeExportButton,
-            R.id.homeImportButton,
-            R.id.homeWebDavUploadButton,
-            R.id.homeWebDavRestoreButton,
-        ).forEach { id -> findViewById<View>(id).isEnabled = enabled }
+        val localEnabled = enabled && backupFlow.stage == BackupFlow.Stage.IDLE
+        findViewById<View>(R.id.homeExportButton).isEnabled = localEnabled
+        findViewById<View>(R.id.homeImportButton).isEnabled = localEnabled
+        findViewById<View>(R.id.homeWebDavUploadButton).isEnabled = enabled
+        findViewById<View>(R.id.homeWebDavRestoreButton).isEnabled = enabled
     }
 
     private fun finishWebDavRestore() {
@@ -479,7 +558,22 @@ class MainActivity : BaseActivity() {
         }
     }
 
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        val now = SystemClock.elapsedRealtime()
+        if (lastBackPressedAt != 0L && now - lastBackPressedAt <= BACK_EXIT_WINDOW_MS) {
+            lastBackPressedAt = 0L
+            finish()
+        } else {
+            lastBackPressedAt = now
+            Toast.makeText(this, R.string.countdown_press_back_again_to_exit, Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private companion object {
+        const val REQUEST_EXPORT = 5101
+        const val REQUEST_IMPORT = 5102
+        const val BACK_EXIT_WINDOW_MS = 2_000L
         const val STATE_LANGUAGE_FOCUS = "language_focus"
         const val STATE_LANGUAGE_ACCESSIBILITY_FOCUS = "language_accessibility_focus"
     }

@@ -2,7 +2,7 @@ package io.legado.app.countdown.data
 
 import android.content.Context
 import io.legado.app.countdown.countdown.CountdownTime
-import io.legado.app.countdown.backup.AutoBackupScheduler
+import io.legado.app.countdown.webdav.WebDavBackupScheduler
 import io.legado.app.countdown.model.CountdownEvent
 import io.legado.app.countdown.notification.ArrivalNotificationPolicy
 import io.legado.app.countdown.notification.ArrivalNotificationScheduler
@@ -26,7 +26,7 @@ class CountdownMutations(context: Context) {
             }
             runCatching { ArrivalNotifier.cancelEvent(context, event.id) }
             reconcile()
-            AutoBackupScheduler.mutationCommitted(context)
+            WebDavBackupScheduler.mutationCommitted(context)
             CountdownSync.scheduleSync(context)
         }
         return result
@@ -38,7 +38,7 @@ class CountdownMutations(context: Context) {
             runCatching { ArrivalNotificationState(context).remove(id) }
             runCatching { ArrivalNotifier.cancelEvent(context, id) }
             reconcile()
-            AutoBackupScheduler.mutationCommitted(context)
+            WebDavBackupScheduler.mutationCommitted(context)
             CountdownSync.scheduleSync(context)
         }
         return result
@@ -50,7 +50,7 @@ class CountdownMutations(context: Context) {
             runCatching { ArrivalNotificationState(context).clear() }
             runCatching { ArrivalNotifier.cancelAllEventNotifications(context) }
             reconcile()
-            AutoBackupScheduler.mutationCommitted(context)
+            WebDavBackupScheduler.mutationCommitted(context)
             CountdownSync.scheduleSync(context)
         } finally {
             runCatching { snapshot.clear() }
