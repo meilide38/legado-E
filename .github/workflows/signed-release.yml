@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "覆盖 versionName（留空则使用 yy.MMddHH 自动生成）"
+        description: "覆盖 versionName（留空则自动生成 3.yy.MMddHH）"
         required: false
         default: ""
 
@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: signed-release-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -47,6 +47,19 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Resolve release version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ -n "$INPUT_VERSION" ]; then
+            VERSION="$INPUT_VERSION"
+          else
+            VERSION="3.$(TZ=Asia/Shanghai date +%y.%m%d%H)"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Release version: $VERSION"
+
       - name: Install Android SDK packages
         run: |
           SDKMGR=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)
@@ -64,27 +77,27 @@ jobs:
           STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           chmod +x gradlew
-          if [ -n "${{ inputs.version }}" ]; then
-            sed -i "/def version = /c def version = \"${{ inputs.version }}\"" app/build.gradle
-          fi
+          sed -i "/^def version = /c def version = \"$VERSION\"" app/build.gradle
           ./gradlew :app:assembleAppRelease --no-daemon --stacktrace \
             -PRELEASE_STORE_FILE=legado-e.jks \
             -PRELEASE_KEY_ALIAS="$KEY_ALIAS" \
             -PRELEASE_STORE_PASSWORD="$STORE_PASSWORD" \
             -PRELEASE_KEY_PASSWORD="$KEY_PASSWORD"
 
-      - name: Verify signature
+      - name: Verify signature and update compatibility
         run: |
           APK=$(find app/build/outputs/apk -name "*.apk" | head -1)
+          test -n "$APK"
           APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-          echo "APK=$APK"
-          echo "apksigner=$APKSIGNER"
+          PACKAGE=$(find "$ANDROID_HOME" -name apkanalyzer -type f | head -1)
+          test -n "$PACKAGE"
           "$APKSIGNER" verify --print-certs "$APK" | tee /tmp/certs.txt
           grep -q "CN=legado-E" /tmp/certs.txt
-          PACKAGE=$(find "$ANDROID_HOME" -name apkanalyzer -type f | head -1)
           test "$("$PACKAGE" manifest application-id "$APK")" = "io.legado.app.release"
+
           curl -fL --retry 3 "https://github.com/meilide38/legado-E/releases/download/legado-e-41/legado_app_3.26.121503.apk" -o /tmp/current-installed.apk
           test "$("$PACKAGE" manifest application-id /tmp/current-installed.apk)" = "io.legado.app.release"
           "$APKSIGNER" verify --print-certs /tmp/current-installed.apk > /tmp/current-certs.txt
@@ -104,9 +117,11 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: legado-e-${{ github.run_number }}
-          name: legado-E build ${{ github.run_number }}
-          generate_release_notes: true
+          name: legado_${{ steps.version.outputs.version }}
+          tag_name: ${{ steps.version.outputs.version }}
+          body_path: CHANGELOG.md
+          draft: false
+          prerelease: false
           files: app/build/outputs/apk/app/release/*.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
