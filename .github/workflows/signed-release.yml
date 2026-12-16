@@ -4,12 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "版本号（留空则自动生成）"
+        description: "版本号（留空则自动生成，格式 3.yy.MMddHH）"
         required: false
         default: ""
+        type: string
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-apk
@@ -18,12 +19,25 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # 在仓库 Settings → Environments 中为 release 配置 Required reviewers，
+    # 可避免持有写权限的人直接触发带签名密钥的发布。
+    environment: release
+    permissions:
+      contents: write
     steps:
+      - name: Enforce release branch
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Release APK 只能从 main 分支触发（当前: ${{ github.ref }}）"
+          exit 1
+
       - name: Checkout
         uses: actions/checkout@v4
         with:
           # app/build.gradle uses git rev-list HEAD --count for versionCode.
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4
@@ -44,14 +58,14 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-${{ hashFiles('modules/web/package.json') }}
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('modules/web/pnpm-lock.yaml') }}
           restore-keys: |
             ${{ runner.os }}-pnpm-
 
       - name: Build web assets
         working-directory: modules/web
         run: |
-          pnpm install --prefer-offline
+          pnpm install --frozen-lockfile --prefer-offline
           pnpm build
 
       - name: Set up JDK 17
@@ -63,7 +77,7 @@ jobs:
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v5
 
-      - name: Set up release version
+      - name: Resolve and validate release version
         id: version
         env:
           INPUT_VERSION: ${{ inputs.version }}
@@ -72,6 +86,23 @@ jobs:
             VERSION="$INPUT_VERSION"
           else
             VERSION="3.$(TZ=Asia/Shanghai date +%y.%m%d%H)"
+          fi
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::版本号格式非法: $VERSION（应为 3.yy.MMddHH 这类数字点分格式）"
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null 2>&1; then
+            echo "::error::标签 $VERSION 已存在，拒绝覆盖已有 Release"
+            exit 1
+          fi
+          PREV_TAG=$(git tag --list '3.*' --merged HEAD --sort=-v:refname | head -1)
+          if [ -n "$PREV_TAG" ]; then
+            HEAD_COUNT=$(git rev-list --count HEAD)
+            PREV_COUNT=$(git rev-list --count "$PREV_TAG")
+            if [ "$HEAD_COUNT" -lt "$PREV_COUNT" ]; then
+              echo "::error::versionCode 低于已发布版本（HEAD=$HEAD_COUNT, $PREV_TAG=$PREV_COUNT），打包后将无法覆盖安装"
+              exit 1
+            fi
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "Release version: $VERSION"
@@ -83,11 +114,12 @@ jobs:
           PACKAGES=()
           [ -d "$ANDROID_HOME/platforms/android-36" ] || PACKAGES+=("platforms;android-36")
           [ -d "$ANDROID_HOME/build-tools/36.0.0" ] || PACKAGES+=("build-tools;36.0.0")
+          [ -d "$ANDROID_HOME/platform-tools" ] || PACKAGES+=("platform-tools")
           if [ "${#PACKAGES[@]}" -gt 0 ]; then
             yes | "$SDKMGR" --licenses >/dev/null 2>&1 || true
             "$SDKMGR" "${PACKAGES[@]}"
           else
-            echo "Android SDK 36 and Build Tools 36.0.0 are already installed."
+            echo "Android SDK platform 36, Build Tools 36.0.0 and platform-tools are already installed."
           fi
 
       - name: Restore signing key
@@ -109,10 +141,21 @@ jobs:
           test -n "$KEY_PASSWORD"
           test -n "$KEY_ALIAS"
           chmod +x gradlew
-          sed -i "/^def version = /c def version = \"$VERSION\"" app/build.gradle
-          ./gradlew :app:assembleAppRelease --build-cache --parallel -PRELEASE_STORE_FILE=legado-e.jks -PRELEASE_KEY_ALIAS="$KEY_ALIAS" -PRELEASE_STORE_PASSWORD="$STORE_PASSWORD" -PRELEASE_KEY_PASSWORD="$KEY_PASSWORD"
+          sed -i -E "s|^def version = .*|def version = \"$VERSION\"|" app/build.gradle
+          grep -qF "def version = \"$VERSION\"" app/build.gradle
+          ./gradlew :app:assembleAppRelease --build-cache --parallel --console=plain \
+            -PRELEASE_STORE_FILE=legado-e.jks \
+            -PRELEASE_KEY_ALIAS="$KEY_ALIAS" \
+            -PRELEASE_STORE_PASSWORD="$STORE_PASSWORD" \
+            -PRELEASE_KEY_PASSWORD="$KEY_PASSWORD"
 
       - name: Verify package and upgrade-compatible signature
+        id: verify
+        env:
+          # 基线：已安装版本 3.26.121620 的签名证书 SHA-256（apksigner 输出格式）。
+          # 可在仓库 Variables 中设置 BASELINE_CERT_SHA256 覆盖，无需改动本文件。
+          # 更换签名密钥时才需要更新此值。
+          EXPECTED_CERT: "${{ vars.BASELINE_CERT_SHA256 || '0193065916df2d235d27f312075d113b9fcc54df4441a73e4d65143687b5cd96' }}"
         run: |
           APK=$(find app/build/outputs/apk/app/release -maxdepth 1 -name '*.apk' -type f | head -1)
           test -n "$APK"
@@ -124,28 +167,45 @@ jobs:
           test "$("$APKANALYZER" manifest application-id "$APK")" = "io.legado.app.release"
           "$APKSIGNER" verify --print-certs "$APK" > /tmp/new-certs.txt
 
-          # Compare against the exact version currently installed by the user.
-          curl -fL --retry 3 "https://github.com/meilide38/legado-E/releases/download/3.26.121620/legado_app_3.26.121620.apk" -o /tmp/installed-baseline.apk
-          test "$("$APKANALYZER" manifest application-id /tmp/installed-baseline.apk)" = "io.legado.app.release"
-          "$APKSIGNER" verify --print-certs /tmp/installed-baseline.apk > /tmp/baseline-certs.txt
+          NEW_CERT=$(grep -m1 'certificate SHA-256 digest:' /tmp/new-certs.txt | sed 's/.*certificate SHA-256 digest: *//' | tr -d ':' | tr 'A-F' 'a-f')
+          test -n "$NEW_CERT"
+          test -n "$EXPECTED_CERT"
+          echo "Baseline certificate: $EXPECTED_CERT"
+          echo "New APK certificate:  $NEW_CERT"
+          test "$NEW_CERT" = "$EXPECTED_CERT"
+          echo "cert=$NEW_CERT" >> "$GITHUB_OUTPUT"
+          echo "Package ID and signing certificate are compatible with the installed baseline."
 
-          NEW_CERT=$(grep -m1 'certificate SHA-256 digest:' /tmp/new-certs.txt | sed 's/.*certificate SHA-256 digest: *//')
-          BASE_CERT=$(grep -m1 'certificate SHA-256 digest:' /tmp/baseline-certs.txt | sed 's/.*certificate SHA-256 digest: *//')
-          echo "Installed 3.26.121620 certificate: $BASE_CERT"
-          echo "New APK certificate: $NEW_CERT"
-          test -n "$BASE_CERT"
-          test "$NEW_CERT" = "$BASE_CERT"
-          echo "Package ID and signing certificate are compatible with 3.26.121620."
+      - name: Write checksum and job summary
+        run: |
+          APK=$(find app/build/outputs/apk/app/release -maxdepth 1 -name '*.apk' -type f | head -1)
+          APK_NAME=$(basename "$APK")
+          APK_DIR=$(dirname "$APK")
+          (cd "$APK_DIR" && sha256sum "$APK_NAME" > "$APK_NAME.sha256")
+          APK_SHA=$(awk '{print $1}' "$APK_DIR/$APK_NAME.sha256")
+          APK_SIZE=$(du -h "$APK" | cut -f1)
+          {
+            echo "## Release ${{ steps.version.outputs.version }}"
+            echo ""
+            echo "| 项目 | 值 |"
+            echo "| --- | --- |"
+            echo "| 版本 | ${{ steps.version.outputs.version }} |"
+            echo "| APK | \`$APK_NAME\`（$APK_SIZE） |"
+            echo "| APK SHA-256 | \`$APK_SHA\` |"
+            echo "| 签名证书 SHA-256 | \`${{ steps.verify.outputs.cert }}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           name: legado_${{ steps.version.outputs.version }}
           tag_name: ${{ steps.version.outputs.version }}
-          body_path: CHANGELOG.md
+          generate_release_notes: true
           draft: false
           prerelease: false
-          files: app/build/outputs/apk/app/release/*.apk
           fail_on_unmatched_files: true
+          files: |
+            app/build/outputs/apk/app/release/*.apk
+            app/build/outputs/apk/app/release/*.apk.sha256
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
