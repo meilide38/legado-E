@@ -21,11 +21,11 @@ internal object WebDavStore {
         val dirtyRevision: Long = 0,
         val savedRevision: Long = 0,
         val lastVerified: Long = 0,
-        val lastUploadedAt: Long = 0,
         val lastSyncAt: Long = 0,
         val lastRestored: Long = 0,
         val lastError: String? = null,
         val retryCount: Int = 0,
+        val lastUploadedAt: Long = 0,
     ) {
         val enabled: Boolean get() = autoBackup && config != null
     }
