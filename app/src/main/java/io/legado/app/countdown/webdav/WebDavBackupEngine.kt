@@ -164,6 +164,7 @@ internal object WebDavBackupEngine {
         } finally {
             snapshot.clear()
         }
+        Unit
     }
 
     private fun acquireIndexLock(client: WebDavClient): IndexLock {
