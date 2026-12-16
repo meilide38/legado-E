@@ -94,6 +94,7 @@ class CountdownEventAdapter(
                 val statusView = row.findViewById<TextView>(R.id.eventStatus)
                 val days = timeDaysText(event, now)
                 if (statusView.text.toString() != days) statusView.text = days
+                statusView.setTextColor(statusColor(event, now))
                 statusView.contentDescription = days
                 val title = EventTransport.preview(event.title)
                 val meta = row.findViewById<TextView>(R.id.eventMeta).text
@@ -206,6 +207,7 @@ class CountdownEventAdapter(
             contentDescription = if (timed == null) EventCountText.status(context, value)
                 else timeDaysText(event, currentTime)
             setTypeface(typeface, Typeface.BOLD)
+            setTextColor(statusColor(event, currentTime))
             scaleX = 1f
             scaleY = 1f
             alpha = 1f
@@ -256,6 +258,13 @@ class CountdownEventAdapter(
     }
 
     private enum class HomeSection { UPCOMING, COUNT_UP, PAST }
+
+    /** Upcoming events use the active accent; elapsed/count-up events are visually muted. */
+    private fun statusColor(event: CountdownEvent, now: ZonedDateTime): Int =
+        when (sectionFor(event, now)) {
+            HomeSection.UPCOMING -> context.getColor(R.color.accent_text)
+            HomeSection.COUNT_UP, HomeSection.PAST -> context.getColor(R.color.secondary_text)
+        }
 
     private fun bindRowActions(view: View, event: CountdownEvent) {
         view.setOnClickListener(onOpenEvent?.let { open ->
