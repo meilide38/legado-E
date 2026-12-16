@@ -132,6 +132,12 @@ object AppWebDav {
         WebDav(diaryWebDavUrl + id, auth).upload(file, contentType.ifBlank { "application/octet-stream" })
     }
 
+    suspend fun hasDiaryAttachment(id: String): Boolean {
+        validateDiaryFileId(id)
+        val auth = authorization ?: throw NoStackTraceException("WebDAV 未配置")
+        return WebDav(diaryWebDavUrl + id, auth).exists()
+    }
+
     suspend fun downloadDiaryAttachment(id: String): ByteArray? {
         validateDiaryFileId(id)
         val auth = authorization ?: throw NoStackTraceException("WebDAV 未配置")
