@@ -62,7 +62,11 @@ object CountdownSync {
         pending?.let { scheduler.removeCallbacks(it) }
         val runnable = Runnable {
             pending = null
-            requestSync(app)
+            requestSync(app) { result ->
+                // A standalone upload/restore may own the WebDAV lane. Retry the
+                // deferred mutation sync instead of silently dropping that update.
+                if (result == null && isAvailable()) scheduleSync(app, delayMs)
+            }
         }
         pending = runnable
         scheduler.postDelayed(runnable, delayMs)
