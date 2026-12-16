@@ -1,19 +1,9 @@
-# ⚠️ 如以下约束已存在，保持原样并忽略重复添加；本仓库只保留这一个工作流（Release APK），严禁新增其他 workflow 文件。
-# 修改规则：
-# 1. 只允许修改本文件；新增检查、测试、发布步骤必须写在本文件，不得拆分成其他 workflow。
-# 2. 普通代码提交不得自动发布；正式发布必须由 main 分支手动触发。
-# 3. 不得删除或绕过测试、包名校验、签名证书校验、版本号检查和 SHA-256 校验。
-# 4. 不得更换 applicationId、签名密钥或签名证书基线；确需更换时必须先确认旧版本覆盖安装兼容性。
-# 5. 不得把密钥、密码、令牌或 keystore 内容写入仓库、日志、Release 或工作流明文。
-# 6. 发布前必须确认只生成一个 APK，且 APK 通过 zipalign、签名和包名验证。
-# 7. 不得覆盖已有版本标签；失败时先定位原因，不得通过删除检查或降低验证标准来让流程变绿。
-# 8. 同一仓库的正式发布必须串行执行，不得并发构建或发布；不得取消正在执行的发布任务。
-# 9. 发布版本号对应的 Tag/Release 必须从未存在；发布前再次检查，绝不覆盖已有版本。
-# 10. GITHUB_TOKEN 和 Actions 权限遵循最小权限：全局只读，只有发布 job 可写 contents；不得授予无关权限。
-# 11. 必须校验最终 APK 内的 applicationId、versionName、versionCode 和签名证书；版本号及 versionCode 必须与本次源码一致且不低于上一正式版本。
-# 12. 覆盖安装兼容性以 applicationId 不变、签名证书一致、versionCode 递增为硬性门槛；任一条件不满足立即终止发布。
-# 所有检查、测试和发布步骤都直接写在本文件里。
-# 发布流程：手动触发 → 前端构建 → 单元测试 → 签名打包 → 校验包名/签名证书 → 生成 SHA-256 → 发布 GitHub Release。
+# ⚠️ 本仓库只保留这一个工作流（Release APK），请不要新增其他 workflow 文件。
+# - 所有检查、测试、打包与发布步骤都写在本文件里；普通提交不构建，只在 main 上手动触发。
+# - 不覆盖已有 Tag；版本号必须递增；APK 的包名、versionName、versionCode、签名证书、
+#   zipalign 与 SHA-256 必须全部校验通过。
+# - 保持最小权限（全局只读，仅发布 job 可写 contents）和发布串行执行。
+# 流程：手动触发 → 前端构建 → 单元测试 → 签名打包 → 校验包名/版本/签名 → SHA-256 → 发布 → 一致性校验。
 name: Release APK
 
 on:
@@ -119,6 +109,15 @@ jobs:
             echo "::error::版本号格式非法: $VERSION（必须符合 3.yy.MMddHH，例如 3.26.121623）"
             exit 1
           fi
+          VERSION_BODY="${VERSION#3.}"
+          MMDDHH="${VERSION_BODY#*.}"
+          MM=$((10#${MMDDHH:0:2}))
+          DD=$((10#${MMDDHH:2:2}))
+          HH=$((10#${MMDDHH:4:2}))
+          if [ "$MM" -lt 1 ] || [ "$MM" -gt 12 ] || [ "$DD" -lt 1 ] || [ "$DD" -gt 31 ] || [ "$HH" -gt 23 ]; then
+            echo "::error::版本号日期部分无效: $VERSION（应为 3.yy.MMddHH，MM=01-12, dd=01-31, HH=00-23）"
+            exit 1
+          fi
           if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null 2>&1; then
             echo "::error::标签 $VERSION 已存在，拒绝覆盖已有 Release"
             exit 1
@@ -212,7 +211,10 @@ jobs:
           test "$("$APKANALYZER" manifest application-id "$APK")" = "io.legado.app.release"
           APK_VERSION_NAME=$("$APKANALYZER" manifest version-name "$APK")
           APK_VERSION_CODE=$("$APKANALYZER" manifest version-code "$APK")
-          EXPECTED_VERSION_CODE=$((10000 + $(git rev-list --count HEAD)))
+          # 偏移量直接从 app/build.gradle 解析，保证与 Gradle 中的 versionCode 定义一致。
+          VERSION_CODE_OFFSET=$(sed -n -E 's/^[[:space:]]*versionCode[[:space:]]+([0-9]+)[[:space:]]*\+[[:space:]]*gitCommits.*/\1/p' app/build.gradle | head -1)
+          test -n "$VERSION_CODE_OFFSET"
+          EXPECTED_VERSION_CODE=$((VERSION_CODE_OFFSET + $(git rev-list --count HEAD)))
           test "$APK_VERSION_NAME" = "${{ steps.version.outputs.version }}"
           test "$APK_VERSION_CODE" = "$EXPECTED_VERSION_CODE"
           echo "APK versionName: $APK_VERSION_NAME"
@@ -229,6 +231,7 @@ jobs:
           echo "Package ID and signing certificate are compatible with the installed baseline."
 
       - name: Write checksum and job summary
+        id: checksum
         run: |
           APK=$(find app/build/outputs/apk/app/release -maxdepth 1 -name '*.apk' -type f | head -1)
           APK_NAME=$(basename "$APK")
@@ -236,6 +239,9 @@ jobs:
           (cd "$APK_DIR" && sha256sum "$APK_NAME" > "$APK_NAME.sha256")
           APK_SHA=$(awk '{print $1}' "$APK_DIR/$APK_NAME.sha256")
           APK_SIZE=$(du -h "$APK" | cut -f1)
+          echo "apk_name=$APK_NAME" >> "$GITHUB_OUTPUT"
+          echo "apk_sha=$APK_SHA" >> "$GITHUB_OUTPUT"
+          echo "apk_size=$(stat -c %s "$APK")" >> "$GITHUB_OUTPUT"
           {
             echo "## Release ${{ steps.version.outputs.version }}"
             echo ""
@@ -251,10 +257,16 @@ jobs:
         shell: bash
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          EXPECTED_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null 2>&1; then
             echo "::error::发布前检测到标签 $VERSION 已存在，拒绝创建或覆盖 Release"
+            exit 1
+          fi
+          REMOTE_MAIN=$(git ls-remote origin refs/heads/main | awk '{print $1}')
+          if [ "$REMOTE_MAIN" != "$EXPECTED_SHA" ]; then
+            echo "::error::构建期间 main 已更新（构建提交=$EXPECTED_SHA, 当前 main=$REMOTE_MAIN），请基于最新 main 重新发布"
             exit 1
           fi
 
@@ -264,6 +276,7 @@ jobs:
         with:
           name: legado_${{ steps.version.outputs.version }}
           tag_name: ${{ steps.version.outputs.version }}
+          target_commitish: ${{ github.sha }}
           generate_release_notes: true
           draft: false
           prerelease: false
@@ -273,3 +286,65 @@ jobs:
             app/build/outputs/apk/app/release/*.apk.sha256
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify published release and tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+          EXPECTED_SHA: ${{ github.sha }}
+          EXPECTED_APK_NAME: ${{ steps.checksum.outputs.apk_name }}
+          EXPECTED_APK_SHA: ${{ steps.checksum.outputs.apk_sha }}
+          EXPECTED_APK_SIZE: ${{ steps.checksum.outputs.apk_size }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+
+          tok = os.environ["GH_TOKEN"]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          ver = os.environ["VERSION"]
+          expected_sha = os.environ["EXPECTED_SHA"]
+          apk_name = os.environ["EXPECTED_APK_NAME"]
+          apk_sha = os.environ["EXPECTED_APK_SHA"]
+          apk_size = int(os.environ["EXPECTED_APK_SIZE"])
+          api = f"https://api.github.com/repos/{repo}"
+
+          def api_get(path, accept="application/vnd.github+json"):
+              req = urllib.request.Request(api + path, headers={
+                  "Authorization": f"Bearer {tok}",
+                  "Accept": accept,
+                  "X-GitHub-Api-Version": "2022-11-28",
+              })
+              with urllib.request.urlopen(req, timeout=60) as r:
+                  return json.load(r)
+
+          def fail(msg):
+              raise SystemExit(f"::error::{msg}")
+
+          rel = api_get(f"/releases/tags/{ver}")
+          if rel.get("tag_name") != ver or rel.get("name") != f"legado_{ver}":
+              fail("Release 名称或 Tag 不匹配")
+          if rel.get("draft") or rel.get("prerelease"):
+              fail("Release 不应为草稿或预发布")
+          ref = api_get(f"/git/ref/tags/{ver}")["object"]
+          tag_sha = ref["sha"]
+          if ref["type"] == "tag":
+              tag_sha = api_get(f"/git/tags/{tag_sha}")["object"]["sha"]
+          if tag_sha != expected_sha:
+              fail(f"Tag 指向提交 {tag_sha} 与构建提交 {expected_sha} 不一致")
+          assets = {a["name"]: a for a in rel.get("assets", [])}
+          expected_names = {apk_name, apk_name + ".sha256"}
+          if set(assets) != expected_names:
+              fail(f"Release 附件不符合预期: {sorted(assets)}")
+          if assets[apk_name]["size"] != apk_size:
+              fail("Release APK 大小与本地构建产物不一致")
+          req = urllib.request.Request(assets[apk_name + ".sha256"]["url"], headers={
+              "Authorization": f"Bearer {tok}",
+              "Accept": "application/octet-stream",
+              "X-GitHub-Api-Version": "2022-11-28",
+          })
+          with urllib.request.urlopen(req, timeout=60) as r:
+              digest_text = r.read().decode()
+          if apk_sha not in digest_text:
+              fail("Release 中的 SHA-256 文件与构建产物不一致")
+          print(f"Verified release {ver}: tag -> {expected_sha[:10]}, assets = {sorted(assets)}")
+          PY
