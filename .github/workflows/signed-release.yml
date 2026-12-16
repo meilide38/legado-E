@@ -207,7 +207,7 @@ jobs:
           test "$("$APKANALYZER" manifest application-id "$APK")" = "io.legado.app.release"
           APK_VERSION_NAME=$("$APKANALYZER" manifest version-name "$APK")
           APK_VERSION_CODE=$("$APKANALYZER" manifest version-code "$APK")
-          EXPECTED_VERSION_CODE=$(git rev-list --count HEAD)
+          EXPECTED_VERSION_CODE=$((10000 + $(git rev-list --count HEAD)))
           test "$APK_VERSION_NAME" = "${{ steps.version.outputs.version }}"
           test "$APK_VERSION_CODE" = "$EXPECTED_VERSION_CODE"
           echo "APK versionName: $APK_VERSION_NAME"
