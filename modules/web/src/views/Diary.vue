@@ -157,7 +157,8 @@ const closeDiary = () => router.push('/')
 const model = ref<DiaryModel>()
 const entries = ref<DiaryEntry[]>([])
 const identities = ref<DiaryIdentity[]>([])
-const selectedIdentityId = ref('')
+const selectedIdentityStorageKey = 'legado.diary.selectedIdentityId.v1'
+const selectedIdentityId = ref(readSelectedIdentity())
 const replyToEntryId = ref('')
 const displayAt = ref('')
 const draft = ref('')
@@ -188,6 +189,9 @@ const refresh = async () => {
   if (!model.value) return
   entries.value = model.value.list()
   identities.value = model.value.listIdentities()
+  if (selectedIdentityId.value && !identities.value.some(identity => identity.id === selectedIdentityId.value)) {
+    setSelectedIdentity('')
+  }
   const next: Record<string, string> = {}
   for (const entry of entries.value) {
     if (entry.kind !== 'attachment') continue
@@ -196,6 +200,19 @@ const refresh = async () => {
   }
   Object.values(mediaUrls.value).forEach(url => URL.revokeObjectURL(url))
   mediaUrls.value = next
+}
+function readSelectedIdentity(): string {
+  try { return localStorage.getItem(selectedIdentityStorageKey) || '' }
+  catch { return '' }
+}
+const setSelectedIdentity = (id: string) => {
+  selectedIdentityId.value = id
+  try { localStorage.setItem(selectedIdentityStorageKey, id) }
+  catch (error) { console.warn('所选身份无法保存到本机。', error) }
+}
+const updateChatViewport = () => {
+  const height = window.visualViewport?.height ?? window.innerHeight
+  document.documentElement.style.setProperty('--chat-viewport-height', `${Math.round(height)}px`)
 }
 const scrollToLatest = async () => {
   await nextTick()
@@ -346,7 +363,7 @@ const handleIdentityChoice = () => {
     const id = model.value?.addIdentity(name.trim())
     if (id) {
       identities.value = model.value?.listIdentities() ?? []
-      selectedIdentityId.value = id
+      setSelectedIdentity(id)
       identityPicker.value?.removeAttribute('open')
     }
   } catch (error) {
@@ -370,7 +387,7 @@ const fileIcon = (name?: string, mimeType?: string) => {
 const isCurrentIdentity = (entry: DiaryEntry) => (entry.identityId || '') === selectedIdentityId.value
 const senderName = (entry: DiaryEntry) => identityById(entry.identityId)?.name || '我'
 const selectIdentity = (id: string) => {
-  selectedIdentityId.value = id
+  setSelectedIdentity(id)
   identityPicker.value?.removeAttribute('open')
 }
 const setReply = (entry: DiaryEntry) => {
@@ -496,6 +513,10 @@ const formatDate = (value: string) => new Date(value).toLocaleDateString('zh-CN'
 const formatTime = (value: string) => new Date(value).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
 const formatSize = (size = 0) => size < 1048576 ? `${(size / 1024).toFixed(0)} KB` : `${(size / 1048576).toFixed(1)} MB`
 onMounted(async () => {
+  updateChatViewport()
+  window.visualViewport?.addEventListener('resize', updateChatViewport)
+  window.visualViewport?.addEventListener('scroll', updateChatViewport)
+  window.addEventListener('resize', updateChatViewport)
   try {
     model.value = await openDiaryModel()
     await refresh()
@@ -509,6 +530,10 @@ onMounted(async () => {
   }
 })
 onBeforeUnmount(() => {
+  window.visualViewport?.removeEventListener('resize', updateChatViewport)
+  window.visualViewport?.removeEventListener('scroll', updateChatViewport)
+  window.removeEventListener('resize', updateChatViewport)
+  document.documentElement.style.removeProperty('--chat-viewport-height')
   window.removeEventListener('pageshow', onDiaryPageShow)
   document.removeEventListener('visibilitychange', onDiaryVisibilityChange)
   window.removeEventListener('online', onDiaryOnline)
@@ -522,7 +547,7 @@ onBeforeUnmount(() => {
 <style scoped>
 :global(html){height:100vh;height:100dvh}
 :global(body),:global(#app){width:100%;height:100%;min-height:0;margin:0}
-.chat-page{--chat-bg:#111214;--bar-bg:#1a1b1d;--field-bg:#252629;--line:#292a2d;--text:#f2f2f2;--muted:#888b90;--bubble-out:#355f46;--bubble-in:#292a2d;box-sizing:border-box;display:flex;flex-direction:column;width:100%;height:100%;min-height:0;overflow:hidden;background:var(--chat-bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+.chat-page{--chat-bg:#111214;--bar-bg:#1a1b1d;--field-bg:#252629;--line:#292a2d;--text:#f2f2f2;--muted:#888b90;--bubble-out:#355f46;--bubble-in:#292a2d;box-sizing:border-box;display:flex;flex-direction:column;width:100%;height:var(--chat-viewport-height,100dvh);min-height:0;overflow:hidden;background:var(--chat-bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 .chat-tools{position:relative;z-index:5;display:grid;grid-template-columns:48px 1fr 48px;align-items:center;height:48px;flex-shrink:0;padding:0 8px;background:var(--bar-bg);border-bottom:1px solid #ffffff08}
 .back-link{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;background:transparent;color:#d9d9d9;font-size:32px;line-height:1}
 .back-link:active,.more-menu summary:active{opacity:.55}
