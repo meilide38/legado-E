@@ -205,6 +205,8 @@
     <string name="countdown_webdav_upload">WebDAV 上传</string>
     <string name="countdown_webdav_restore">WebDAV 恢复</string>
     <string name="countdown_backup_times_empty">上传 未上传 · 恢复 未恢复</string>
+    <string name="countdown_backup_never_uploaded">未上传</string>
+    <string name="countdown_backup_never_restored">未恢复</string>
     <string name="countdown_backup_times">%1$s · %2$s</string>
     <string name="countdown_backup_uploaded">上传 %1$s</string>
     <string name="countdown_backup_restored">恢复 %1$s</string>
