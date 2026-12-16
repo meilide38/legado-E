@@ -4,7 +4,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import io.legado.app.countdown.countdown.CountdownTime
-import io.legado.app.countdown.backup.AutoBackupScheduler
 import io.legado.app.countdown.data.CountdownIo
 import io.legado.app.countdown.data.CountdownLoadResult
 import io.legado.app.countdown.data.CountdownRepository
@@ -36,10 +35,6 @@ class WidgetRefreshReceiver : BroadcastReceiver() {
                     ArrivalNotificationScheduler.invalidatePlan()
                 }
                 ArrivalNotificationScheduler.ensureScheduled(appContext, snapshot)
-                if (intent?.action == Intent.ACTION_BOOT_COMPLETED ||
-                    intent?.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
-                    runCatching { AutoBackupScheduler.ensureScheduled(appContext) }
-                }
             } finally {
                 pending.finish()
             }
