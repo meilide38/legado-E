@@ -202,6 +202,18 @@
     <string name="home_search_hint">搜索事件</string>
     <string name="home_no_match_title">没有匹配的事件</string>
     <string name="home_no_match_description">换个关键词试试。</string>
+    <string name="countdown_webdav_upload">WebDAV 上传</string>
+    <string name="countdown_webdav_restore">WebDAV 恢复</string>
+    <string name="countdown_backup_times_empty">上传 未上传 · 恢复 未恢复</string>
+    <string name="countdown_backup_times">%1$s · %2$s</string>
+    <string name="countdown_backup_uploaded">上传 %1$s</string>
+    <string name="countdown_backup_restored">恢复 %1$s</string>
+    <string name="countdown_backup_working">正在处理备份…</string>
+    <string name="countdown_backup_upload_done">WebDAV 备份上传并验证成功。</string>
+    <string name="countdown_backup_restore_confirm_title">恢复 WebDAV 备份？</string>
+    <string name="countdown_backup_restore_confirm_message">远端备份包含 %1$d 个事件。恢复会替换当前设备上的倒数日，建议先确认已有本地备份。</string>
+    <string name="countdown_backup_restore_done">WebDAV 备份已恢复。</string>
+    <string name="countdown_backup_long_press">长按打开阅读的 WebDAV 设置</string>
     <string name="countdown_feature_title">倒数日</string>
     <string name="countdown_feature_desc">倒数 · 正数 · 提醒 · 桌面小组件</string>
 </resources>
