@@ -52,8 +52,7 @@ class AboutActivity : BaseActivity() {
         importButton = findViewById(R.id.importButton)
         exportButton.setOnClickListener { exportBackup() }
         importButton.setOnClickListener { importBackup() }
-        findViewById<View>(R.id.webdavSyncUpload).setOnClickListener { runCountdownSync() }
-        findViewById<View>(R.id.webdavSyncRestore).setOnClickListener { runCountdownSync() }
+        findViewById<View>(R.id.webdavSyncNow).setOnClickListener { runCountdownSync() }
         findViewById<View>(R.id.automaticBackupRow).setOnClickListener {
             startActivity(Intent(this, AutoBackupSettingsActivity::class.java))
         }
@@ -276,8 +275,7 @@ class AboutActivity : BaseActivity() {
             error.visibility = if (reason == null) View.GONE else View.VISIBLE
             error.text = reason?.let { getString(R.string.webdav_home_error, it) }.orEmpty()
         }
-        findViewById<View>(R.id.webdavSyncUpload).isEnabled = !countdownSyncBusy
-        findViewById<View>(R.id.webdavSyncRestore).isEnabled = !countdownSyncBusy
+        findViewById<View>(R.id.webdavSyncNow).isEnabled = !countdownSyncBusy
     }
 
     private fun renderAutomaticBackup() {
