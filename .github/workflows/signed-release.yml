@@ -30,17 +30,28 @@ jobs:
         with:
           version: 9
 
-      - name: Set up Node.js and pnpm cache
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: pnpm
-          cache-dependency-path: modules/web/pnpm-lock.yaml
+
+      - name: Cache pnpm store
+        id: pnpm-cache
+        shell: bash
+        run: echo "STORE_PATH=$(pnpm store path)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore pnpm cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('modules/web/package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-
 
       - name: Build web assets
         working-directory: modules/web
         run: |
-          pnpm install --frozen-lockfile
+          pnpm install --prefer-offline
           pnpm build
 
       - name: Set up JDK 17
