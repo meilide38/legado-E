@@ -207,7 +207,7 @@ internal class WebDavClient(private val config: WebDavStore.Config) {
     }
 
     companion object {
-        const val FILE_NAME = "CountAway-latest.json"
+        const val FILE_NAME = "countaways.json"
         private const val CONNECT_TIMEOUT_MS = 15_000
         private const val READ_TIMEOUT_MS = 30_000
         private const val MAX_BYTES = 8 * 1024 * 1024
