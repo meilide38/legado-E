@@ -155,7 +155,7 @@ class HttpServer(port: Int) : NanoHTTPD(port) {
         fun respond(status: Response.IStatus, mime: String, body: String): Response =
             newFixedLengthResponse(status, mime, body).apply {
                 addHeader("Access-Control-Allow-Origin", session.headers["origin"] ?: "*")
-                addHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+                addHeader("Access-Control-Allow-Methods", "GET, HEAD, POST, DELETE, OPTIONS")
                 addHeader("Access-Control-Allow-Headers", "content-type")
                 addHeader("Cache-Control", "no-store")
             }
@@ -183,6 +183,12 @@ class HttpServer(port: Int) : NanoHTTPD(port) {
                     val mime = session.parameters["mimeType"]?.firstOrNull() ?: "application/octet-stream"
                     runBlocking { AppWebDav.uploadDiaryAttachment(id, File(tempPath), mime) }
                     respond(Response.Status.OK, "application/json", """{"ok":true}""")
+                }
+                session.method == Method.HEAD && session.uri == "/diary/attachment" -> {
+                    val id = session.parameters["id"]?.firstOrNull()
+                        ?: throw IllegalArgumentException("缺少附件 ID")
+                    val found = runBlocking { AppWebDav.hasDiaryAttachment(id) }
+                    respond(if (found) Response.Status.OK else Response.Status.NOT_FOUND, "text/plain", "")
                 }
                 session.method == Method.GET && session.uri == "/diary/attachment" -> {
                     val id = session.parameters["id"]?.firstOrNull()
