@@ -11,11 +11,6 @@ export const bookRoutes = [
     name: 'chapter',
     component: () => import('../views/BookChapter.vue'),
   },
-  {
-    path: '/diary',
-    name: 'diary',
-    component: () => import('../views/Diary.vue'),
-  },
 ]
 
 const router = createRouter({

@@ -35,7 +35,7 @@ jobs:
         with:
           version: 9
 
-      - name: Build web assets, including diary
+      - name: Build web assets
         working-directory: modules/web
         run: |
           pnpm install

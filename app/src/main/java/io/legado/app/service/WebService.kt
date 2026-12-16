@@ -177,22 +177,8 @@ class WebService : BaseService() {
                 stopSelf()
             }
         } else {
-            // Keep the reader's local web UI and private diary available on loopback
-            // even when Wi-Fi/mobile network interfaces are unavailable.
-            val port = getPort()
-            httpServer = HttpServer(port)
-            try {
-                httpServer?.start()
-                notificationList.clear()
-                hostAddress = "http://127.0.0.1:$port"
-                notificationList.add("仅本机访问：$hostAddress")
-                isRun = true
-                startForegroundNotification()
-            } catch (e: IOException) {
-                toastOnUi(e.localizedMessage ?: "")
-                e.printOnDebug()
-                stopSelf()
-            }
+            toastOnUi("web service cant start, no ip address")
+            stopSelf()
         }
     }
 
