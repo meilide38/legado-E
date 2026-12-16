@@ -408,6 +408,32 @@
                     android:contentDescription="@null"
                     android:src="@drawable/ic_chevron_right" />
             </LinearLayout>
+
+            <TextView
+                android:id="@+id/webdavSyncStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/countdown_sync_need_webdav"
+                android:textColor="@color/secondary_text"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/webdavSyncError"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/danger"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+            <Button
+                android:id="@+id/webdavSyncNow"
+                style="@style/Widget.CountAway.SmallAction"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/countdown_sync_now" />
         </LinearLayout>
 
         <include
