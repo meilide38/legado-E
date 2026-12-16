@@ -427,29 +427,13 @@
                 android:textSize="12sp"
                 android:visibility="gone" />
 
-            <LinearLayout
+            <Button
+                android:id="@+id/webdavSyncNow"
+                style="@style/Widget.CountAway.SmallAction"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:orientation="horizontal">
-
-                <Button
-                    android:id="@+id/webdavSyncUpload"
-                    style="@style/Widget.CountAway.SmallAction"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/webdav_home_upload" />
-
-                <Button
-                    android:id="@+id/webdavSyncRestore"
-                    style="@style/Widget.CountAway.SmallAction"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_weight="1"
-                    android:text="@string/webdav_restore" />
-            </LinearLayout>
+                android:text="@string/countdown_sync_now" />
         </LinearLayout>
 
         <include
