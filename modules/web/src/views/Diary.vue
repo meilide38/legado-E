@@ -135,7 +135,7 @@
           <button type="button" @click="handleIdentityChoice">＋ 新身份</button>
         </div>
       </details>
-      <textarea v-model="draft" rows="1" class="composer-input" placeholder="输入日记内容…" @keydown.enter.exact.prevent="saveEntry"></textarea>
+      <textarea ref="composerInput" v-model="draft" rows="1" class="composer-input" placeholder="输入日记内容…" @focus="onComposerFocus" @blur="updateChatViewport" @keydown.enter.exact.prevent="saveEntry"></textarea>
       <button class="send-button" type="button" :disabled="!draft.trim() && !selectedFile" @click="saveEntry">发送</button>
     </footer>
     <p v-if="syncMessage" class="sync-message">{{ syncMessage }}</p>
@@ -150,7 +150,7 @@ import { deleteDiaryMedia, readDiaryMedia, saveDiaryMedia } from '@/services/dia
 import { decryptLegacyAttachment, decryptLegacyDatabaseSnapshot } from '@/services/legacyIsletCrypto'
 import { extractCaptureDate } from '@/services/diaryMediaDate'
 import { extractLivePhotoVideo } from '@/services/livePhoto'
-import { checkDiaryCloudProgress, resetDeclinedDiarySnapshot, syncDiaryWithWebDav } from '@/services/diaryWebDav'
+import { syncDiaryWithWebDav } from '@/services/diaryWebDav'
 
 const router = useRouter()
 const closeDiary = () => router.push('/')
@@ -176,8 +176,10 @@ const syncMessage = ref('')
 const moreMenu = ref<HTMLDetailsElement>()
 const identityPicker = ref<HTMLDetailsElement>()
 const messageList = ref<HTMLElement>()
+const composerInput = ref<HTMLTextAreaElement>()
 let autoSyncRunning = false
-let lastAutoSyncAt = 0
+let autoSyncPending = false
+let autoSyncRetryDelay = 5000
 let autoSyncTimer: ReturnType<typeof setTimeout> | undefined
 const selectedFile = ref<File>()
 const fileInput = ref<HTMLInputElement>()
@@ -211,8 +213,22 @@ const setSelectedIdentity = (id: string) => {
   catch (error) { console.warn('所选身份无法保存到本机。', error) }
 }
 const updateChatViewport = () => {
-  const height = window.visualViewport?.height ?? window.innerHeight
+  const viewport = window.visualViewport
+  const height = viewport?.height ?? window.innerHeight
+  const top = viewport?.offsetTop ?? 0
   document.documentElement.style.setProperty('--chat-viewport-height', `${Math.round(height)}px`)
+  document.documentElement.style.setProperty('--chat-viewport-top', `${Math.round(top)}px`)
+}
+const onComposerFocus = () => {
+  const adjust = () => {
+    updateChatViewport()
+    composerInput.value?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }
+  requestAnimationFrame(() => {
+    adjust()
+    requestAnimationFrame(adjust)
+  })
+  window.setTimeout(adjust, 250)
 }
 const scrollToLatest = async () => {
   await nextTick()
@@ -221,41 +237,42 @@ const scrollToLatest = async () => {
     if (element) element.scrollTop = element.scrollHeight
   })
 }
-const runDiarySync = async (manual = false) => {
-  if (!model.value || autoSyncRunning || !navigator.onLine) return
-  const now = Date.now()
-  if (!manual && now - lastAutoSyncAt < 5000) return
+const runDiarySync = async () => {
+  if (!model.value || !navigator.onLine) return
+  if (autoSyncRunning) {
+    autoSyncPending = true
+    return
+  }
   autoSyncRunning = true
-  lastAutoSyncAt = now
+  const list = messageList.value
+  const wasAtLatest = !list || list.scrollHeight - list.scrollTop - list.clientHeight < 48
   try {
-    if (!manual) {
-      const status = await checkDiaryCloudProgress(model.value)
-      if (status === 'same') return
-      if (status === 'declined') return
-    } else {
-      resetDeclinedDiarySnapshot()
-    }
-    syncMessage.value = '正在检查并同步日记…'
+    syncMessage.value = '正在后台同步日记…'
     const result = await syncDiaryWithWebDav(model.value)
-    if (result.skipped) {
-      syncMessage.value = '已保留本机和云端原状；下次云端进度变化时再询问。'
-      return
-    }
     await refresh()
-    await scrollToLatest()
-    syncMessage.value = `同步完成，处理了 ${result.transferred} 个附件。`
+    if (wasAtLatest) await scrollToLatest()
+    syncMessage.value = `后台同步完成，处理了 ${result.transferred} 个附件。`
+    autoSyncRetryDelay = 5000
   } catch (error) {
-    syncMessage.value = error instanceof Error ? error.message : '同步失败'
+    syncMessage.value = error instanceof Error ? error.message : '后台同步失败'
+    console.warn('私密日记后台同步失败，将自动重试。', error)
+    scheduleAutoSync(autoSyncRetryDelay)
+    autoSyncRetryDelay = Math.min(autoSyncRetryDelay * 2, 60000)
   } finally {
     autoSyncRunning = false
+    if (autoSyncPending) {
+      autoSyncPending = false
+      scheduleAutoSync()
+    }
   }
 }
-const syncDiary = () => runDiarySync(true)
+const syncDiary = () => runDiarySync()
 const closeMoreMenu = () => moreMenu.value?.removeAttribute('open')
-const scheduleAutoSync = () => {
+const scheduleAutoSync = (delay = 700) => {
   if (autoSyncTimer) clearTimeout(autoSyncTimer)
-  autoSyncTimer = setTimeout(() => { void runDiarySync(false) }, 700)
+  autoSyncTimer = setTimeout(() => { void runDiarySync() }, delay)
 }
+const onDiaryLocalUpdate = () => scheduleAutoSync()
 const onDiaryVisibilityChange = () => {
   if (document.visibilityState === 'visible') scheduleAutoSync()
 }
@@ -524,6 +541,7 @@ onMounted(async () => {
     window.addEventListener('pageshow', onDiaryPageShow)
     document.addEventListener('visibilitychange', onDiaryVisibilityChange)
     window.addEventListener('online', onDiaryOnline)
+    window.addEventListener('diary-local-update', onDiaryLocalUpdate)
     scheduleAutoSync()
   } catch (error) {
     loadError.value = error instanceof Error ? error.message : '日记数据初始化失败'
@@ -537,6 +555,8 @@ onBeforeUnmount(() => {
   window.removeEventListener('pageshow', onDiaryPageShow)
   document.removeEventListener('visibilitychange', onDiaryVisibilityChange)
   window.removeEventListener('online', onDiaryOnline)
+  window.removeEventListener('diary-local-update', onDiaryLocalUpdate)
+  document.documentElement.style.removeProperty('--chat-viewport-top')
   if (autoSyncTimer) clearTimeout(autoSyncTimer)
   if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
   Object.values(mediaUrls.value).forEach(url => URL.revokeObjectURL(url))
@@ -547,7 +567,7 @@ onBeforeUnmount(() => {
 <style scoped>
 :global(html){height:100vh;height:100dvh}
 :global(body),:global(#app){width:100%;height:100%;min-height:0;margin:0}
-.chat-page{--chat-bg:#111214;--bar-bg:#1a1b1d;--field-bg:#252629;--line:#292a2d;--text:#f2f2f2;--muted:#888b90;--bubble-out:#355f46;--bubble-in:#292a2d;box-sizing:border-box;display:flex;flex-direction:column;width:100%;height:var(--chat-viewport-height,100dvh);min-height:0;overflow:hidden;background:var(--chat-bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+.chat-page{--chat-bg:#111214;--bar-bg:#1a1b1d;--field-bg:#252629;--line:#292a2d;--text:#f2f2f2;--muted:#888b90;--bubble-out:#355f46;--bubble-in:#292a2d;position:fixed;top:var(--chat-viewport-top,0px);left:0;box-sizing:border-box;display:flex;flex-direction:column;width:100%;height:var(--chat-viewport-height,100dvh);min-height:0;overflow:hidden;background:var(--chat-bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 .chat-tools{position:relative;z-index:5;display:grid;grid-template-columns:48px 1fr 48px;align-items:center;height:48px;flex-shrink:0;padding:0 8px;background:var(--bar-bg);border-bottom:1px solid #ffffff08}
 .back-link{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;background:transparent;color:#d9d9d9;font-size:32px;line-height:1}
 .back-link:active,.more-menu summary:active{opacity:.55}
