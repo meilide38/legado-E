@@ -54,10 +54,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mapfile -t WORKFLOWS < <(find .github/workflows -maxdepth 1 -type f \\( -name '*.yml' -o -name '*.yaml' \\) | sort)
+          mapfile -t WORKFLOWS < <(find .github/workflows -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \) | sort)
           if [ "${#WORKFLOWS[@]}" -ne 1 ] || [ "${WORKFLOWS[0]}" != ".github/workflows/signed-release.yml" ]; then
-            printf '::error::本仓库只允许 .github/workflows/signed-release.yml，检测到：\\n'
-            printf '%s\\n' "${WORKFLOWS[@]}"
+            printf '::error::本仓库只允许 .github/workflows/signed-release.yml，检测到：\n'
+            printf '%s\n' "${WORKFLOWS[@]}"
             exit 1
           fi
           echo "Single workflow policy verified."
