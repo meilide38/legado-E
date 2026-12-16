@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - codex/islet-integration-20261212
+      - fix/chat-identity-keyboard-20261216
   workflow_dispatch:
     inputs:
       version:
