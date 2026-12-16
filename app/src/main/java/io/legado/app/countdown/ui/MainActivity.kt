@@ -33,8 +33,6 @@ import io.legado.app.countdown.widget.TimeWidgetProvider
 import io.legado.app.countdown.widget.WidgetPinSetupActivity
 import io.legado.app.countdown.widget.WidgetUpdateScheduler
 import java.time.LocalDate
-import java.text.DateFormat
-import java.util.Date
 
 class MainActivity : BaseActivity() {
     private lateinit var repository: CountdownRepository
