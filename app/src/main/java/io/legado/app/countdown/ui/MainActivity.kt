@@ -86,6 +86,22 @@ class MainActivity : BaseActivity() {
         }
     }
 
+    /** Keep an active countdown screen fresh when another device changes the WebDAV snapshot. */
+    private val syncPoll = object : Runnable {
+        override fun run() {
+            if (!activityResumed || isFinishing || isDestroyed) return
+            if (!webDavActionBusy && CountdownSync.isAvailable()) {
+                CountdownSync.requestSync(this@MainActivity) { result ->
+                    if (!activityResumed || isFinishing || isDestroyed) return@requestSync
+                    if (result?.getOrNull()?.appliedLocally == true) {
+                        refreshTemporalState(CountdownTime.snapshot())
+                    }
+                }
+            }
+            clockHandler.postDelayed(this, SYNC_POLL_INTERVAL_MS)
+        }
+    }
+
     private fun scheduleClockTick() {
         clockHandler.removeCallbacks(clockTick)
         if (clockVisible && adapter.hasTimedEvents()) {
@@ -173,14 +189,8 @@ class MainActivity : BaseActivity() {
         // 每次回到倒数日页面静默拉取一次，保证换设备后立刻看到最新数据。
         renderHomeBackupTimes()
         renderBackupFlow()
-        if (!webDavActionBusy && CountdownSync.isAvailable() && !CountdownSync.isBusy()) {
-            CountdownSync.requestSync(this) { result ->
-                if (isFinishing || isDestroyed) return@requestSync
-                if (result?.getOrNull()?.appliedLocally == true) {
-                    refreshTemporalState(CountdownTime.snapshot())
-                }
-            }
-        }
+        clockHandler.removeCallbacks(syncPoll)
+        clockHandler.post(syncPoll)
         if (restoreLanguageFocus || restoreLanguageAccessibilityFocus) {
             languageButton.requestFocus()
             if (restoreLanguageAccessibilityFocus) {
@@ -204,6 +214,7 @@ class MainActivity : BaseActivity() {
         backupConfirmation = null
         clockVisible = false
         clockHandler.removeCallbacks(clockTick)
+        clockHandler.removeCallbacks(syncPoll)
         eventActions.pause()
         temporalInvalidationController.stop()
         loadGeneration += 1
@@ -575,6 +586,7 @@ class MainActivity : BaseActivity() {
         const val REQUEST_EXPORT = 5101
         const val REQUEST_IMPORT = 5102
         const val BACK_EXIT_WINDOW_MS = 2_000L
+        const val SYNC_POLL_INTERVAL_MS = 5_000L
         const val STATE_LANGUAGE_FOCUS = "language_focus"
         const val STATE_LANGUAGE_ACCESSIBILITY_FOCUS = "language_accessibility_focus"
     }
