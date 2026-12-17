@@ -586,7 +586,7 @@ class MainActivity : BaseActivity() {
         const val REQUEST_EXPORT = 5101
         const val REQUEST_IMPORT = 5102
         const val BACK_EXIT_WINDOW_MS = 2_000L
-        const val SYNC_POLL_INTERVAL_MS = 500L
+        const val SYNC_POLL_INTERVAL_MS = 200L
         const val STATE_LANGUAGE_FOCUS = "language_focus"
         const val STATE_LANGUAGE_ACCESSIBILITY_FOCUS = "language_accessibility_focus"
     }
