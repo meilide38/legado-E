@@ -349,7 +349,7 @@ jobs:
           print(f"Verified release {ver}: tag -> {expected_sha[:10]}, assets = {sorted(assets)}")
           PY
 
-      # 如果 Release 已创建但最终一致性校验失败，只回滚本次运行创建且指向本次提交的版本。
+      # 如果发布步骤或最终一致性校验失败，只回滚本次运行创建且仍指向本次提交的版本。
       - name: Roll back incomplete release
         if: failure() && steps.final_guard.outcome == 'success'
         env:
