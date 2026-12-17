@@ -103,6 +103,12 @@ jobs:
             echo "$((1000000000 + (epoch - base) / 60))"
           }
 
+          already_released=$(git tag --points-at "$GITHUB_SHA" '3.*' | head -n 1)
+          if [ -n "$already_released" ]; then
+            echo "::error::当前提交已经发布过（Tag：$already_released），拒绝重复生成新版本"
+            exit 1
+          fi
+
           latest_tag=$(git tag --list '3.*' --sort=-v:refname | head -n 1)
           if [ -n "$INPUT_VERSION" ]; then
             VERSION="$INPUT_VERSION"
@@ -306,6 +312,12 @@ jobs:
           fi
           if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "::error::GitHub Release 已存在：$VERSION"
+            exit 1
+          fi
+          git fetch --tags origin
+          already_released=$(git tag --points-at "$GITHUB_SHA" '3.*' | head -n 1)
+          if [ -n "$already_released" ]; then
+            echo "::error::当前提交已被其他发布任务发布（Tag：$already_released）"
             exit 1
           fi
           remote_main=$(git ls-remote origin refs/heads/main | awk '{print $1}')
