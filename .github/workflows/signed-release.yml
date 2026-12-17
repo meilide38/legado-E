@@ -112,7 +112,7 @@ jobs:
                 PREV_BODY="${PREV_TAG#3.}"
                 YY="${PREV_BODY%%.*}"
                 MMDDHH="${PREV_BODY#*.}"
-                NEXT_HOUR=$(TZ=Asia/Shanghai date -d "20${YY}-${MMDDHH:0:2}-${MMDDHH:2:2} ${MMDDHH:4:2}:00:00 +1 hour" +%y.%m%d%H)
+                NEXT_HOUR=$(TZ=Asia/Shanghai date -d "20${YY}-${MMDDHH:0:2}-${MMDDHH:2:2} ${MMDDHH:4:2}:00:00 1 hour" +%y.%m%d%H)
                 VERSION="3.$NEXT_HOUR"
               fi
             fi
