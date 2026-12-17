@@ -252,6 +252,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Final release guard
+        id: final_guard
         shell: bash
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -350,7 +351,7 @@ jobs:
 
       # 如果 Release 已创建但最终一致性校验失败，只回滚本次运行创建且指向本次提交的版本。
       - name: Roll back incomplete release
-        if: failure() && steps.publish.outcome == 'success'
+        if: failure() && steps.final_guard.outcome == 'success'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.version.outputs.version }}
@@ -382,15 +383,15 @@ jobs:
                   raise
 
           release = request("GET", f"/releases/tags/{version}")
-          if release is None:
-              print("No release exists for this version; nothing to roll back.")
-              raise SystemExit(0)
-          if release.get("tag_name") != version:
+          if release is not None and release.get("tag_name") != version:
               raise SystemExit("::error::Rollback refused: release tag does not match this run.")
 
           ref = request("GET", f"/git/ref/tags/{version}")
           if ref is None:
-              raise SystemExit("::error::Rollback refused: release tag ref is missing.")
+              if release is not None:
+                  raise SystemExit("::error::Rollback refused: release exists but its tag ref is missing.")
+              print("No release or tag was created; nothing to roll back.")
+              raise SystemExit(0)
           obj = ref["object"]
           while obj["type"] == "tag":
               tag_obj = request("GET", f"/git/tags/{obj['sha']}")
@@ -400,7 +401,8 @@ jobs:
           if obj["sha"] != expected_sha:
               raise SystemExit("::error::Rollback refused: tag no longer points to this run's commit.")
 
-          request("DELETE", f"/releases/{release['id']}")
+          if release is not None:
+              request("DELETE", f"/releases/{release['id']}")
           request("DELETE", f"/git/refs/tags/{version}")
-          print(f"Removed incomplete release {version} and its tag after failed verification.")
+          print(f"Removed incomplete release/tag {version} after failed publication or verification.")
           PY
