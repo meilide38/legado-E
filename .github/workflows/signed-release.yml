@@ -41,7 +41,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          # app/build.gradle uses git rev-list HEAD --count for versionCode.
+          # Fetch full tag history so release ordering can be checked against every existing release tag.
           fetch-depth: 0
           persist-credentials: false
       
@@ -122,17 +122,18 @@ jobs:
             echo "::error::标签 $VERSION 已存在，拒绝覆盖已有 Release"
             exit 1
           fi
-          PREV_TAG=$(git tag --list '3.*' --merged HEAD --sort=-v:refname | head -1)
+          # Compare against every release tag, not only tags already merged into this branch.
+          PREV_TAG=$(git tag --list '3.*' --sort=-v:refname | head -1)
           if [ -n "$PREV_TAG" ]; then
             LATEST_VERSION=$(printf '%s\n%s\n' "$PREV_TAG" "$VERSION" | sort -V | tail -1)
             if [ "$LATEST_VERSION" != "$VERSION" ]; then
               echo "::error::versionName 必须高于上一正式版本（当前=$VERSION, 上一版本=$PREV_TAG）"
               exit 1
             fi
-            HEAD_COUNT=$(git rev-list --count HEAD)
-            PREV_COUNT=$(git rev-list --count "$PREV_TAG")
-            if [ "$HEAD_COUNT" -le "$PREV_COUNT" ]; then
-              echo "::error::versionCode 必须高于上一正式版本（HEAD=$HEAD_COUNT, $PREV_TAG=$PREV_COUNT），打包后才能覆盖安装"
+            PREV_CODE=$(printf '%s' "$PREV_TAG" | tr -d '.')
+            CURRENT_CODE=$(printf '%s' "$VERSION" | tr -d '.')
+            if [ "$CURRENT_CODE" -le "$PREV_CODE" ]; then
+              echo "::error::versionCode 必须高于上一正式版本（当前=$CURRENT_CODE, 上一版本=$PREV_CODE）"
               exit 1
             fi
           fi
@@ -210,10 +211,8 @@ jobs:
           test "$("$APKANALYZER" manifest application-id "$APK")" = "io.legado.app.release"
           APK_VERSION_NAME=$("$APKANALYZER" manifest version-name "$APK")
           APK_VERSION_CODE=$("$APKANALYZER" manifest version-code "$APK")
-          # 偏移量直接从 app/build.gradle 解析，保证与 Gradle 中的 versionCode 定义一致。
-          VERSION_CODE_OFFSET=$(sed -n -E 's/^[[:space:]]*versionCode[[:space:]]+([0-9]+)[[:space:]]*\+[[:space:]]*gitCommits.*/\1/p' app/build.gradle | head -1)
-          test -n "$VERSION_CODE_OFFSET"
-          EXPECTED_VERSION_CODE=$((VERSION_CODE_OFFSET + $(git rev-list --count HEAD)))
+          # versionCode 由 versionName 去掉点号得到，保持与版本号同源且严格递增。
+          EXPECTED_VERSION_CODE=$(printf '%s' "${{ steps.version.outputs.version }}" | tr -d '.')
           test "$APK_VERSION_NAME" = "${{ steps.version.outputs.version }}"
           test "$APK_VERSION_CODE" = "$EXPECTED_VERSION_CODE"
           echo "APK versionName: $APK_VERSION_NAME"
@@ -270,6 +269,7 @@ jobs:
           fi
 
       - name: Publish GitHub Release
+        id: publish
         # 固定到 v2.6.2，避免上游标签移动导致行为变化
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65
         with:
@@ -346,4 +346,61 @@ jobs:
           if apk_sha not in digest_text:
               fail("Release 中的 SHA-256 文件与构建产物不一致")
           print(f"Verified release {ver}: tag -> {expected_sha[:10]}, assets = {sorted(assets)}")
+          PY
+
+      # 如果 Release 已创建但最终一致性校验失败，只回滚本次运行创建且指向本次提交的版本。
+      - name: Roll back incomplete release
+        if: failure() && steps.publish.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+          EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.error, urllib.request
+
+          token = os.environ["GH_TOKEN"]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          version = os.environ["VERSION"]
+          expected_sha = os.environ["EXPECTED_SHA"]
+          api = f"https://api.github.com/repos/{repo}"
+          headers = {
+              "Authorization": f"Bearer {token}",
+              "Accept": "application/vnd.github+json",
+              "X-GitHub-Api-Version": "2022-11-28",
+          }
+
+          def request(method, path):
+              req = urllib.request.Request(api + path, headers=headers, method=method)
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as response:
+                      body = response.read()
+                      return json.loads(body) if body else None
+              except urllib.error.HTTPError as exc:
+                  if exc.code == 404:
+                      return None
+                  raise
+
+          release = request("GET", f"/releases/tags/{version}")
+          if release is None:
+              print("No release exists for this version; nothing to roll back.")
+              raise SystemExit(0)
+          if release.get("tag_name") != version:
+              raise SystemExit("::error::Rollback refused: release tag does not match this run.")
+
+          ref = request("GET", f"/git/ref/tags/{version}")
+          if ref is None:
+              raise SystemExit("::error::Rollback refused: release tag ref is missing.")
+          obj = ref["object"]
+          while obj["type"] == "tag":
+              tag_obj = request("GET", f"/git/tags/{obj['sha']}")
+              if tag_obj is None:
+                  raise SystemExit("::error::Rollback refused: annotated tag object is missing.")
+              obj = tag_obj["object"]
+          if obj["sha"] != expected_sha:
+              raise SystemExit("::error::Rollback refused: tag no longer points to this run's commit.")
+
+          request("DELETE", f"/releases/{release['id']}")
+          request("DELETE", f"/git/refs/tags/{version}")
+          print(f"Removed incomplete release {version} and its tag after failed verification.")
           PY
