@@ -42,6 +42,8 @@ object CountdownSync {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val scheduler = Handler(Looper.getMainLooper())
     private var pending: Runnable? = null
+    private const val DEFAULT_MUTATION_SYNC_DELAY_MS = 1_000L
+    private const val RETRY_SYNC_DELAY_MS = 15_000L
 
     fun isAvailable(): Boolean = runCatching { AppWebDav.isOk }.getOrDefault(false)
 
@@ -55,21 +57,25 @@ object CountdownSync {
         busy.set(false)
     }
 
-    /** 编辑后延迟合并上传，避免连续修改触发多次网络请求。 */
-    fun scheduleSync(context: Context, delayMs: Long = 20_000L) {
+    /** 保存后快速合并上传；短暂合并连续编辑，并在忙碌或网络失败时重试。 */
+    fun scheduleSync(context: Context, delayMs: Long = DEFAULT_MUTATION_SYNC_DELAY_MS) {
         if (!isAvailable()) return
         val app = context.applicationContext
-        pending?.let { scheduler.removeCallbacks(it) }
-        val runnable = Runnable {
-            pending = null
-            requestSync(app) { result ->
-                // A standalone upload/restore may own the WebDAV lane. Retry the
-                // deferred mutation sync instead of silently dropping that update.
-                if (result == null && isAvailable()) scheduleSync(app, delayMs)
+        // Serialize debounce state on the main looper because mutations can finish
+        // on different IO workers.
+        scheduler.post {
+            pending?.let { scheduler.removeCallbacks(it) }
+            val runnable = Runnable {
+                pending = null
+                requestSync(app) { result ->
+                    if ((result == null || result.isFailure) && isAvailable()) {
+                        scheduleSync(app, RETRY_SYNC_DELAY_MS)
+                    }
+                }
             }
+            pending = runnable
+            scheduler.postDelayed(runnable, delayMs.coerceAtLeast(0L))
         }
-        pending = runnable
-        scheduler.postDelayed(runnable, delayMs)
     }
 
     /**
