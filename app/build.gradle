@@ -1,3 +1,7 @@
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+
 plugins {
 //    id "com.android.application"
 //    id 'org.jetbrains.kotlin.android'
@@ -14,10 +18,6 @@ plugins {
     alias libs.plugins.google.services
 }
 apply from: 'download.gradle'
-
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
 
 static def releaseTime() {
     return new Date().format("yyyyMMddHHmm", TimeZone.getTimeZone("Asia/Shanghai"))
