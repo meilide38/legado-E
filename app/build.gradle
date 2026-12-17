@@ -140,7 +140,7 @@ android {
 
     android.applicationVariants.configureEach { variant ->
         variant.outputs.configureEach {
-            def flavor = variant.productFlavors[0].name
+            // APK filename carries the exact version used by the Tag and Release.
             outputFileName = "${name}_${defaultConfig.versionName}.apk"
         }
     }
