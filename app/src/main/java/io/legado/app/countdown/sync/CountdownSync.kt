@@ -42,7 +42,7 @@ object CountdownSync {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val scheduler = Handler(Looper.getMainLooper())
     private var pending: Runnable? = null
-    private const val DEFAULT_MUTATION_SYNC_DELAY_MS = 1_000L
+    private const val DEFAULT_MUTATION_SYNC_DELAY_MS = 60L
     private const val RETRY_SYNC_DELAY_MS = 15_000L
 
     fun isAvailable(): Boolean = runCatching { AppWebDav.isOk }.getOrDefault(false)
