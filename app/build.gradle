@@ -22,7 +22,7 @@ static def releaseTime() {
 def name = "legado"
 def version = project.findProperty("appVersion") ?: ("3." + releaseTime())
 // Derive Android versionCode from versionName so it stays monotonic across shallow clones,
- // rebases, and changes to Git history. Format: 3.yy.MMddHH -> 3yyMMddHH.
+// rebases, and changes to Git history. Format: 3.yy.MMddHH -> 3yyMMddHH.
 def versionCodeFromName = version.replace(".", "")
 if (!(version ==~ /^3\.\d{2}\.\d{6}$/) || versionCodeFromName.toLong() > 2100000000L) {
     throw new GradleException("Invalid app version for Android versionCode: ${version}")
