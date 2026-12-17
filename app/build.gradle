@@ -21,7 +21,12 @@ static def releaseTime() {
 
 def name = "legado"
 def version = project.findProperty("appVersion") ?: ("3." + releaseTime())
-def gitCommits = Integer.parseInt('git rev-list HEAD --count'.execute().text.trim())
+// Derive Android versionCode from versionName so it stays monotonic across shallow clones,
+// rebases, and changes to Git history. Format: 3.yy.MMddHH -> 3yyMMddHH.
+def versionCodeFromName = version.replace(".", "")
+if (!(version ==~ /^3\.\d{2}\.\d{6}$/) || versionCodeFromName.toLong() > 2100000000L) {
+    throw new GradleException("Invalid app version for Android versionCode: ${version}")
+}
 
 android {
     compileSdk = compile_sdk_version
@@ -51,7 +56,7 @@ android {
         // 倒数日模块依赖 Android 8.0 的通知渠道与闹钟行为，故最低版本提升到 26
         minSdk 26
         targetSdk 36
-        versionCode 10000 + gitCommits
+        versionCode versionCodeFromName.toInteger()
         versionName version
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         project.ext.set("archivesBaseName", name + "_" + version)
