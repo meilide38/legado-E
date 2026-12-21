@@ -320,9 +320,13 @@ jobs:
             echo "::error::当前提交已被其他发布任务发布（Tag：$already_released）"
             exit 1
           fi
-          remote_main=$(git ls-remote origin refs/heads/main | awk '{print $1}')
-          if [ "$remote_main" != "$GITHUB_SHA" ]; then
-            echo "::error::构建期间 main 已更新，请基于最新 main 重新发布。"
+          # workflow_dispatch 固定使用触发时的 GITHUB_SHA。允许 main 在构建期间
+          # 前进，只要本次构建提交仍是 main 历史中的祖先；这样发布的是明确、
+          # 可追溯的代码快照，而不是因为后续提交（例如文档更新）误判为构建失败。
+          # 若 main 被强制改写、触发提交已不属于当前 main 历史，则仍拒绝发布。
+          git fetch origin main --tags
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD; then
+            echo "::error::本次构建提交已不属于当前 main 分支历史（可能发生强制推送），拒绝发布。"
             exit 1
           fi
 
