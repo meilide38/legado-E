@@ -193,6 +193,8 @@ dependencies {
     //coreLibraryDesugaring('com.android.tools:desugar_jdk_libs_nio:2.0.4')
     coreLibraryDesugaring(libs.desugar)
     testImplementation(libs.junit)
+    // Local JVM unit tests need a real org.json implementation; android.jar stubs throw "Stub!".
+    testImplementation("org.json:json:20240303")
     androidTestImplementation(libs.bundles.androidTest)
     //kotlin
     //noinspection GradleDependency,DifferentStdlibGradleVersion
