@@ -23,7 +23,7 @@ data class BirthdayAge(
             cursor = cursor.plusMinutes(minutes)
             val seconds = ChronoUnit.SECONDS.between(cursor, now)
             return BirthdayAge(years, months, days, hours, minutes, seconds,
-                ChronoUnit.DAYS.between(birthAt.toLocalDate(), now.toLocalDate()))
+                ChronoUnit.DAYS.between(birthAt, now))
         }
     }
 }

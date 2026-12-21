@@ -1,5 +1,7 @@
 package io.legado.app.countdown.ui
 
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
 import android.app.AlertDialog
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
@@ -37,6 +39,7 @@ class BirthdayActivity : BaseActivity() {
     private lateinit var editPanel: LinearLayout
     private lateinit var birthdayTitle: TextView
     private lateinit var birthdaySubtitle: TextView
+    private var birthdayPulse: ObjectAnimator? = null
     private val handler = Handler(Looper.getMainLooper())
     private val tick = object : Runnable {
         override fun run() {
@@ -102,6 +105,23 @@ class BirthdayActivity : BaseActivity() {
         birthdayTitle.visibility = if (birthdayToday) android.view.View.VISIBLE else android.view.View.GONE
         birthdaySubtitle.visibility = if (birthdayToday) android.view.View.VISIBLE else android.view.View.GONE
         editPanel.visibility = if (birthdayToday) android.view.View.GONE else android.view.View.VISIBLE
+        if (birthdayToday && birthdayPulse == null) {
+            birthdayPulse = ObjectAnimator.ofPropertyValuesHolder(
+                birthdayTitle,
+                PropertyValuesHolder.ofFloat("scaleX", 1f, 1.05f),
+                PropertyValuesHolder.ofFloat("scaleY", 1f, 1.05f),
+            ).apply {
+                duration = 1_100L
+                repeatCount = ObjectAnimator.INFINITE
+                repeatMode = ObjectAnimator.REVERSE
+                start()
+            }
+        } else if (!birthdayToday) {
+            birthdayPulse?.cancel()
+            birthdayPulse = null
+            birthdayTitle.scaleX = 1f
+            birthdayTitle.scaleY = 1f
+        }
         renderAge()
         renderEditor()
         handler.removeCallbacks(tick)
@@ -195,6 +215,8 @@ class BirthdayActivity : BaseActivity() {
 
     override fun onDestroy() {
         handler.removeCallbacks(tick)
+        birthdayPulse?.cancel()
+        birthdayPulse = null
         super.onDestroy()
     }
 
