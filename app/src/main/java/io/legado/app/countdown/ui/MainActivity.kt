@@ -97,6 +97,7 @@ class MainActivity : BaseActivity() {
                     if (!activityResumed || isFinishing || isDestroyed) return@requestSync
                     if (result?.getOrNull()?.appliedLocally == true) {
                         refreshTemporalState(CountdownTime.snapshot())
+                        maybeOpenBirthdayScreen()
                     }
                 }
             }
@@ -316,7 +317,10 @@ class MainActivity : BaseActivity() {
         CountdownIo.submit(
             task = { repository.loadSnapshot().birthday },
             onComplete = { result ->
-                if (!activityResumed || isFinishing || isDestroyed) return@submit
+                if (!activityResumed || isFinishing || isDestroyed) {
+                    birthdayScreenShown = false
+                    return@submit
+                }
                 val birthday = result.getOrNull()
                 if (birthday != null && birthday.birthAt.monthValue == today.monthValue && birthday.birthAt.dayOfMonth == today.dayOfMonth) {
                     startActivity(Intent(this, BirthdayActivity::class.java).putExtra(BirthdayActivity.EXTRA_BIRTHDAY_CELEBRATION, true))
