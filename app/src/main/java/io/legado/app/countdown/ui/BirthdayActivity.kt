@@ -41,6 +41,7 @@ class BirthdayActivity : BaseActivity() {
     private var editingDate = LocalDate.of(2000, 1, 1)
     private var editingTime = LocalTime.MIDNIGHT
     private var editorOpen = false
+    private var birthdayDataLoaded = false
     private lateinit var birthdayScroll: ScrollView
     private lateinit var headerTitle: TextView
     private lateinit var birthdayTitle: TextView
@@ -77,9 +78,18 @@ class BirthdayActivity : BaseActivity() {
             task = { repository.loadSnapshot().birthday },
             onComplete = { result ->
                 if (isFinishing || isDestroyed) return@submit
-                birthAt = result.getOrNull()?.birthAt
-                birthAt?.let { editingDate = it.toLocalDate(); editingTime = it.toLocalTime() }
-                render()
+                result.onSuccess { snapshot ->
+                    birthAt = snapshot.birthday?.birthAt
+                    birthAt?.let { editingDate = it.toLocalDate(); editingTime = it.toLocalTime() }
+                    birthdayDataLoaded = true
+                    editEntry.isEnabled = true
+                    render()
+                }.onFailure {
+                    // Do not let the default editor values overwrite data that failed to load.
+                    birthdayDataLoaded = false
+                    editEntry.isEnabled = false
+                    Toast.makeText(this, R.string.data_error_title, Toast.LENGTH_LONG).show()
+                }
             },
         )
     }
@@ -145,6 +155,7 @@ class BirthdayActivity : BaseActivity() {
             text = getString(R.string.life_counter_edit_entry)
             isAllCaps = false
             textSize = 17f
+            // Snapshot loading is asynchronous; editing stays disabled until it completes.
             setOnClickListener {
                 Toast.makeText(this@BirthdayActivity, R.string.life_counter_edit_tip, Toast.LENGTH_SHORT).show()
             }
