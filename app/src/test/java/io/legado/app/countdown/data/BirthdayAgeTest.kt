@@ -28,6 +28,13 @@ class BirthdayAgeTest {
         assertNull(CountdownStorageSchema.problemFor(9))
     }
 
+    @Test
+    fun totalDaysCountsFullElapsedDaysNotCalendarDateChanges() {
+        val birth = LocalDateTime.of(2020, 1, 1, 12, 0)
+        assertEquals(0L, BirthdayAge.between(birth, LocalDateTime.of(2020, 1, 2, 11, 59, 59)).totalDays)
+        assertEquals(1L, BirthdayAge.between(birth, LocalDateTime.of(2020, 1, 2, 12, 0)).totalDays)
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun futureBirthTimeIsRejected() {
         BirthdayAge.between(LocalDateTime.of(2030, 1, 1, 0, 0), LocalDateTime.now())
