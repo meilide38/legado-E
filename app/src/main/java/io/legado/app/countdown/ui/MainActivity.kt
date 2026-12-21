@@ -69,6 +69,7 @@ class MainActivity : BaseActivity() {
     private var activityResumed = false
     private var lastBackPressedAt = 0L
     private var birthdayScreenShown = false
+    private var birthdayCheckDate: LocalDate = LocalDate.now()
 
     private data class RetainedState(
         val eventActionsSession: HomeEventActions.Session,
@@ -305,6 +306,11 @@ class MainActivity : BaseActivity() {
     }
 
     private fun maybeOpenBirthdayScreen() {
+        val today = LocalDate.now()
+        if (today != birthdayCheckDate) {
+            birthdayCheckDate = today
+            birthdayScreenShown = false
+        }
         if (birthdayScreenShown || isFinishing || isDestroyed) return
         birthdayScreenShown = true
         CountdownIo.submit(
@@ -312,7 +318,6 @@ class MainActivity : BaseActivity() {
             onComplete = { result ->
                 if (!activityResumed || isFinishing || isDestroyed) return@submit
                 val birthday = result.getOrNull()
-                val today = LocalDate.now()
                 if (birthday != null && birthday.birthAt.monthValue == today.monthValue && birthday.birthAt.dayOfMonth == today.dayOfMonth) {
                     startActivity(Intent(this, BirthdayActivity::class.java).putExtra(BirthdayActivity.EXTRA_BIRTHDAY_CELEBRATION, true))
                 } else birthdayScreenShown = false

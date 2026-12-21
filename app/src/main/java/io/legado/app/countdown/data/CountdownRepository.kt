@@ -54,7 +54,8 @@ class CountdownRepository(context: Context) {
     }
 
     fun save(events: List<CountdownEvent>) = synchronized(FILE_LOCK) {
-        writeLocked(CountdownSnapshot(events, loadSnapshotOrThrowLocked().tombstones))
+        val snapshot = loadSnapshotOrThrowLocked()
+        writeLocked(snapshot.copy(events = events))
     }
 
     fun saveEvent(
@@ -83,7 +84,7 @@ class CountdownRepository(context: Context) {
             )
         }
 
-        writeLocked(CountdownSnapshot(events, snapshot.tombstones))
+        writeLocked(snapshot.copy(events = events))
         CountdownMutationResult.APPLIED
     }
 
@@ -103,7 +104,7 @@ class CountdownRepository(context: Context) {
         val tombstones = snapshot.tombstones
             .filterNot { it.id == id } +
             CountdownTombstone(id, nextStamp(removed.updatedAt, now))
-        writeLocked(CountdownSnapshot(events, tombstones))
+        writeLocked(snapshot.copy(events = events, tombstones = tombstones))
         CountdownMutationResult.APPLIED
     }
 

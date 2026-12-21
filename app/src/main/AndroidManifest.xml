@@ -550,7 +550,8 @@
 
         <activity
             android:name=".countdown.ui.BirthdayActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:theme="@style/Theme.CountAway" />
         <activity
             android:name=".countdown.ui.CalendarActivity"
             android:exported="false"
