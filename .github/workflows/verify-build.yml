@@ -1,0 +1,85 @@
+# 临时验证工作流：仅用于本次单元测试与 Debug APK 构建，验证完成后删除。
+# 不触发正式 Release、不发布 APK、不使用签名密钥。
+name: Verification Build (temporary)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: modules/web/pnpm-lock.yaml
+
+      - name: Build embedded web assets
+        working-directory: modules/web
+        run: |
+          pnpm install --frozen-lockfile --prefer-offline
+          pnpm build
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+
+      - name: Install missing Android SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmgr=$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort -V | tail -n 1)
+          test -n "$sdkmgr"
+          packages=()
+          [ -d "$ANDROID_HOME/platforms/android-36" ] || packages+=("platforms;android-36")
+          [ -d "$ANDROID_HOME/build-tools/36.0.0" ] || packages+=("build-tools;36.0.0")
+          [ -d "$ANDROID_HOME/platform-tools" ] || packages+=("platform-tools")
+          if [ "${#packages[@]}" -gt 0 ]; then
+            yes | "$sdkmgr" --licenses >/dev/null 2>&1 || true
+            "$sdkmgr" "${packages[@]}"
+          fi
+
+      - name: Run Android unit tests and assemble debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew :app:testAppDebugUnitTest :app:assembleAppDebug --stacktrace --console=plain
+
+      - name: Upload unit test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-reports
+          path: |
+            app/build/reports/tests/testAppDebugUnitTest
+            app/build/test-results/testAppDebugUnitTest
+          if-no-files-found: warn
+
+      - name: Upload debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: app/build/outputs/apk/app/debug/*.apk
+          if-no-files-found: error
