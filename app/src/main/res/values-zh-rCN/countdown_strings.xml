@@ -1,4 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="countdown_press_back_again_to_exit">再按一次退出</string>
+    <string name="life_counter_entry">🎂 人生计时 · 设置生日</string>
+    <string name="life_counter_title">认真感受生命的每一秒</string>
+    <string name="life_counter_birthday">生日快乐！</string>
+    <string name="life_counter_birthday_subtitle">今天属于你，愿新的一岁继续精彩。</string>
+    <string name="life_counter_elapsed">你已经来到这个世界</string>
+    <string name="life_counter_age">%1$d 岁 · %2$d 个月 · %3$d 天</string>
+    <string name="life_counter_clock">%1$02d:%2$02d:%3$02d</string>
+    <string name="life_counter_total_days">已经活过 %1$d 天</string>
+    <string name="life_counter_set">设置出生日期和时间</string>
+    <string name="life_counter_change">修改生日</string>
+    <string name="life_counter_save">保存生日</string>
+    <string name="life_counter_enter">进入倒数日</string>
+    <string name="life_counter_date">出生日期：%1$s</string>
+    <string name="life_counter_time">出生时间：%1$s</string>
+    <string name="life_counter_seconds">出生秒数：%1$d</string>
+    <string name="life_counter_saved">生日已保存，并会随 WebDAV 备份同步。</string>
+    <string name="life_counter_invalid">出生日期和时间不能晚于现在。</string>
 </resources>
