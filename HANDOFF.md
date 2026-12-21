@@ -1,0 +1,145 @@
+# HANDOFF.md — legado-E 长期项目交接文档
+
+> **接手 AI 必读**：先读本文档，再核对实际代码与 GitHub 状态。文档与代码 / GitHub 冲突时，**以实际代码和最新 GitHub 状态为准，并顺手修正本文档**。
+> 每次完成任务后，必须同步更新本文档（新需求、已做修改、提交号、验证状态、未解决问题、下一步），并随任务一起提交。不要把 GitHub 凭证、API Key、密码写进本文档或代码。
+
+---
+
+## 0. 快速接手清单
+
+1. `git fetch origin && git log --oneline -10`（或查 GitHub API）确认最新提交、PR、Release。
+2. 对照本文第 3 节的实现位置读代码，不要凭记忆改。
+3. 技术选型自行判断，**不要反复把技术细节抛回给用户**；用户明确关心的是结果和交互。
+4. 完成后更新本文档并提交；**未经明确要求不要触发 Release、不要反复构建 APK**。
+5. 若涉及签名、密钥、WebDAV 凭据，只使用 GitHub Actions Secrets 或用户临时提供的环境变量，禁止落库。
+
+---
+
+## 1. 项目用途、技术栈与主要功能
+
+- **项目**：`meilide38/legado-E`，基于 Legado / 阅读 Sigma 的 Android 阅读器分支，中文界面为主。
+- **技术栈**：Kotlin + Java；Gradle 8.14.4（wrapper）、JDK 17、`compileSdk 36`、AndroidX、Room + KSP、协程、原生 View 布局；`modules/book`、`modules/rhino`、`modules/web`（pnpm 构建 Web 资源，Release 工作流会构建）。
+- **主要功能模块**：
+  - 阅读器主体（书源、书架、阅读界面等，继承自上游 Legado）。
+  - **CountAway / 倒数日**：事件增删改、主页列表、日历、提醒、桌面小组件、WebDAV 同步、手动备份导入导出。
+  - **生日 / 人生计时**：出生日期时间记录、年龄与存活时长实时计算、生日当天庆祝页、隐藏的人生反思页（73.48 年参考值与语录）。
+- **包名**：debug 为 `io.legado.app.debug`，正式 Release 为 `io.legado.app.release`（可覆盖安装旧正式版，签名必须一致）。
+
+---
+
+## 2. 当前基线（交接时间：2026-12-22 04:00 GMT+8）
+
+| 项目 | 状态 |
+| --- | --- |
+| 主分支 | `main` |
+| 交接前最新代码 | `dc3e1665a` — `Add life counter and birthday celebration (#17)`（PR #17，2026-12-21 合并） |
+| 本次功能提交 | `780e0e23548622d0e8f390104947156fdbf40298` — `feat(birthday): 主页展示出生时间并支持长按编辑` |
+| 最新 Release | `3.202612220329`（Tag 指向 `dc3e1665a`，APK：`legado_3.202612220329.apk`） |
+| 上一个相关 Release | `3.202612220109`（Tag 指向 `c85cf30cc`，Markdown 备份版；已发布，勿重复触发） |
+| 版本号格式 | `3.YYYYMMDDHHmm`（中国时间）；`versionCode = 1_000_000_000 + 自 2000-01-01 起的分钟数` |
+| 工作流 | 仅 `.github/workflows/signed-release.yml` 一个，名称 `Release APK`，手动 `workflow_dispatch`，仅允许从 `main` 触发 |
+
+> 版本与 Tag 严格校验：必须高于最新 Tag、versionCode 递增、Tag/Release/APK 文件名/包名/签名一致；同一提交已打 Tag 会拒绝再次发布。
+
+---
+
+## 3. 已完成功能及实现位置
+
+| 功能 | 实现位置 | 关键说明 |
+| --- | --- | --- |
+| 倒数日 Markdown 手动备份 | `app/src/main/java/io/legado/app/countdown/data/CountdownMarkdownCodec.kt`、`data/BackupFlow.kt`、`data/CountdownStorageCodec.kt`、`ui/MainActivity.kt` | 手动导出/导入使用 `.md`；Markdown 概览表格 + ` ```countaway-json ` 代码块承载完整 JSON，保证无损往返；兼容旧 JSON 导入。**WebDAV 与内部存储仍为 JSON，不要改成 Markdown。** |
+| 倒数日 WebDAV 近实时同步 | `data/CountdownSync.kt`、`webdav/WebDavBackupScheduler.kt`、`webdav/WebDavBackupEngine.kt`、`ui/MainActivity.kt` | 前台轮询约 500ms（PR #12/#13/#15）；`CountdownMerge.kt` 按 `updatedAt` 合并生日与事件，删除用 tombstone。 |
+| 生日 / 人生计时基础 | `data/BirthdayAge.kt`、`data/CountdownSnapshot.kt`（`BirthdayProfile`）、`data/CountdownRepository.kt#saveBirthday`、`data/CountdownStorageCodec.kt`（`birthday` 字段）、`data/CountdownMerge.kt`、`ui/MainActivity.kt` | 出生时间以 `LocalDateTime` 持久化；导入导出、WebDAV 同步、合并均包含生日；`MainActivity` 有入口按钮，并在生日当天自动打开庆祝页（每天一次）。 |
+| 生日主页与庆祝页 | `ui/BirthdayActivity.kt`、`res/values/countdown_strings.xml`、`res/values-zh-rCN/countdown_strings.xml` | PR #17 引入；庆祝文案、生日当天动画、73.48 年参考值、世界银行链接、两条语录在“继续”进入的反思页中。 |
+| 本次改造：生日主页重排 | `ui/BirthdayActivity.kt`（提交 `780e0e23`） | 主卡片直接显示出生年月日、出生时:分:秒；下方实时显示“已来到世界 X 岁 X 月 X 天 + 时分秒 + 总天数”；新增“长按编辑出生信息”入口；长按展开内联编辑器（日期/时间/秒数/取消/保存），保存后写回仓库并触发 WebDav 同步；反思页保留并新增“返回”。 |
+| APK 发布 | `.github/workflows/signed-release.yml` | 单一工作流；详见第 7 节。 |
+
+---
+
+## 4. 用户明确提出的设计要求与交互偏好
+
+1. 倒数日手动导出/导入必须是 **`.md`**，且无损往返、兼容旧 JSON；WebDAV 与内部 JSON 不动。
+2. 生日主页要求：
+   - 主页面直接显示**出生年月日**；
+   - 下一行显示**出生时、分、秒**；
+   - 时分秒（存活计时）**实时更新**；
+   - 再下一行设置**「长按编辑出生信息」**入口；
+   - 长按后可修改出生**年月日时分秒**，保存后重新打开仍有效。
+3. 之前已合并的生日功能、**73.48 年参考值及相关语录不要未经分析就删除**，要整合进新主页流程。
+4. 技术细节由 AI 自行判断，**不要反复让用户选弹窗 / 页面 / 方案**。
+5. 不要擅自触发正式 Release；不要反复构建 APK；完成后更新交接文档。
+6. 中文界面文案需同时维护 `values/countdown_strings.xml` 与 `values-zh-rCN/countdown_strings.xml`。
+7. 隐私：不要把生日、手机号、密钥等个人信息写进公开文档或代码；GitHub 凭证只用临时环境变量。
+
+---
+
+## 5. 已经做过但尚未验证的工作
+
+- 本次生日主页改造（提交 `780e0e23`）**只做了静态检查**：
+  - 已检查新增字符串在英/中资源中均存在、XML 格式合法、Kotlin 文件无残留异常字符。
+  - **未执行 Gradle 编译 / 单元测试 / 真机运行**，也没有构建 APK。
+  - 待真机验证：长按入口是否稳定触发、编辑器展开后日期/时间/秒数选择、保存后退出重进是否保留、生日当天庆祝页与编辑入口是否共存、反思页“返回”是否正常、计时是否每秒刷新。
+- PR #17 的生日功能已随 Release `3.202612220329` 构建发布，但**真机交互手感未由用户确认**。
+- 此前 Markdown 备份编解码用 Python 复刻做过 6 类用例验证（正常/空/异常/中文特殊字符换行/范介字符/旧 JSON），但那是离线验证，不是 Android 端自动化测试。
+
+---
+
+## 6. 当前未完成任务与下一步计划
+
+1. **验证本次改造**：条件允许时运行 `:app:testDebugUnitTest` 或真机安装调试包，按第 5 节清单逐项确认。
+2. 若用户明确要求发布：手动触发 `.github/workflows/signed-release.yml`（从 `main`，环境 `release`），发布新版本；**不要自动触发**。
+3. 如发现生日当天隐藏编辑入口回归，优先修 `BirthdayActivity.render()` 中 `editPanel.visibility` 逻辑，保持长按入口始终可用。
+4. 考虑给生日主页格式化/时间计算补 JVM 单元测试，减少纯真机验证成本。
+5. 下一位 AI 开始新任务时：先读本文档 → 查 GitHub 最新状态 → 对照代码 → 实施 → 更新本文档并提交。
+
+---
+
+## 7. 构建、签名、APK 安装与 Release 发布规则
+
+- **日常提交 / PR 不构建**：唯一工作流只从 `main` 手动触发。
+- **触发前检查**：当前提交是否已打 Tag（已打则拒绝重复发布）；版本号必须高于最新 Tag 且格式 `3.YYYYMMDDHHmm`（中国时间）。
+- **构建命令（工作流内）**：`./gradlew :app:assembleAppRelease -PappVersion=$VERSION -PRELEASE_STORE_FILE=legado-e.jks -PRELEASE_KEY_ALIAS=... -PRELEASE_STORE_PASSWORD=... -PRELEASE_KEY_PASSWORD=...`
+- **签名**：密钥来自 GitHub Secrets `KEYSTORE_BASE64` / `KEYSTORE_PASSWORD` / `KEY_PASSWORD` / `KEY_ALIAS`；仓库内 `signing/` 等私钥绝不提交。基线证书 SHA-256：`0193065916df2d235d27f312075d113b9fcc54df4441a73e4d65143687b5cd96`（工作流变量 `BASELINE_CERT_SHA256`），校验不一致会失败。
+- **产物校验**：包名 `io.legado.app.release`、versionName/versionCode、APK 文件名 `legado_<VERSION>.apk`、`zipalign -c -v 4`、签名证书、Tag/Release/资产一致性全部通过后才会发布。
+- **安装**：正式版可覆盖安装旧正式版（同包名同签名）；debug 包为 `io.legado.app.debug`，与正式版共存。
+- **禁止事项**：新增第二个 workflow 文件（会让工作流的“单工作流检查”失败）；绕过版本号校验；复用已发布 Tag；把密钥/令牌写进仓库。
+
+---
+
+## 8. 已知问题、风险与不能擅自修改的内容
+
+- **单工作流约束**：`.github/workflows/signed-release.yml` 是唯一允许的 workflow；不要为了自动化交接新建 Actions 文件。
+- **生日时间限制**：`BirthdayAge.between` 拒绝未来出生时间，保存时会校验 `<= now`；设备时间被回拨可能导致计时显示异常，不要删掉校验来“修”显示。
+- **生日判断粒度**：`MainActivity.maybeOpenBirthdayScreen()` 只按“月-日”判断，每天自动打开一次；不要改成精确到时分秒的重复弹窗。
+- **Markdown 备份**：`countaway-json` 代码块是数据载体，概览表格只是给人看的；不要手写概览表当成数据源，也不要把 WebDAV  payload 改成 Markdown。
+- **数据版本**：当前存储 schema 为 `10`（`CountdownStorageCodec.CURRENT_VERSION = SYNC_VERSION`），兼容 `1..10`；改动字段需同步更新编解码、合并、测试。
+- **字符串双份**：新增/修改界面文案必须同时改英文与中文资源，否则中文界面会回退英文。
+- **隐私**：不要把用户生日、手机号、API Key、PAT 写进 `HANDOFF.md` 或源码注释；历史对话里的令牌不要复用/留存。
+- **跨仓内容**：个人网站 `meilide38/dabao`（简历 / 倒数日 / 项目档案页）与 `telegram-export` 的迁移属于另一个仓库，不在本仓库范围内；不要在本仓库寻找那些页面。
+
+---
+
+## 9. 自动化交接：能做到什么，做不到什么
+
+- **做不到**：GitHub Actions 无法读取用户在 ChatGPT、其他 AI 或本地聊天里说过的话；跨 AI 对话不会自动同步到仓库。不要假装能自动读取。
+- **当前可靠机制**：由**当前 AI 在任务结束时**把确认过的需求、改动、验证状态写进 `HANDOFF.md`，并随任务代码一起提交 —— 这是唯一可靠的同步入口。
+- **可选增强（未实施）**：在 PR 模板里加一条勾选“已更新 HANDOFF.md”，或在现有唯一工作流里加一个“检查文档是否随 PR 改动”的步骤；但工作流是 Release 专用且只能从 `main` 手动触发，**不要为了自动化增加复杂度或新建 workflow**。
+- **边界**：自动化只能围绕仓库事件（commit / PR / tag）工作；用户需求必须有人写进文档后才成为仓库事实。
+
+---
+
+## 10. 最近一次交接记录
+
+| 时间（GMT+8） | 事项 | 对应提交 / PR | 验证状态 | 下一位 AI 从哪里继续 |
+| --- | --- | --- | --- | --- |
+| 2026-12-21 19:26 | 生日 / 人生计时基础功能合并 | `dc3e1665a` / PR #17 | 已构建发布 Release `3.202612220329`；真机手感未确认 | 保持 73.48 年/quotes，不重复造轮子 |
+| 2026-12-22 04:00 | 建立长期 `HANDOFF.md`；生日主页改为直接显示出生日期/时间、实时计时、长按编辑并持久化 | 功能提交 `780e0e23`；文档提交见 `git log -1` | 静态检查通过；未编译、未真机验证 | 先按第 5 节验证；需要发布时再由用户明确授权触发工作流 |
+
+---
+
+## 11. 每次任务的交接规则（强制）
+
+1. **开始**：读本文档 → 查代码/GitHub 实际状态 → 冲突以实际为准并修正文档。
+2. **过程**：技术细节自行决定；不要把方案选择反复抛给用户；不要擅自触发 Release。
+3. **结束**：在本文档追加/更新：新需求、已完成修改、提交与 PR、验证/未验证项、未解决问题、下一步。
+4. **提交**：文档与代码同批或紧接着提交推送；最后向用户说明文档位置、记录了什么、自动同步的边界。
