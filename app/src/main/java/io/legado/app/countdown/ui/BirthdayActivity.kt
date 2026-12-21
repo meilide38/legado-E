@@ -77,8 +77,8 @@ class BirthdayActivity : BaseActivity() {
             task = { repository.loadSnapshot().birthday },
             onComplete = { result ->
                 if (isFinishing || isDestroyed) return@submit
-                result.onSuccess { snapshot ->
-                    birthAt = snapshot.birthday?.birthAt
+                result.onSuccess { profile ->
+                    birthAt = profile?.birthAt
                     birthAt?.let { editingDate = it.toLocalDate(); editingTime = it.toLocalTime() }
                     editEntry.isEnabled = true
                     render()
