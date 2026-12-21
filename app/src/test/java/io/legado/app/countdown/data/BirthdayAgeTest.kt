@@ -2,6 +2,7 @@ package io.legado.app.countdown.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.Assert.assertNull
 import java.time.LocalDateTime
 
 class BirthdayAgeTest {
@@ -17,6 +18,14 @@ class BirthdayAgeTest {
         assertEquals(3L, age.hours)
         assertEquals(3L, age.minutes)
         assertEquals(3L, age.seconds)
+    }
+
+    @Test
+    fun birthdaySnapshotRoundTripsAndKeepsSchemaNineReadable() {
+        val birthday = BirthdayProfile(LocalDateTime.of(1999, 12, 31, 23, 59, 42))
+        val encoded = CountdownStorageCodec.encodeSnapshot(CountdownSnapshot(emptyList(), birthday = birthday))
+        assertEquals(birthday, CountdownStorageCodec.decodeSnapshot(encoded).birthday)
+        assertNull(CountdownStorageSchema.problemFor(9))
     }
 
     @Test(expected = IllegalArgumentException::class)
