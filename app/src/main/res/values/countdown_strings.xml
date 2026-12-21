@@ -125,13 +125,13 @@
     <string name="about_how_steps">1. Create an event\n2. Add the widget\n3. Stop checking the calendar every five minutes</string>
     <string name="about_privacy">CountAway has no accounts, ads, or analytics. Your events stay on your device. Network access is used only for the WebDAV backup you configure yourself.</string>
     <string name="backup_title">Local backup</string>
-    <string name="backup_description">Export or restore your events using a plain JSON file you control. Where that file is stored depends on the provider you choose.</string>
+    <string name="backup_description">Export or restore your events using a Markdown (.md) file you control. Where that file is stored depends on the provider you choose.</string>
     <string name="backup_export">Export backup</string>
     <string name="backup_import">Import backup</string>
-    <string name="backup_export_success">Backup exported.</string>
+    <string name="backup_export_success">Markdown backup exported.</string>
     <string name="backup_export_failed">Could not export the backup.</string>
     <string name="backup_import_action">Replace events</string>
-    <string name="backup_import_invalid">This is not a valid CountAway backup.</string>
+    <string name="backup_import_invalid">This is not a valid CountAway Markdown backup.</string>
     <string name="backup_import_failed">Could not import the backup.</string>
     <string name="backup_import_success">Backup imported.</string>
     <string name="backup_import_confirm_title">Import backup?</string>

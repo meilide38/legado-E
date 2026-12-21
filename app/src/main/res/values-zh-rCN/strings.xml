@@ -122,13 +122,13 @@
     <string name="about_how_steps">1. 创建事件\n2. 添加小组件\n3. 不再每五分钟看一次日历</string>
     <string name="about_privacy">CountAway 没有账号、广告，也没有统计分析。事件保存在你自己的设备上；只有你自行配置 WebDAV 备份时才会使用网络。</string>
     <string name="backup_title">本地备份</string>
-    <string name="backup_description">用一个由你掌控的纯 JSON 文件导出或恢复事件。文件存在哪里取决于你选择的提供方。</string>
+    <string name="backup_description">用一个由你掌控的 Markdown（.md）文件导出或恢复事件。文件存在哪里取决于你选择的提供方。</string>
     <string name="backup_export">导出备份</string>
     <string name="backup_import">导入备份</string>
-    <string name="backup_export_success">备份已导出。</string>
+    <string name="backup_export_success">Markdown 备份已导出。</string>
     <string name="backup_export_failed">无法导出备份。</string>
     <string name="backup_import_action">替换事件</string>
-    <string name="backup_import_invalid">这不是有效的 CountAway 备份。</string>
+    <string name="backup_import_invalid">这不是有效的 CountAway Markdown 备份。</string>
     <string name="backup_import_failed">无法导入备份。</string>
     <string name="backup_import_success">备份已导入。</string>
     <string name="backup_import_confirm_title">导入备份？</string>

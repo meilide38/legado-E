@@ -80,7 +80,10 @@ object CountdownStorageSchema {
 }
 
 object CountdownStorageCodec {
-    fun readUtf8Payload(input: InputStream): String {
+    fun readUtf8Payload(
+        input: InputStream,
+        maxBytes: Int = CountdownValidation.MAX_PAYLOAD_BYTES,
+    ): String {
         val output = ByteArrayOutputStream()
         val buffer = ByteArray(READ_BUFFER_BYTES)
         var total = 0
@@ -88,7 +91,7 @@ object CountdownStorageCodec {
             val count = input.read(buffer)
             if (count < 0) break
             total += count
-            if (total > CountdownValidation.MAX_PAYLOAD_BYTES) {
+            if (total > maxBytes) {
                 throw CountdownDataException(CountdownDataProblem.CORRUPT)
             }
             output.write(buffer, 0, count)

@@ -116,13 +116,13 @@
     <string name="about_how_steps">1. Crea un esdeveniment\n2. Afegeix el widget\n3. Deixa de mirar el calendari cada cinc minuts</string>
     <string name="about_privacy">Ja Queda Poc no utilitza comptes, publicitat ni analítica. Els esdeveniments es queden al dispositiu. La xarxa només s’utilitza per a la còpia WebDAV que configuris tu.</string>
     <string name="backup_title">Còpia local</string>
-    <string name="backup_description">Exporta o restaura els teus esdeveniments amb un fitxer JSON de text que controles tu. El lloc on es desa depèn del proveïdor que triïs.</string>
+    <string name="backup_description">Exporta o restaura els teus esdeveniments amb un fitxer Markdown (.md) que controles tu. El lloc on es desa depèn del proveïdor que triïs.</string>
     <string name="backup_export">Exporta la còpia</string>
     <string name="backup_import">Importa la còpia</string>
-    <string name="backup_export_success">Còpia exportada.</string>
+    <string name="backup_export_success">Còpia Markdown exportada.</string>
     <string name="backup_export_failed">No s’ha pogut exportar la còpia.</string>
     <string name="backup_import_action">Substitueix els esdeveniments</string>
-    <string name="backup_import_invalid">Aquest fitxer no és una còpia vàlida de Ja Queda Poc.</string>
+    <string name="backup_import_invalid">Aquest fitxer no és una còpia Markdown vàlida de Ja Queda Poc.</string>
     <string name="backup_import_failed">No s’ha pogut importar la còpia.</string>
     <string name="backup_import_success">Còpia importada.</string>
     <string name="backup_import_confirm_title">Vols importar la còpia?</string>

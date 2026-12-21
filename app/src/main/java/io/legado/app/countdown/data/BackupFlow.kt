@@ -103,8 +103,12 @@ class BackupFlow(context: Context, state: Bundle? = null) {
         changed()
         CountdownIo.submitDocument(
             task = {
-                context.contentResolver.openInputStream(uri)?.use(CountdownStorageCodec::readUtf8Payload)
-                    ?: error("Unable to open backup")
+                context.contentResolver.openInputStream(uri)?.use {
+                    CountdownStorageCodec.readUtf8Payload(
+                        it,
+                        maxBytes = CountdownMarkdownCodec.MAX_DOCUMENT_BYTES,
+                    )
+                } ?: error("Unable to open backup")
             },
             onComplete = { document ->
                 if (abandoned) {
@@ -117,9 +121,10 @@ class BackupFlow(context: Context, state: Bundle? = null) {
                         // Preview and snapshot mutation remain on the serialized repository queue.
                         CountdownIo.submit(
                             task = {
-                                val count = repository.previewImport(payload)
+                                val normalized = CountdownMarkdownCodec.decode(payload)
+                                val count = repository.previewImport(normalized)
                                 val current = (repository.loadResult() as? CountdownLoadResult.Success)?.events?.size
-                                owned.write(payload)
+                                owned.write(normalized)
                                 count to current
                             },
                             onComplete = { result ->
@@ -156,7 +161,7 @@ class BackupFlow(context: Context, state: Bundle? = null) {
             changed()
         }
         CountdownIo.submit(
-            task = { repository.exportPayload() },
+            task = { CountdownMarkdownCodec.encode(repository.exportPayload()) },
             onComplete = { prepared ->
                 prepared.fold(
                     onSuccess = { payload ->

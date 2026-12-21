@@ -241,8 +241,8 @@ class MainActivity : BaseActivity() {
         backupFlow.pickExport(first)
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
             .addCategory(Intent.CATEGORY_OPENABLE)
-            .setType("application/json")
-            .putExtra(Intent.EXTRA_TITLE, "CountAway-backup.json")
+            .setType("text/markdown")
+            .putExtra(Intent.EXTRA_TITLE, "CountAway-backup.md")
         runCatching { startActivityForResult(intent, REQUEST_EXPORT) }
             .onFailure { backupFlow.providerUnavailable() }
     }
@@ -251,7 +251,17 @@ class MainActivity : BaseActivity() {
         backupFlow.pickImport()
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
             .addCategory(Intent.CATEGORY_OPENABLE)
-            .setType("application/json")
+            .setType("*/*")
+            .putExtra(
+                Intent.EXTRA_MIME_TYPES,
+                arrayOf(
+                    "text/markdown",
+                    "text/x-markdown",
+                    "text/plain",
+                    "application/json",
+                    "application/octet-stream",
+                ),
+            )
         runCatching { startActivityForResult(intent, REQUEST_IMPORT) }
             .onFailure { backupFlow.providerUnavailable() }
     }

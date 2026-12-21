@@ -116,13 +116,13 @@
     <string name="about_how_steps">1. Creá un evento\n2. Agregá el widget\n3. Dejá de mirar el calendario cada cinco minutos</string>
     <string name="about_privacy">Ya Estamos no usa cuentas, publicidad ni analíticas. Tus eventos quedan en el dispositivo. Solo se usa la red para la copia WebDAV que configures tú.</string>
     <string name="backup_title">Copia local</string>
-    <string name="backup_description">Exportá o restaurá tus eventos usando un archivo JSON de texto que controlás vos. El lugar donde se guarde depende del proveedor que elijas.</string>
+    <string name="backup_description">Exportá o restaurá tus eventos usando un archivo Markdown (.md) que controlás vos. El lugar donde se guarde depende del proveedor que elijas.</string>
     <string name="backup_export">Exportar copia</string>
     <string name="backup_import">Importar copia</string>
-    <string name="backup_export_success">Copia exportada.</string>
+    <string name="backup_export_success">Copia Markdown exportada.</string>
     <string name="backup_export_failed">No se pudo exportar la copia.</string>
     <string name="backup_import_action">Reemplazar eventos</string>
-    <string name="backup_import_invalid">El archivo no es una copia válida de Ya Estamos.</string>
+    <string name="backup_import_invalid">El archivo no es una copia Markdown válida de Ya Estamos.</string>
     <string name="backup_import_failed">No se pudo importar la copia.</string>
     <string name="backup_import_success">Copia importada.</string>
     <string name="backup_import_confirm_title">¿Importar copia?</string>
