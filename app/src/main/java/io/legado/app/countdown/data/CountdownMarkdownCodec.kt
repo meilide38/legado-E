@@ -25,6 +25,7 @@ object CountdownMarkdownCodec {
         }
         val events = root.optJSONArray(KEY_EVENTS)
             ?: throw CountdownDataException(CountdownDataProblem.CORRUPT)
+        val birthday = root.optJSONObject("birthday")
 
         return buildString {
             appendLine(TITLE)
@@ -32,6 +33,11 @@ object CountdownMarkdownCodec {
             appendLine("- 备份格式：$FORMAT_NAME")
             appendLine("- 导出时间：${exportedAt}")
             appendLine("- 事件数量：${events.length()}")
+            appendLine()
+            appendLine("## 人生计时")
+            appendLine()
+            if (birthday == null) appendLine("尚未设置出生日期。")
+            else appendLine("- 出生时间：" + birthday.optString("birthAt"))
             appendLine()
             appendLine("## 事件概览")
             appendLine()

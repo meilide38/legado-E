@@ -37,7 +37,8 @@ object CountdownStorageSchema {
     const val EXPANDED_RECURRENCE_VERSION = 6
     const val COUNT_MODE_VERSION = 7
     const val OPTIONAL_TIME_VERSION = 8
-    const val SYNC_VERSION = 9
+    const val PREVIOUS_SYNC_VERSION = 9
+    const val SYNC_VERSION = 10
     const val CURRENT_VERSION = SYNC_VERSION
 
     fun isSupported(version: Int): Boolean = version in LEGACY_VERSION..CURRENT_VERSION
@@ -58,6 +59,7 @@ object CountdownStorageSchema {
         EXPANDED_RECURRENCE_VERSION,
         COUNT_MODE_VERSION,
         OPTIONAL_TIME_VERSION,
+        PREVIOUS_SYNC_VERSION,
         SYNC_VERSION,
         -> rawStorageKey?.let(RepeatRule::fromStorageKey)
         else -> null
@@ -73,6 +75,7 @@ object CountdownStorageSchema {
         -> CountMode.COUNT_DOWN
         COUNT_MODE_VERSION,
         OPTIONAL_TIME_VERSION,
+        PREVIOUS_SYNC_VERSION,
         SYNC_VERSION,
         -> rawStorageKey?.let(CountMode::fromStorageKey)
         else -> null
@@ -121,7 +124,7 @@ object CountdownStorageCodec {
         } catch (error: Exception) {
             throw CountdownDataException(CountdownDataProblem.CORRUPT, error)
         }
-        val raw = root.optJSONArray(KEY_TOMBSTONES) ?: return CountdownSnapshot(events)
+        val raw = root.optJSONArray(KEY_TOMBSTONES) ?: JSONArray()
         if (raw.length() > MAX_TOMBSTONES) throw CountdownDataException(CountdownDataProblem.CORRUPT)
         val tombstones = buildList {
             for (index in 0 until raw.length()) {
@@ -132,7 +135,16 @@ object CountdownStorageCodec {
                 add(CountdownTombstone(id, deletedAt))
             }
         }
-        return CountdownSnapshot(events, tombstones)
+        val rawBirthday = root.opt(KEY_BIRTHDAY)
+        if (rawBirthday != null && rawBirthday !== JSONObject.NULL && rawBirthday !is JSONObject) {
+            throw CountdownDataException(CountdownDataProblem.CORRUPT)
+        }
+        val birthday = root.optJSONObject(KEY_BIRTHDAY)?.let { item ->
+            runCatching {
+                BirthdayProfile(java.time.LocalDateTime.parse(item.getString(KEY_BIRTH_AT)), Instant.parse(item.getString(KEY_UPDATED_AT)))
+            }.getOrElse { throw CountdownDataException(CountdownDataProblem.CORRUPT, it) }
+        }
+        return CountdownSnapshot(events, tombstones, birthday)
     }
 
     fun encodeSnapshot(snapshot: CountdownSnapshot): String {
@@ -147,6 +159,11 @@ object CountdownStorageCodec {
                     put(JSONObject().put(KEY_ID, tombstone.id).put(KEY_DELETED_AT, tombstone.deletedAt.toString()))
                 }
             })
+            .apply {
+                snapshot.birthday?.let { profile ->
+                    put(KEY_BIRTHDAY, JSONObject().put(KEY_BIRTH_AT, profile.birthAt.toString()).put(KEY_UPDATED_AT, profile.updatedAt.toString()))
+                }
+            }
             .toString()
         CountdownValidation.validatePayloadSize(payload)
         return payload
@@ -219,6 +236,7 @@ object CountdownStorageCodec {
             CountdownStorageSchema.EXPANDED_RECURRENCE_VERSION,
             CountdownStorageSchema.COUNT_MODE_VERSION,
             CountdownStorageSchema.OPTIONAL_TIME_VERSION,
+            CountdownStorageSchema.PREVIOUS_SYNC_VERSION,
             CountdownStorageSchema.SYNC_VERSION,
             -> EventType.fromStorageKey(rawType)
             else -> null
@@ -235,6 +253,7 @@ object CountdownStorageCodec {
             CountdownStorageSchema.EXPANDED_RECURRENCE_VERSION,
             CountdownStorageSchema.COUNT_MODE_VERSION,
             CountdownStorageSchema.OPTIONAL_TIME_VERSION,
+            CountdownStorageSchema.PREVIOUS_SYNC_VERSION,
             CountdownStorageSchema.SYNC_VERSION,
             -> EventIcon.fromStorageKey(json.getString(KEY_ICON))
                 ?: throw CountdownDataException(CountdownDataProblem.CORRUPT)
@@ -256,6 +275,7 @@ object CountdownStorageCodec {
             CountdownStorageSchema.EXPANDED_RECURRENCE_VERSION,
             CountdownStorageSchema.COUNT_MODE_VERSION,
             CountdownStorageSchema.OPTIONAL_TIME_VERSION,
+            CountdownStorageSchema.PREVIOUS_SYNC_VERSION,
             CountdownStorageSchema.SYNC_VERSION,
             -> ReminderOption.fromStorageKey(json.getString(KEY_REMINDER))
                 ?: throw CountdownDataException(CountdownDataProblem.CORRUPT)
@@ -298,7 +318,7 @@ object CountdownStorageCodec {
         } else null
 
         val createdAt = Instant.parse(json.getString(KEY_CREATED_AT))
-        val updatedAt = if (schemaVersion >= CountdownStorageSchema.SYNC_VERSION) {
+        val updatedAt = if (schemaVersion >= CountdownStorageSchema.PREVIOUS_SYNC_VERSION) {
             json.optString(KEY_UPDATED_AT).takeIf(String::isNotBlank)?.let(Instant::parse) ?: createdAt
         } else {
             createdAt
@@ -355,6 +375,8 @@ object CountdownStorageCodec {
     private const val KEY_CREATED_AT = "createdAt"
     private const val KEY_UPDATED_AT = "updatedAt"
     private const val KEY_TOMBSTONES = "tombstones"
+    private const val KEY_BIRTHDAY = "birthday"
+    private const val KEY_BIRTH_AT = "birthAt"
     private const val KEY_DELETED_AT = "deletedAt"
     private const val READ_BUFFER_BYTES = 16 * 1024
     private const val MAX_TOMBSTONES = 500

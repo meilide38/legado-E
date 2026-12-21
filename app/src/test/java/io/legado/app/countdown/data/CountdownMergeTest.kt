@@ -24,6 +24,19 @@ class CountdownMergeTest {
     )
 
     @Test
+    fun birthdayProfileMergesAsIndependentFieldUsingNewestTimestamp() {
+        val local = BirthdayProfile(java.time.LocalDateTime.of(2000, 1, 1, 8, 0), t0)
+        val remote = BirthdayProfile(java.time.LocalDateTime.of(2001, 2, 2, 9, 0), t1)
+        val merged = CountdownMerge.merge(
+            CountdownSnapshot(emptyList(), birthday = local),
+            CountdownSnapshot(emptyList(), birthday = remote),
+            now,
+        )
+        assertEquals(remote, merged.birthday)
+        assertTrue(CountdownMerge.sameContent(merged, merged.copy()))
+    }
+
+    @Test
     fun `newer edit wins and local wins ties`() {
         val local = CountdownSnapshot(listOf(event("a", "本地新", t1)))
         val remote = CountdownSnapshot(listOf(event("a", "远端旧", t0)))
