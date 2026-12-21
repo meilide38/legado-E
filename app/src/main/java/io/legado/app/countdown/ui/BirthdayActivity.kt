@@ -3,6 +3,8 @@ package io.legado.app.countdown.ui
 import android.animation.ObjectAnimator
 import android.animation.PropertyValuesHolder
 import android.app.AlertDialog
+import android.content.Intent
+import android.net.Uri
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.graphics.Color
@@ -36,6 +38,7 @@ class BirthdayActivity : BaseActivity() {
     private var editingDate = LocalDate.of(2000, 1, 1)
     private var editingTime = LocalTime.MIDNIGHT
     private lateinit var agePanel: LinearLayout
+    private lateinit var reflectionPage: LinearLayout
     private lateinit var editPanel: LinearLayout
     private lateinit var birthdayTitle: TextView
     private lateinit var birthdaySubtitle: TextView
@@ -70,10 +73,10 @@ class BirthdayActivity : BaseActivity() {
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 intArrayOf(Color.rgb(255, 240, 220), Color.rgb(255, 222, 218), Color.rgb(244, 230, 255)))
         }
-        val scroll = ScrollView(this).apply { isFillViewport = true }
+        val birthdayScroll = ScrollView(this).apply { isFillViewport = true }
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
-        scroll.addView(content)
-        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        birthdayScroll.addView(content)
+        root.addView(birthdayScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
         content.addView(text("🎂  🎉  ✨  🎈  🎉  🎂", 29, Color.rgb(177, 94, 73), true))
         content.addView(text(getString(R.string.life_counter_title), 17, Color.rgb(132, 83, 75), false).apply {
@@ -95,8 +98,38 @@ class BirthdayActivity : BaseActivity() {
         content.addView(editPanel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) })
         content.addView(Button(this).apply {
             text = getString(R.string.life_counter_enter); isAllCaps = false
-            setOnClickListener { finish() }
+            setOnClickListener {
+                birthdayScroll.visibility = android.view.View.GONE
+                reflectionPage.visibility = android.view.View.VISIBLE
+            }
         }, LinearLayout.LayoutParams(-1, dp(50)))
+
+        reflectionPage = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(28), dp(32), dp(28), dp(32))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(25, 29, 42), Color.rgb(39, 43, 58), Color.rgb(24, 31, 43)))
+            visibility = android.view.View.GONE
+        }
+        reflectionPage.addView(text(getString(R.string.life_expectancy_value), 54, Color.WHITE, true)
+            .apply { setPadding(0, 0, 0, dp(8)) })
+        reflectionPage.addView(text(getString(R.string.life_expectancy_label), 17, Color.rgb(218, 220, 228), false)
+            .apply { setPadding(0, 0, 0, dp(10)) })
+        reflectionPage.addView(text(getString(R.string.life_expectancy_source), 14, Color.rgb(155, 190, 230), false).apply {
+            paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
+            isClickable = true
+            contentDescription = getString(R.string.life_expectancy_source)
+            setOnClickListener {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://data.worldbank.org/indicator/SP.DYN.LE00.IN?locations=1W")))
+            }
+        })
+        val quoteColor = Color.rgb(241, 237, 229)
+        reflectionPage.addView(text(getString(R.string.life_quote_independence), 20, quoteColor, true).apply {
+            setPadding(0, dp(54), 0, dp(30))
+        })
+        reflectionPage.addView(text(getString(R.string.life_quote_wind), 20, quoteColor, true))
+        root.addView(reflectionPage, LinearLayout.LayoutParams(-1, 0, 1f))
     }
 
     private fun render() {

@@ -12,10 +12,15 @@
     <string name="life_counter_set">设置出生日期和时间</string>
     <string name="life_counter_change">修改生日</string>
     <string name="life_counter_save">保存生日</string>
-    <string name="life_counter_enter">进入倒数日</string>
+    <string name="life_counter_enter">继续</string>
     <string name="life_counter_date">出生日期：%1$s</string>
     <string name="life_counter_time">出生时间：%1$s</string>
     <string name="life_counter_seconds">出生秒数：%1$d</string>
     <string name="life_counter_saved">生日已保存，并会随 WebDAV 备份同步。</string>
     <string name="life_counter_invalid">出生日期和时间不能晚于现在。</string>
+    <string name="life_expectancy_value">73.48 年</string>
+    <string name="life_expectancy_label">全球出生时预期寿命参考 · 2024年</string>
+    <string name="life_expectancy_source">世界银行数据来源</string>
+    <string name="life_quote_independence">因为旁人的看法而活着的人，注定是可怜的人。</string>
+    <string name="life_quote_wind">不过是些许风霜罢了。</string>
 </resources>
