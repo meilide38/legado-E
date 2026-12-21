@@ -39,13 +39,18 @@ class CountdownRepository(context: Context) {
         writeLocked(snapshot)
     }
 
-    fun previewImport(payload: String): Int = CountdownStorageCodec.decodeForImport(payload).size
+    fun previewImport(payload: String): Int = CountdownStorageCodec.decodeSnapshot(payload, enforceImportLimits = true).events.size
+
+    fun saveBirthday(birthday: BirthdayProfile) = synchronized(FILE_LOCK) {
+        val snapshot = loadSnapshotOrThrowLocked()
+        val previous = snapshot.birthday?.updatedAt ?: Instant.EPOCH
+        writeLocked(snapshot.copy(birthday = birthday.copy(updatedAt = nextStamp(previous, Instant.now()))))
+    }
 
     fun importPayload(payload: String): Int = synchronized(FILE_LOCK) {
-        val events = CountdownStorageCodec.decodeForImport(payload)
-        // A full restore is authoritative: markers for the replaced generation are dropped.
-        writeLocked(CountdownSnapshot(events))
-        events.size
+        val restored = CountdownStorageCodec.decodeSnapshot(payload, enforceImportLimits = true)
+        writeLocked(restored)
+        restored.events.size
     }
 
     fun save(events: List<CountdownEvent>) = synchronized(FILE_LOCK) {

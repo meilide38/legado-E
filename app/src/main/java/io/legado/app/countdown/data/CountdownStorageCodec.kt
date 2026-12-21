@@ -37,7 +37,7 @@ object CountdownStorageSchema {
     const val EXPANDED_RECURRENCE_VERSION = 6
     const val COUNT_MODE_VERSION = 7
     const val OPTIONAL_TIME_VERSION = 8
-    const val SYNC_VERSION = 9
+    const val SYNC_VERSION = 10
     const val CURRENT_VERSION = SYNC_VERSION
 
     fun isSupported(version: Int): Boolean = version in LEGACY_VERSION..CURRENT_VERSION
@@ -132,7 +132,12 @@ object CountdownStorageCodec {
                 add(CountdownTombstone(id, deletedAt))
             }
         }
-        return CountdownSnapshot(events, tombstones)
+        val birthday = root.optJSONObject(KEY_BIRTHDAY)?.let { item ->
+            runCatching {
+                BirthdayProfile(java.time.LocalDateTime.parse(item.getString(KEY_BIRTH_AT)), Instant.parse(item.getString(KEY_UPDATED_AT)))
+            }.getOrElse { throw CountdownDataException(CountdownDataProblem.CORRUPT, it) }
+        }
+        return CountdownSnapshot(events, tombstones, birthday)
     }
 
     fun encodeSnapshot(snapshot: CountdownSnapshot): String {
@@ -147,6 +152,11 @@ object CountdownStorageCodec {
                     put(JSONObject().put(KEY_ID, tombstone.id).put(KEY_DELETED_AT, tombstone.deletedAt.toString()))
                 }
             })
+            .apply {
+                snapshot.birthday?.let { profile ->
+                    put(KEY_BIRTHDAY, JSONObject().put(KEY_BIRTH_AT, profile.birthAt.toString()).put(KEY_UPDATED_AT, profile.updatedAt.toString()))
+                }
+            }
             .toString()
         CountdownValidation.validatePayloadSize(payload)
         return payload
@@ -355,6 +365,8 @@ object CountdownStorageCodec {
     private const val KEY_CREATED_AT = "createdAt"
     private const val KEY_UPDATED_AT = "updatedAt"
     private const val KEY_TOMBSTONES = "tombstones"
+    private const val KEY_BIRTHDAY = "birthday"
+    private const val KEY_BIRTH_AT = "birthAt"
     private const val KEY_DELETED_AT = "deletedAt"
     private const val READ_BUFFER_BYTES = 16 * 1024
     private const val MAX_TOMBSTONES = 500
