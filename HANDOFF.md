@@ -27,17 +27,19 @@
 
 ---
 
-## 2. 当前基线（交接时间：2026-12-22 04:00 GMT+8）
+## 2. 当前基线（交接时间：2026-12-22 04:20 GMT+8）
 
 | 项目 | 状态 |
 | --- | --- |
 | 主分支 | `main` |
 | 交接前最新代码 | `dc3e1665a` — `Add life counter and birthday celebration (#17)`（PR #17，2026-12-21 合并） |
-| 本次功能提交 | `780e0e23548622d0e8f390104947156fdbf40298` — `feat(birthday): 主页展示出生时间并支持长按编辑` |
+| 功能提交 | `780e0e23548622d0e8f390104947156fdbf40298` — `feat(birthday): 主页展示出生时间并支持长按编辑` |
+| PR #18 合并 | `35d0b2bfbfcbc238931a4f6d726c4bb3533df599` — `fix(birthday): guard profile editing until data loads` |
+| 验证修复 | `233754847` 修正 PR #18 中异步结果解构的编译错误；`659fc906c` 为 JVM 单测加入真实 `org.json:json:20240303` 依赖 |
 | 最新 Release | `3.202612220329`（Tag 指向 `dc3e1665a`，APK：`legado_3.202612220329.apk`） |
 | 上一个相关 Release | `3.202612220109`（Tag 指向 `c85cf30cc`，Markdown 备份版；已发布，勿重复触发） |
 | 版本号格式 | `3.YYYYMMDDHHmm`（中国时间）；`versionCode = 1_000_000_000 + 自 2000-01-01 起的分钟数` |
-| 工作流 | 仅 `.github/workflows/signed-release.yml` 一个，名称 `Release APK`，手动 `workflow_dispatch`，仅允许从 `main` 触发 |
+| 工作流 | 仅 `.github/workflows/signed-release.yml` 一个，名称 `Release APK`，手动 `workflow_dispatch`，仅允许从 `main` 触发；临时验证工作流已删除 |
 
 > 版本与 Tag 严格校验：必须高于最新 Tag、versionCode 递增、Tag/Release/APK 文件名/包名/签名一致；同一提交已打 Tag 会拒绝再次发布。
 
@@ -73,21 +75,25 @@
 
 ---
 
-## 5. 已经做过但尚未验证的工作
+## 5. 验证状态
 
-- 本次生日主页改造（提交 `780e0e23`）**尚未完成 Gradle 编译或真机验证**：
-  - 已检查新增字符串在英/中资源中均存在、XML 格式合法、Kotlin 文件无残留异常字符。
-  - **未执行 Gradle 编译 / 单元测试 / 真机运行**，也没有构建 APK。
-  - 代码审查发现：出生档案异步加载期间编辑入口原本可用，可能以默认日期/时间覆盖尚未加载的旧数据；读取失败也会被误显示为“未设置”。\n  - 修复分支 `fix/birthday-load-guard`（提交 `80f0f682`）已将编辑入口默认禁用，只有读取成功后才启用；读取失败时保持禁用并提示数据错误。\n  - 已对提取出的 `BirthdayAge.between` 原算法执行独立 Kotlin/JVM smoke test：日历分段、整日边界、未来时间拒绝均通过；这不是 Android 项目编译或正式 JUnit 任务。\n  - 待验证：完整 Gradle 编译、项目 JUnit、真机长按/编辑/保存/重启持久化、生日当天入口共存、反思页返回、每秒刷新。
-- PR #17 的生日功能已随 Release `3.202612220329` 构建发布，但**真机交互手感未由用户确认**。
+- **已完成（GitHub Actions，用户本次授权）**：
+  - 临时验证工作流运行 `:app:testAppDebugUnitTest :app:assembleAppDebug`，最终 Run `50889511935` 成功（`BUILD SUCCESSFUL in 2m 58s`）。
+  - 单元测试 **19 个全部通过**：`ExampleUnitTest` 1、`JsTest` 7、`BirthdayAgeTest` 4、`CountdownMergeTest` 7，0 失败。
+  - Debug APK 构建成功：`legado_3.202612220416.apk`，SHA-256 `5045ea0cc561f05a51d866165dfe8e151a48d3eea19e8c10ed896810bad16d77`，作为 Actions artifact `app-debug-apk` 保存（未发布）。
+  - Web 资源构建、JDK 17、Gradle、Android SDK 36 / build-tools 36.0.0 安装均通过。
+- **验证中发现并修复的问题**：
+  - PR #18 把 `Result<BirthdayProfile?>` 的 lambda 参数误当作 `CountdownSnapshot`，导致 `:app:compileAppDebugKotlin` 报 `Unresolved reference 'birthday'`；已由 `233754847` 修正为 `profile?.birthAt`。
+  - `BirthdayAgeTest.birthdaySnapshotRoundTripsAndKeepsSchemaNineReadable` 在 JVM 单测中因 `org.json` 使用 android.jar 桩抛出 `RuntimeException`；已由 `659fc906c` 添加 `testImplementation("org.json:json:20240303")` 修复。
+- **仍未验证**：真机长按/编辑/保存/重启持久化、生日当天入口共存、反思页返回、每秒刷新；PR #17 的正式版真机手感也未确认。
 - 此前 Markdown 备份编解码用 Python 复刻做过 6 类用例验证（正常/空/异常/中文特殊字符换行/范介字符/旧 JSON），但那是离线验证，不是 Android 端自动化测试。
 
 ---
 
 ## 6. 当前未完成任务与下一步计划
 
-1. **验证本次改造**：对 `fix/birthday-load-guard` 运行 `:app:testDebugUnitTest` 和 `:app:assembleAppDebug`；本次执行环境无法连接 GitHub 克隆完整仓库，因此尚未完成真实 Gradle 构建。随后真机按第 5 节清单逐项确认。独立 Kotlin/JVM smoke test 已通过，但不能替代项目测试。
-2. 若用户明确要求发布：手动触发 `.github/workflows/signed-release.yml`（从 `main`，环境 `release`），发布新版本；**不要自动触发**。
+1. **真机验证**：Actions 单测与 Debug 构建已通过；下一步由用户在真机安装 Debug APK，按第 5 节“仍未验证”清单逐项确认。
+2. 若用户明确要求发布：手动触发 `.github/workflows/signed-release.yml`（从 `main`，环境 `release`），发布新版本；**不要自动触发**。Debug APK 仅作为 Actions artifact，不是发布产物。
 3. 如发现生日当天隐藏编辑入口回归，优先修 `BirthdayActivity.render()` 中 `editPanel.visibility` 逻辑，保持长按入口始终可用。
 4. 考虑给生日主页格式化/时间计算补 JVM 单元测试，减少纯真机验证成本。
 5. 下一位 AI 开始新任务时：先读本文档 → 查 GitHub 最新状态 → 对照代码 → 实施 → 更新本文档并提交。
@@ -133,7 +139,9 @@
 | 时间（GMT+8） | 事项 | 对应提交 / PR | 验证状态 | 下一位 AI 从哪里继续 |
 | --- | --- | --- | --- | --- |
 | 2026-12-21 19:26 | 生日 / 人生计时基础功能合并 | `dc3e1665a` / PR #17 | 已构建发布 Release `3.202612220329`；真机手感未确认 | 保持 73.48 年/quotes，不重复造轮子 |
-| 2026-12-22 04:00 | 建立长期 `HANDOFF.md`；生日主页改为直接显示出生日期/时间、实时计时、长按编辑并持久化 | 功能提交 `780e0e23`；文档提交 `feb02918` | 静态检查通过；未编译、未真机验证 | 先按第 5 节验证；需要发布时再由用户明确授权触发工作流 |\n| 2026-12-22 | 代码审查修复出生档案加载期间误覆盖风险 | 分支 `fix/birthday-load-guard`，代码提交 `80f0f682`；交接更新提交见最新分支记录 | 独立 Kotlin/JVM smoke test 通过；完整 Gradle / 真机验证未执行 | 先完成项目单元测试与 Debug 构建，再真机验证 |
+| 2026-12-22 04:00 | 建立长期 `HANDOFF.md`；生日主页改为直接显示出生日期/时间、实时计时、长按编辑并持久化 | 功能提交 `780e0e23`；文档提交 `feb02918` | 静态检查通过；当时未编译、未真机验证 | 先按第 5 节验证；需要发布时再由用户明确授权触发工作流 |
+| 2026-12-22 04:04 | 代码审查修复出生档案加载期间误覆盖风险 | PR #18，合并提交 `35d0b2bf` | 独立 Kotlin/JVM smoke test 通过；当时未跑 Gradle | 先完成项目单元测试与 Debug 构建，再真机验证 |
+| 2026-12-22 04:20 | GitHub Actions 验证、修复编译与 JVM 单测问题、单测与 Debug 构建全部通过 | 修复提交 `233754847`、`659fc906c`；临时验证工作流 `c8320de74`（已删除） | Run `50889511935` 成功：19 个单测通过，Debug APK `legado_3.202612220416.apk` 构建成功 | 真机验证；需要发布时再由用户明确授权触发正式工作流 |
 
 ---
 
@@ -145,9 +153,10 @@
 4. **提交**：文档与代码同批或紧接着提交推送；最后向用户说明文档位置、记录了什么、自动同步的边界。
 
 
-## 12. 2026-12-22 工作流恢复记录
+## 12. 2026-12-22 验证与工作流恢复记录
 
-- 用户要求仓库只保留一个 GitHub Actions workflow。临时验证工作流 `.github/workflows/verify-build.yml` 已删除。
-- 删除提交：`8b87e412125df0d429df4faaf524c287c66856e4`。
-- 已重新检查 `.github/workflows/` 目录，目前只剩 `.github/workflows/signed-release.yml`（`Release APK`，手动 `workflow_dispatch`）。
-- 本次仅删除多余 workflow 并恢复单工作流结构；没有运行 Actions、没有触发正式 Release、没有发布 APK，也没有修改签名配置。
+- 用户明确授权本次使用 GitHub Actions 做验证，但禁止正式 Release、发布 APK、修改签名配置和其他功能改造。
+- 为运行单元测试和 Debug 构建，曾临时添加 `.github/workflows/verify-build.yml`（仅 `workflow_dispatch`），先后运行 Run `50887850886`、`50888697494`（失败并修复）、`50889511935`（成功）。
+- 最终 Run `50889511935`：19 个 JVM 单元测试全部通过，`:app:assembleAppDebug` 成功，Debug APK 作为 Actions artifact `app-debug-apk` 保存，**未发布**。
+- 验证工作流已从仓库删除；`.github/workflows/` 目录最终只剩 `.github/workflows/signed-release.yml`（`Release APK`，手动 `workflow_dispatch`）。
+- 全程未触发正式 Release、未发布 APK、未修改签名配置、未做其他功能改造。
