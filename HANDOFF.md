@@ -160,3 +160,13 @@
 - 最终 Run `50889511935`：19 个 JVM 单元测试全部通过，`:app:assembleAppDebug` 成功，Debug APK 作为 Actions artifact `app-debug-apk` 保存，**未发布**。
 - 验证工作流已从仓库删除；`.github/workflows/` 目录最终只剩 `.github/workflows/signed-release.yml`（`Release APK`，手动 `workflow_dispatch`）。
 - 全程未触发正式 Release、未发布 APK、未修改签名配置、未做其他功能改造。
+
+
+## 14. 2026-12-22 Release 失败修复
+
+- 失败运行：Run `50889458677`，触发提交 `4703a98d31e4671c09300ef420d5282f9c01020b`。APK 编译、签名、包名/版本号/证书/zipalign 检查均成功；最终来源保护因 `main` 在构建期间前进而失败，Release 未发布。
+- 根因：最终检查要求远程 `main` 的 HEAD 必须与触发时固定的 `GITHUB_SHA` 完全相等。只要构建期间有新提交进入 `main`（即使只是后续修复或文档提交），就会错误地阻止发布。
+- 修复：提交 `a74ca72a0598028263e29ad1f2660ca0e225d506` 修改唯一工作流 `.github/workflows/signed-release.yml`。最终检查改为验证触发时的 `GITHUB_SHA` 仍是当前 `main` 历史中的祖先：允许 `main` 正常向前推进；若触发提交因强制推送等原因已不属于当前 `main` 历史，仍拒绝发布。
+- 安全边界：构建仍使用触发时固定的提交 SHA，不会悄悄切换到构建期间的新代码；Tag/Release 重复检查、版本校验、签名校验、单 APK 限制均保留。
+- 当前状态：代码已提交到 `main`；尚未运行新的 Actions 验证，尚未触发正式 Release。不得把本次代码修改描述为已通过构建或已发布。
+- 下一步：在用户明确授权后，单独运行正式 Release 工作流验证修复；在此之前不触发发布。
