@@ -52,34 +52,6 @@ jobs:
           fi
           echo "唯一工作流检查通过。"
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 9
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: pnpm
-          cache-dependency-path: modules/web/pnpm-lock.yaml
-
-      # Web 资源会打包进 APK，是 Android 安装包的必要组成部分，不是额外发布产物。
-      - name: Build embedded web assets
-        working-directory: modules/web
-        run: |
-          pnpm install --frozen-lockfile --prefer-offline
-          pnpm build
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v5
-
       - name: Resolve and validate China-time version
         id: version
         shell: bash
@@ -167,6 +139,34 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
           echo "版本：$VERSION；Android versionCode：$VERSION_CODE"
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: modules/web/pnpm-lock.yaml
+
+      # Web 资源会打包进 APK，是 Android 安装包的必要组成部分，不是额外发布产物。
+      - name: Build embedded web assets
+        working-directory: modules/web
+        run: |
+          pnpm install --frozen-lockfile --prefer-offline
+          pnpm build
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
 
       - name: Install only missing Android SDK packages
         shell: bash
@@ -314,7 +314,7 @@ jobs:
             echo "::error::GitHub Release 已存在：$VERSION"
             exit 1
           fi
-          git fetch --tags origin
+          git fetch origin main --tags
           already_released=$(git tag --points-at "$GITHUB_SHA" '3.*' | head -n 1)
           if [ -n "$already_released" ]; then
             echo "::error::当前提交已被其他发布任务发布（Tag：$already_released）"
@@ -324,7 +324,6 @@ jobs:
           # 前进，只要本次构建提交仍是 main 历史中的祖先；这样发布的是明确、
           # 可追溯的代码快照，而不是因为后续提交（例如文档更新）误判为构建失败。
           # 若 main 被强制改写、触发提交已不属于当前 main 历史，则仍拒绝发布。
-          git fetch origin main --tags
           if ! git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD; then
             echo "::error::本次构建提交已不属于当前 main 分支历史（可能发生强制推送），拒绝发布。"
             exit 1
