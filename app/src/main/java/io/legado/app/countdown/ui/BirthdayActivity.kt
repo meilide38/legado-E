@@ -101,6 +101,7 @@ class BirthdayActivity : BaseActivity() {
         val birthdayToday = birthAt?.let { it.monthValue == today.monthValue && it.dayOfMonth == today.dayOfMonth } == true
         birthdayTitle.visibility = if (birthdayToday) android.view.View.VISIBLE else android.view.View.GONE
         birthdaySubtitle.visibility = if (birthdayToday) android.view.View.VISIBLE else android.view.View.GONE
+        editPanel.visibility = if (birthdayToday) android.view.View.GONE else android.view.View.VISIBLE
         renderAge()
         renderEditor()
         handler.removeCallbacks(tick)

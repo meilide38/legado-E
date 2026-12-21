@@ -135,6 +135,10 @@ object CountdownStorageCodec {
                 add(CountdownTombstone(id, deletedAt))
             }
         }
+        val rawBirthday = root.opt(KEY_BIRTHDAY)
+        if (rawBirthday != null && rawBirthday !== JSONObject.NULL && rawBirthday !is JSONObject) {
+            throw CountdownDataException(CountdownDataProblem.CORRUPT)
+        }
         val birthday = root.optJSONObject(KEY_BIRTHDAY)?.let { item ->
             runCatching {
                 BirthdayProfile(java.time.LocalDateTime.parse(item.getString(KEY_BIRTH_AT)), Instant.parse(item.getString(KEY_UPDATED_AT)))
