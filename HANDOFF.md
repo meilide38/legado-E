@@ -143,3 +143,11 @@
 2. **过程**：技术细节自行决定；不要把方案选择反复抛给用户；不要擅自触发 Release。
 3. **结束**：在本文档追加/更新：新需求、已完成修改、提交与 PR、验证/未验证项、未解决问题、下一步。
 4. **提交**：文档与代码同批或紧接着提交推送；最后向用户说明文档位置、记录了什么、自动同步的边界。
+
+
+## 12. 2026-12-22 工作流恢复记录
+
+- 用户要求仓库只保留一个 GitHub Actions workflow。临时验证工作流 `.github/workflows/verify-build.yml` 已删除。
+- 删除提交：`8b87e412125df0d429df4faaf524c287c66856e4`。
+- 已重新检查 `.github/workflows/` 目录，目前只剩 `.github/workflows/signed-release.yml`（`Release APK`，手动 `workflow_dispatch`）。
+- 本次仅删除多余 workflow 并恢复单工作流结构；没有运行 Actions、没有触发正式 Release、没有发布 APK，也没有修改签名配置。
