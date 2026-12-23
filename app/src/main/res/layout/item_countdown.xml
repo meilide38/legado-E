@@ -93,7 +93,7 @@
         android:paddingEnd="4dp"
         android:textColor="@color/accent_text"
         android:textSize="11sp"
-        android:textStyle="medium" />
+        android:fontFamily="sans-serif-medium" />
 
     <ImageView
         android:id="@+id/eventArrival"
