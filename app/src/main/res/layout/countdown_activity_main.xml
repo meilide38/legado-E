@@ -102,6 +102,19 @@
             android:text="☁↓"
             android:textColor="@color/foreground"
             android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/homeLayoutToggle"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="2dp"
+            android:background="@drawable/icon_button"
+            android:contentDescription="@string/countdown_layout_compact"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="≡"
+            android:textColor="@color/foreground"
+            android:textSize="20sp" />
     </LinearLayout>
 
     <TextView
