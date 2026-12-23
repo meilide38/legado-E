@@ -80,6 +80,17 @@ class CountdownMarkdownBodyTest {
     }
 
     @Test
+    fun optionalSubtitleRoundTripsAndOldEventsDefaultToEmpty() {
+        val withSubtitle = event("正文").copy(subtitle = "阶段目标")
+        val encoded = CountdownStorageCodec.encodeSnapshot(CountdownSnapshot(listOf(withSubtitle)))
+        assertEquals("阶段目标", CountdownStorageCodec.decodeSnapshot(encoded).events.single().subtitle)
+
+        val legacy = JSONObject(encoded)
+        legacy.getJSONArray("events").getJSONObject(0).remove("subtitle")
+        assertEquals("", CountdownStorageCodec.decodeSnapshot(legacy.toString()).events.single().subtitle)
+    }
+
+    @Test
     fun bodyLimitIsFiveHundredKilobytesPerEvent() {
         val allowed = "a".repeat(CountdownValidation.MAX_BODY_BYTES)
         CountdownStorageCodec.encodeSnapshot(CountdownSnapshot(listOf(event(allowed))))
