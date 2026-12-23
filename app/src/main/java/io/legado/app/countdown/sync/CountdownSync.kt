@@ -45,7 +45,7 @@ object CountdownSync {
     private var pending: Runnable? = null
     private const val DOWNLOAD_SYNC_TRIGGER_DELAY_MS = 60L
     private const val UPLOAD_SYNC_TRIGGER_DELAY_MS = 60L
-    private const val DEFAULT_MUTATION_SYNC_DELAY_MS = maxOf(DOWNLOAD_SYNC_TRIGGER_DELAY_MS, UPLOAD_SYNC_TRIGGER_DELAY_MS)
+    private val DEFAULT_MUTATION_SYNC_DELAY_MS = maxOf(DOWNLOAD_SYNC_TRIGGER_DELAY_MS, UPLOAD_SYNC_TRIGGER_DELAY_MS)
     private const val RETRY_SYNC_DELAY_MS = 15_000L
 
     fun isAvailable(): Boolean = runCatching { AppWebDav.isOk }.getOrDefault(false)
