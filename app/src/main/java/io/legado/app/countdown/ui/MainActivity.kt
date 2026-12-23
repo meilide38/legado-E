@@ -268,6 +268,7 @@ class MainActivity : BaseActivity() {
         CountdownIo.submit(
             task = { CountdownMarkdownCodec.encode(repository.exportPayload()) },
             onComplete = { result ->
+                if (isFinishing || isDestroyed) return@submit
                 findViewById<View>(R.id.homeExportButton).isEnabled = backupFlow.stage == BackupFlow.Stage.IDLE
                 result.onSuccess { document ->
                     val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
@@ -437,7 +438,7 @@ class MainActivity : BaseActivity() {
     private fun applyView() {
         val needle = searchQuery.trim()
         val visible = allEvents.filter { event ->
-            needle.isEmpty() || event.title.contains(needle, ignoreCase = true)
+            needle.isEmpty() || event.title.contains(needle, ignoreCase = true) || event.subtitle.contains(needle, ignoreCase = true)
         }
         adapter.submit(CountdownEventOrder.sortedForDisplay(visible, renderedToday), renderedToday)
         if (allEvents.isNotEmpty()) {
