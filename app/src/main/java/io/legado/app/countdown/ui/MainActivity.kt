@@ -68,8 +68,6 @@ class MainActivity : BaseActivity() {
     private var backupConfirmation: AlertDialog? = null
     private var activityResumed = false
     private var lastBackPressedAt = 0L
-    private var birthdayScreenShown = false
-    private var birthdayCheckDate: LocalDate = LocalDate.now()
 
     private data class RetainedState(
         val eventActionsSession: HomeEventActions.Session,
@@ -97,7 +95,6 @@ class MainActivity : BaseActivity() {
                     if (!activityResumed || isFinishing || isDestroyed) return@requestSync
                     if (result?.getOrNull()?.appliedLocally == true) {
                         refreshTemporalState(CountdownTime.snapshot())
-                        maybeOpenBirthdayScreen()
                     }
                 }
             }
@@ -170,7 +167,6 @@ class MainActivity : BaseActivity() {
         upload.contentDescription = getString(R.string.countdown_webdav_upload) + "，" + getString(R.string.countdown_backup_long_press)
         restore.contentDescription = getString(R.string.countdown_webdav_restore) + "，" + getString(R.string.countdown_backup_long_press)
         renderHomeBackupTimes()
-        findViewById<View>(R.id.birthdayCounterButton).setOnClickListener { startActivity(Intent(this, BirthdayActivity::class.java)) }
     }
 
     override fun onRetainNonConfigurationInstance(): Any = RetainedState(eventActions.session, backupFlow)
@@ -179,7 +175,6 @@ class MainActivity : BaseActivity() {
         super.onResume()
         activityResumed = true
         clockVisible = true
-        maybeOpenBirthdayScreen()
         if (LanguageManager.currentLanguageTag(this) != renderedLanguage) {
             recreate()
             return
@@ -304,29 +299,6 @@ class MainActivity : BaseActivity() {
                     if (activityResumed) window.decorView.post { renderBackupFlow() }
                 }
             }
-    }
-
-    private fun maybeOpenBirthdayScreen() {
-        val today = LocalDate.now()
-        if (today != birthdayCheckDate) {
-            birthdayCheckDate = today
-            birthdayScreenShown = false
-        }
-        if (birthdayScreenShown || isFinishing || isDestroyed) return
-        birthdayScreenShown = true
-        CountdownIo.submit(
-            task = { repository.loadSnapshot().birthday },
-            onComplete = { result ->
-                if (!activityResumed || isFinishing || isDestroyed) {
-                    birthdayScreenShown = false
-                    return@submit
-                }
-                val birthday = result.getOrNull()
-                if (birthday != null && birthday.birthAt.monthValue == today.monthValue && birthday.birthAt.dayOfMonth == today.dayOfMonth) {
-                    startActivity(Intent(this, BirthdayActivity::class.java).putExtra(BirthdayActivity.EXTRA_BIRTHDAY_CELEBRATION, true))
-                } else birthdayScreenShown = false
-            },
-        )
     }
 
     private fun refreshTemporalState(snapshot: CountdownTimeSnapshot) {
@@ -624,7 +596,7 @@ class MainActivity : BaseActivity() {
         const val REQUEST_EXPORT = 5101
         const val REQUEST_IMPORT = 5102
         const val BACK_EXIT_WINDOW_MS = 2_000L
-        const val SYNC_POLL_INTERVAL_MS = 200L
+        const val SYNC_POLL_INTERVAL_MS = 60L
         const val STATE_LANGUAGE_FOCUS = "language_focus"
         const val STATE_LANGUAGE_ACCESSIBILITY_FOCUS = "language_accessibility_focus"
     }
