@@ -269,7 +269,7 @@ class EditorActivity : BaseActivity() {
         }
         savedInstanceState?.let(::restoreEditorState)
         titleInput.filters = titleInput.filters + InputFilter.LengthFilter(CountdownValidation.MAX_TITLE_LENGTH)
-        subtitleInput.filters = subtitleInput.filters + InputFilter.LengthFilter(80)
+        subtitleInput.filters = subtitleInput.filters + InputFilter.LengthFilter(CountdownValidation.MAX_SUBTITLE_LENGTH)
 
         renderTypeGrid()
         renderIconControl()
