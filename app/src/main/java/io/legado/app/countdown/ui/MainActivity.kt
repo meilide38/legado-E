@@ -504,7 +504,7 @@ class MainActivity : BaseActivity() {
             .setTitle(R.string.countdown_confirm_upload_title)
             .setMessage(R.string.countdown_confirm_upload_message)
             .setNegativeButton(R.string.action_cancel, null)
-            .setPositiveButton(R.string.backup_export) { _, _ -> performWebDavUpload() }
+            .setPositiveButton(R.string.countdown_confirm_upload_action) { _, _ -> performWebDavUpload() }
             .show()
     }
 
