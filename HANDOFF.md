@@ -32,12 +32,13 @@
 | 项目 | 状态 |
 | --- | --- |
 | 主分支 | `main` |
-| 交接前最新代码 | `dc3e1665a` — `Add life counter and birthday celebration (#17)`（PR #17，2026-12-21 合并） |
-| 功能提交 | `780e0e23548622d0e8f390104947156fdbf40298` — `feat(birthday): 主页展示出生时间并支持长按编辑` |
-| PR #18 合并 | `35d0b2bfbfcbc238931a4f6d726c4bb3533df599` — `fix(birthday): guard profile editing until data loads` |
-| 验证修复 | `233754847` 修正 PR #18 中异步结果解构的编译错误；`659fc906c` 为 JVM 单测加入真实 `org.json:json:20240303` 依赖 |
-| 最新 Release | `3.202612220329`（Tag 指向 `dc3e1665a`，APK：`legado_3.202612220329.apk`） |
-| 上一个相关 Release | `3.202612220109`（Tag 指向 `c85cf30cc`，Markdown 备份版；已发布，勿重复触发） |
+| 当前最新代码 | `f4d09869294833d926fd4ebf241626f56bd9d453` — `Allow countdown event titles up to 500 KiB (#22)`（PR #22，已合并） |
+| PR #19 | `3802440a8aa8c6ef9d75953898d34336193f7a84` — 倒数日界面与备份相关改造；**该 PR 同时移除了此前生日/人生反思页面及入口**，不可再按旧记录认定这些页面当前可用 |
+| PR #20 | `3f570f8f8db9168943d78ba63655584a6fe04b0c` — 补齐倒数日强调文字颜色资源 |
+| PR #21 | `cb3d0ff8d1e94a976bf03c19f50903861e80b8eb` — 补齐 `CountdownMarkdownCodec` import |
+| PR #22 | `f4d09869294833d926fd4ebf241626f56bd9d453` — 倒数日标题上限提高到 500 KiB（按 UTF-8 字节计算） |
+| 最新 Release | `3.202612231703`（Run `51293120557` / #81 成功；APK：`legado_3.202612231703.apk`） |
+| 最近两次失败运行 | Run `51310870122` / #82、`51311396631` / #83；均因当前提交已发布过而被重复发布保护拦截，**不是 APK 编译失败** |
 | 版本号格式 | `3.YYYYMMDDHHmm`（中国时间）；`versionCode = 1_000_000_000 + 自 2000-01-01 起的分钟数` |
 | 工作流 | 仅 `.github/workflows/signed-release.yml` 一个，名称 `Release APK`，手动 `workflow_dispatch`，仅允许从 `main` 触发；临时验证工作流已删除 |
 
@@ -51,8 +52,7 @@
 | --- | --- | --- |
 | 倒数日 Markdown 手动备份 | `app/src/main/java/io/legado/app/countdown/data/CountdownMarkdownCodec.kt`、`data/BackupFlow.kt`、`data/CountdownStorageCodec.kt`、`ui/MainActivity.kt` | 手动导出/导入使用 `.md`；Markdown 概览表格 + ` ```countaway-json ` 代码块承载完整 JSON，保证无损往返；兼容旧 JSON 导入。**WebDAV 与内部存储仍为 JSON，不要改成 Markdown。** |
 | 倒数日 WebDAV 近实时同步 | `data/CountdownSync.kt`、`webdav/WebDavBackupScheduler.kt`、`webdav/WebDavBackupEngine.kt`、`ui/MainActivity.kt` | 前台轮询约 500ms（PR #12/#13/#15）；`CountdownMerge.kt` 按 `updatedAt` 合并生日与事件，删除用 tombstone。 |
-| 生日 / 人生计时基础 | `data/BirthdayAge.kt`、`data/CountdownSnapshot.kt`（`BirthdayProfile`）、`data/CountdownRepository.kt#saveBirthday`、`data/CountdownStorageCodec.kt`（`birthday` 字段）、`data/CountdownMerge.kt`、`ui/MainActivity.kt` | 出生时间以 `LocalDateTime` 持久化；导入导出、WebDAV 同步、合并均包含生日；`MainActivity` 有入口按钮，并在生日当天自动打开庆祝页（每天一次）。 |
-| 生日主页与庆祝页 | `ui/BirthdayActivity.kt`、`res/values/countdown_strings.xml`、`res/values-zh-rCN/countdown_strings.xml` | PR #17 引入；庆祝文案、生日当天动画、73.48 年参考值、世界银行链接、两条语录在“继续”进入的反思页中。 |
+| 生日 / 人生计时（历史实现） | `data/BirthdayAge.kt`、`data/CountdownSnapshot.kt`、`data/CountdownRepository.kt`、`data/CountdownStorageCodec.kt`、`data/CountdownMerge.kt` | 生日数据模型及部分存储/同步逻辑曾由 PR #17/#18 引入；但 PR #19 移除了生日/人生反思页面及入口。**当前不要向用户声称生日主页、庆祝页或反思页仍可访问**；如需恢复，先核对 `main` 实际代码并作为新需求处理。 |
 | 本次改造：生日主页重排 | `ui/BirthdayActivity.kt`（提交 `780e0e23`） | 主卡片直接显示出生年月日、出生时:分:秒；下方实时显示“已来到世界 X 岁 X 月 X 天 + 时分秒 + 总天数”；新增“长按编辑出生信息”入口；长按展开内联编辑器（日期/时间/秒数/取消/保存），保存后写回仓库并触发 WebDav 同步；反思页保留并新增“返回”。 |
 | APK 发布 | `.github/workflows/signed-release.yml` | 单一工作流；详见第 7 节。 |
 
@@ -190,3 +190,58 @@
 - **当前未能启动**：本次可用 GitHub 连接器只提供工作流/运行记录读取、文件更新及失败任务重跑等操作；没有创建 `workflow_dispatch` 运行的写入接口。通用 `fetch` 明确仅支持 GET，不能用于 POST 启动工作流。没有调用不受支持的接口，也没有假称已开始构建。
 - 状态：本次没有产生新的 Actions Run ID，没有构建 APK，也没有创建 Release。用户已授权发布，不需要再次征求发布许可；后续只需获得可用的 GitHub Actions workflow dispatch 能力即可启动。
 - 下一步：启用/提供支持 GitHub Actions `workflow_dispatch` 的连接器操作后，直接从 `main` 启动本工作流（版本输入留空，按工作流规则自动生成），跟踪运行至结束，验证 GitHub Release 与 APK 资产，并向用户交付安装包。不要创建第二个 workflow，也不要重复构建。
+
+
+## 17. 2026-12-24 外部 UI 设计参考资源：Stringers
+
+用户提供并希望纳入项目长期交接的设计资源。它作为**设计参考库**使用，不代表本项目已经安装 Skill、引入依赖或采用其中任何一套品牌风格。
+
+### 17.1 资源入口
+
+- 品牌设计画廊：<https://stringers.io/brands/>
+- GitHub 仓库：<https://github.com/komako-workshop/stringers>
+- 项目介绍文章：<https://blog.bnoai.com/docs/get-money/ai/ai-agent/stringers-indie-app-full-process-skill>
+- 用户提供的 Skill 安装命令：
+  `npx skills add komako-workshop/stringers`
+
+### 17.2 用户提供的资源规模说明
+
+据用户提供的项目介绍，资源包括：
+
+| 资源 | 参考用途 |
+| --- | --- |
+| 300+ 品牌设计规范 | 研究品牌配色、字体、排版、组件和整体视觉语言 |
+| 301 套原创 UI 风格 | App 页面布局与视觉方向参考 |
+| 100 套原生动效 | 交互反馈、过渡和动效参考 |
+| 166 套付费墙 | 商业化界面结构参考 |
+| 1000 款商店页 | 应用商店展示与 ASO 参考 |
+| 814 条广告视频拆解 | 广告创意和产品表达参考 |
+
+**核验边界：** 上述数量来自用户提供的介绍材料，本次写入交接文档时未逐项核验仓库内容、数量或 Skill 当前安装兼容性。后续 AI 如需引用具体数量或使用某个资源，应先检查仓库当前内容与对应文件，不要把这些数字当作永久不变的事实。
+
+### 17.3 在 legado-E 中的使用方式
+
+1. **先明确页面任务**：先说明页面服务什么功能、主要信息层级和用户操作，再选择参考品牌；不要只因某个品牌好看就整页照搬。
+2. **提取设计语言**：从参考中提取颜色系统（主色/背景/文字/状态色）、字体与字号层级、间距、圆角、边框、阴影、图标、组件结构及交互状态，必要时整理为项目自己的 `DESIGN.md`。
+3. **转译为 Android 原生规范**：把参考转换成项目现有 Android 主题、颜色资源、Typography、尺寸/间距、Shape 和原生组件状态；不要把网页 CSS、SwiftUI 或 Expo 代码直接照搬进 Kotlin/View 项目。
+4. **优先复用现有架构**：先检查现有主题资源、颜色资源、字符串资源和页面组件；避免为单个页面额外引入庞大 UI 框架或重复造组件。
+5. **保持功能正确**：视觉改造不能破坏现有阅读、倒数日、备份、WebDAV、无障碍、深浅色主题和数据兼容行为。视觉参考与功能实现分开审查。
+6. **尊重品牌边界**：学习设计语言，不复制品牌 Logo、专有插画、受保护图片或整套产品界面；项目最终应形成适合 legado-E 的独立视觉系统。
+7. **提交时说明依据**：在 PR 描述中写清楚参考了哪些设计特征、实际改动了哪些页面/资源，以及如何验证；不要只写“参考某品牌优化 UI”。
+
+### 17.4 给后续 AI 的执行提示
+
+当用户要求重新设计页面时，可先从 Stringers 选取一到两个相关参考，归纳成可执行的设计 token 与组件规则，再在 legado-E 的原生 Android 技术栈中实现。**参考资料是输入，不是实现结果；必须以本项目现有代码、用户明确要求和可验证行为为准。**
+
+本次仅把资源与使用方法写入交接文档；未安装 Skill、未引入第三方依赖、未修改应用 UI，也未宣称已验证该 Skill。
+
+
+## 18. 2026-12-24 当前状态校准与 Release 结果
+
+- 当前 `main` HEAD：`f4d09869294833d926fd4ebf241626f56bd9d453`（PR #22 合并提交）。
+- PR #19、#20、#21、#22 均已合并；PR #22 将倒数日标题上限调整为 500 KiB，按 UTF-8 字节数校验，并增加边界测试代码。
+- Release Run `51293120557`（#81）成功：版本校验、Web 资源构建、JDK/Gradle/Android SDK、正式签名 APK 构建、包名/版本/签名/对齐校验、Release 发布及发布后校验均成功。
+- 已核实 Release Tag：`3.202612231703`；资产：`legado_3.202612231703.apk`，大小 26,151,149 bytes。
+- 随后的 Run `51276613955`（#79）和 Run `51310870122`（#82）、`51311396631`（#83）中，#82/#83 在版本检查阶段因同一提交已经有 Tag `3.202612231703` 而主动失败；没有进入 APK 构建步骤。不要把这两次失败描述成代码编译失败，也不要为此删除重复发布保护。
+- 第 16 节关于当时无法启动 workflow_dispatch、尚无新 Run 的记录是历史状态；**现已被本节后续成功发布结果取代**。
+- 本次交接更新只增加 Stringers 设计资源说明并校准状态；不修改 Android 代码、不修改唯一 Release workflow、不触发新的构建。
