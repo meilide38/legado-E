@@ -11,7 +11,7 @@ object CountdownMarkdownCodec {
     const val MAX_DOCUMENT_BYTES = Int.MAX_VALUE
 
     private const val TITLE = "# 倒数日备份"
-    private const val FORMAT_NAME = "CountAway Markdown v1"
+    private const val FORMAT_NAME = "CountAway Markdown v2"
     private const val FENCE_OPEN = "```countaway-json"
     private const val FENCE_CLOSE = "```"
     private const val KEY_EVENTS = "events"
