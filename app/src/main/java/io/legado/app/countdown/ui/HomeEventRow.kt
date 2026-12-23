@@ -89,7 +89,7 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
             sectionLabel.measure(exact(0), exact(0))
             sectionLine.measure(exact(0), exact(0))
         }
-        icon.measure(exact(dp(48)), exact(dp(48)))
+        icon.measure(exact(if (compactRows) 0 else dp(48)), exact(if (compactRows) 0 else dp(48)))
         arrival.measure(exact(dp(18)), exact(dp(18)))
         val actionWidth = if (actions.visibility == View.GONE) 0 else dp(20)
         val actionHeight = if (actions.visibility == View.GONE) 0 else dp(48)
@@ -113,7 +113,7 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
         // The count tile never changes width in response to an event or status.
         wideText = !compactRows && (leftWidth < dp(80) || (wordWidth > leftWidth && wordWidth <= inner))
         val textArea = if (wideText) inner else leftWidth
-        val besideIcon = (textArea - dp(60)).coerceAtLeast(1)
+        val besideIcon = if (compactRows) textArea else (textArea - dp(60)).coerceAtLeast(1)
         stackedIcon = !compactRows && (besideIcon < dp(64) || wordWidth > besideIcon)
         val textWidth = if (stackedIcon) textArea else besideIcon
         // Measure actual line count before selecting the responsive layout.
@@ -143,7 +143,7 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
                 dp(3) + timeDetail.measuredHeight else 0
         val metaHeight = if (meta.visibility == View.VISIBLE && !timedMetaFullWidth) dp(3) + meta.measuredHeight else 0
         val textHeight = title.measuredHeight + metaHeight + inlineDetailHeight
-        leftHeight = if (stackedIcon) dp(48 + 8) + textHeight else max(dp(48), textHeight)
+        leftHeight = if (stackedIcon) dp(48 + 8) + textHeight else max(if (compactRows) 0 else dp(48), textHeight)
         upperHeight = if (wideText) leftHeight + dp(8) + tileHeight else max(leftHeight, tileHeight)
         metaBandHeight = if (timedMetaFullWidth) dp(3) + meta.measuredHeight else 0
         val timedBandHeight =
@@ -174,7 +174,7 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
         val textHeight = title.measuredHeight + metaHeight + inlineDetailHeight
         place(icon, 0, if (stackedIcon) leftY else leftY + (leftHeight - icon.measuredHeight) / 2)
         val textY = if (stackedIcon) leftY + dp(56) else leftY + (leftHeight - textHeight) / 2
-        val textStart = if (stackedIcon) 0 else dp(60)
+        val textStart = if (stackedIcon || compactRows) 0 else dp(60)
         place(title, textStart, textY)
         if (meta.visibility != View.VISIBLE) {
             meta.layout(0, 0, 0, 0)
