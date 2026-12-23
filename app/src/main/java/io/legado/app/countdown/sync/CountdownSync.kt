@@ -11,6 +11,7 @@ import io.legado.app.countdown.data.CountdownSnapshot
 import io.legado.app.countdown.data.CountdownStorageCodec
 import io.legado.app.help.AppWebDav
 import io.legado.app.countdown.webdav.WebDavStore
+import io.legado.app.countdown.webdav.WebDavClient
 import kotlinx.coroutines.runBlocking
 import java.time.Instant
 import java.util.concurrent.Executors
@@ -115,44 +116,95 @@ object CountdownSync {
         if (!AppWebDav.isOk) throw IllegalStateException("WEBDAV_NOT_CONFIGURED")
         val app = context.applicationContext
         val repository = CountdownRepository(app)
-        val local = repository.loadSnapshot()
-        val remotePayload = AppWebDav.downloadCountdown()
-        val remote = remotePayload?.let { CountdownStorageCodec.decodeSnapshot(CountdownMarkdownCodec.decode(it)) }
-            ?: CountdownSnapshot(emptyList())
-        val remoteIsMarkdown = remotePayload?.trimStart()?.startsWith("# 倒数日备份") == true
+        val config = WebDavStore.read(app).config
+            ?: throw WebDavClient.WebDavException(WebDavClient.Failure.CONFIG)
+        val client = WebDavClient(config)
 
-        val merged = if (remotePayload == null) {
-            local
-        } else {
-            CountdownMerge.merge(local, remote, Instant.now())
+        // Re-read both sides after any compare-and-set conflict. Never write a merge
+        // based on a local snapshot that changed while the network request was running.
+        repeat(MAX_SYNC_ATTEMPTS) {
+            val remoteDocument = downloadRemote(client)
+            val local = repository.loadSnapshot()
+            val remotePayload = remoteDocument?.content
+            val remote = remotePayload?.let {
+                CountdownStorageCodec.decodeSnapshot(CountdownMarkdownCodec.decode(it))
+            } ?: CountdownSnapshot(emptyList())
+            val remoteIsMarkdown = remotePayload?.trimStart()?.startsWith("# 倒数日备份") == true
+
+            val merged = if (remotePayload == null) local else CountdownMerge.merge(local, remote, Instant.now())
+
+            if (!repository.applySyncedSnapshotIfUnchanged(local, merged)) {
+                return@repeat
+            }
+
+            val localChanged = local != merged
+            if (localChanged) {
+                CountdownMutations(app).reconcile()
+            }
+
+            val remoteChanged = remoteDocument == null ||
+                remoteDocument.fileName != WebDavClient.FILE_NAME ||
+                !remoteIsMarkdown ||
+                !CountdownMerge.sameContent(merged, remote)
+            if (remoteChanged) {
+                val payload = CountdownMarkdownCodec.encode(CountdownStorageCodec.encodeSnapshot(merged))
+                if (!uploadRemoteIfUnchanged(client, remoteDocument, payload)) {
+                    return@repeat
+                }
+            }
+
+            val syncedAt = System.currentTimeMillis()
+            runCatching {
+                WebDavStore.update(app) { state ->
+                    state.copy(
+                        savedRevision = if (remoteChanged) state.dirtyRevision else state.savedRevision,
+                        lastVerified = if (remoteChanged) syncedAt else state.lastVerified,
+                        lastUploadedAt = if (remoteChanged) syncedAt else state.lastUploadedAt,
+                        lastSyncAt = syncedAt,
+                        lastError = null,
+                        retryCount = 0,
+                    )
+                }
+            }
+            lastSyncAt = syncedAt
+            lastError = null
+            return Outcome(remoteChanged, localChanged, merged.events.size)
         }
 
-        val localChanged = !CountdownMerge.sameContent(merged, local)
-        if (localChanged) {
-            repository.applySyncedSnapshot(merged)
-            CountdownMutations(app).reconcile()
-        }
+        throw WebDavClient.WebDavException(WebDavClient.Failure.BUSY, 412)
+    }
 
-        val remoteChanged = remotePayload == null || !remoteIsMarkdown || !CountdownMerge.sameContent(merged, remote)
-        if (remoteChanged) {
-            AppWebDav.uploadCountdown(CountdownMarkdownCodec.encode(CountdownStorageCodec.encodeSnapshot(merged)))
-        }
+    private data class RemoteDocument(
+        val fileName: String,
+        val content: String,
+        val etag: String?,
+    )
 
-        val syncedAt = System.currentTimeMillis()
-        runCatching {
-            WebDavStore.update(app) { state ->
-                state.copy(
-                    savedRevision = if (remoteChanged) state.dirtyRevision else state.savedRevision,
-                    lastVerified = if (remoteChanged) syncedAt else state.lastVerified,
-                    lastUploadedAt = if (remoteChanged) syncedAt else state.lastUploadedAt,
-                    lastSyncAt = syncedAt,
-                    lastError = null,
-                    retryCount = 0,
-                )
+    private fun downloadRemote(client: WebDavClient): RemoteDocument? {
+        for (name in listOf(WebDavClient.FILE_NAME, WebDavClient.LEGACY_FILE_NAME)) {
+            try {
+                val remote = client.downloadWithEtag(name)
+                return RemoteDocument(name, remote.content, remote.etag)
+            } catch (error: WebDavClient.WebDavException) {
+                if (error.failure != WebDavClient.Failure.NOT_FOUND) throw error
             }
         }
-        lastSyncAt = syncedAt
-        lastError = null
-        return Outcome(remoteChanged, localChanged, merged.events.size)
+        return null
     }
+
+    /** Conditional writes prevent one device from overwriting a newer remote document. */
+    private fun uploadRemoteIfUnchanged(
+        client: WebDavClient,
+        remote: RemoteDocument?,
+        payload: String,
+    ): Boolean {
+        if (remote == null || remote.fileName != WebDavClient.FILE_NAME) {
+            return client.uploadIfAbsent(WebDavClient.FILE_NAME, payload)
+        }
+        val etag = remote.etag
+            ?: throw WebDavClient.WebDavException(WebDavClient.Failure.BUSY, 412)
+        return client.uploadIfMatch(WebDavClient.FILE_NAME, payload, etag)
+    }
+
+    private const val MAX_SYNC_ATTEMPTS = 5
 }

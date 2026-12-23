@@ -3,6 +3,7 @@ package io.legado.app.countdown.webdav
 import android.net.Uri
 import android.util.Base64
 import java.io.IOException
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.charset.StandardCharsets
@@ -48,7 +49,7 @@ internal class WebDavClient(private val config: WebDavStore.Config) {
         val connection = open(fileUrl(fileName), "PUT")
         connection.doOutput = true
         connection.setRequestProperty("If-None-Match", "*")
-        connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+        connection.setRequestProperty("Content-Type", contentType(fileName))
         val bytes = payload.toByteArray(StandardCharsets.UTF_8)
         connection.setFixedLengthStreamingMode(bytes.size)
         try {
@@ -70,7 +71,7 @@ internal class WebDavClient(private val config: WebDavStore.Config) {
         val connection = open(fileUrl(fileName), "PUT")
         connection.doOutput = true
         connection.setRequestProperty("If-Match", etag)
-        connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+        connection.setRequestProperty("Content-Type", contentType(fileName))
         val bytes = payload.toByteArray(StandardCharsets.UTF_8)
         connection.setFixedLengthStreamingMode(bytes.size)
         try {
@@ -94,15 +95,11 @@ internal class WebDavClient(private val config: WebDavStore.Config) {
         try {
             requireSuccess(connection)
             val etag = connection.getHeaderField("ETag")
+            if (connection.contentLengthLong > MAX_DOWNLOAD_BYTES) {
+                throw WebDavException(Failure.SERVER, 413)
+            }
             val bytes = connection.inputStream.use { stream ->
-                val buffer = ByteArray(16 * 1024)
-                val out = java.io.ByteArrayOutputStream()
-                while (true) {
-                    val read = stream.read(buffer)
-                    if (read < 0) break
-                    out.write(buffer, 0, read)
-                }
-                out.toByteArray()
+                readBounded(stream, MAX_DOWNLOAD_BYTES)
             }
             return RemoteFile(String(bytes, StandardCharsets.UTF_8), etag)
         } finally {
@@ -210,6 +207,33 @@ internal class WebDavClient(private val config: WebDavStore.Config) {
         const val LEGACY_FILE_NAME = "countaways.json"
         private const val CONNECT_TIMEOUT_MS = 15_000
         private const val READ_TIMEOUT_MS = 30_000
+        internal const val MAX_DOWNLOAD_BYTES = 16 * 1024 * 1024
+
+        internal fun readBounded(input: InputStream, maxBytes: Int): ByteArray {
+            require(maxBytes >= 0)
+            val output = java.io.ByteArrayOutputStream(minOf(maxBytes, 16 * 1024))
+            val buffer = ByteArray(16 * 1024)
+            var total = 0
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                if (count == 0) {
+                    val single = input.read()
+                    if (single < 0) break
+                    if (total == maxBytes) throw WebDavException(Failure.SERVER, 413)
+                    output.write(single)
+                    total++
+                    continue
+                }
+                if (total > maxBytes - count) {
+                    throw WebDavException(Failure.SERVER, 413)
+                }
+                output.write(buffer, 0, count)
+                total += count
+            }
+            return output.toByteArray()
+        }
+
         private fun contentType(fileName: String): String =
             if (fileName.endsWith(".md", ignoreCase = true)) "text/markdown; charset=utf-8"
             else "application/json; charset=utf-8"
