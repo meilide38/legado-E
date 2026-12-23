@@ -5,8 +5,7 @@ import java.time.Instant
 
 /**
  * Converts the canonical JSON backup document into a readable Markdown (.md) file and back.
- * The internal storage format and WebDAV sync stay JSON; only the user-facing local
- * export/import document is Markdown.
+ * Local storage remains JSON; exports and WebDAV synchronization use Markdown.
  */
 object CountdownMarkdownCodec {
     const val MAX_DOCUMENT_BYTES = Int.MAX_VALUE
