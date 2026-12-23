@@ -38,7 +38,7 @@ class CountdownMarkdownBodyTest {
     fun markdownBodySectionCanBeEditedWithoutEditingEmbeddedJson() {
         val json = CountdownStorageCodec.encodeSnapshot(CountdownSnapshot(listOf(event("旧正文"))))
         val markdown = CountdownMarkdownCodec.encode(json)
-            .replace("旧正文", "修改后的正文")
+            .let { markdown -> markdown.substringBefore("## 正文") + "## 正文" + markdown.substringAfter("## 正文").replace("旧正文", "修改后的正文") }
         val restored = CountdownStorageCodec.decodeSnapshot(CountdownMarkdownCodec.decode(markdown))
 
         assertEquals("修改后的正文", restored.events.single().body)
