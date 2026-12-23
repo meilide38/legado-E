@@ -11,7 +11,9 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 object CountdownValidation {
-    const val MAX_TITLE_LENGTH = 256
+    const val MAX_TITLE_BYTES = 500 * 1024
+    /** Compatibility alias; title limits are measured in UTF-8 bytes. */
+    const val MAX_TITLE_LENGTH = MAX_TITLE_BYTES
     const val MAX_EVENTS = 10_000
     const val MAX_BODY_BYTES = 500 * 1024
     const val MAX_SUBTITLE_LENGTH = 80
@@ -28,7 +30,7 @@ object CountdownValidation {
             if (
                 event.id.isBlank() ||
                 event.title.isBlank() ||
-                event.title.length > MAX_TITLE_LENGTH ||
+                event.title.toByteArray(Charsets.UTF_8).size > MAX_TITLE_BYTES ||
                 event.body.toByteArray(Charsets.UTF_8).size > MAX_BODY_BYTES ||
                 !CountdownDateDomain.contains(event.date) ||
                 !ids.add(event.id) ||
@@ -53,7 +55,8 @@ object CountdownValidation {
     }
 
 
-    fun isTitleWithinLimit(title: String): Boolean = title.length <= MAX_TITLE_LENGTH
+    fun isTitleWithinLimit(title: String): Boolean =
+        title.toByteArray(Charsets.UTF_8).size <= MAX_TITLE_BYTES
 
     private fun corruptData(): CountdownDataException =
         CountdownDataException(CountdownDataProblem.CORRUPT)
