@@ -185,7 +185,7 @@
     <string name="auto_backup_settings_failed">Backup settings need attention. Existing files have not been deleted.</string>
     <string name="auto_backup_cleanup_warning">Some older copies could not be safely removed. Your verified backups remain available.</string>
     <string name="auto_backup_schedule_warning">Android could not schedule automatic backups. Use Back up now and try again.</string>
-    <string name="auto_backup_privacy">Backups are plain JSON containing your events, not widgets or app settings. Keep the folder private. CountAway has no Internet access; an external provider may sync files independently. Android controls background timing, so daily runs are approximate. Restore through Import backup in About. Turning off backups does not delete saved files.</string>
+    <string name="auto_backup_privacy">Backups are Markdown documents containing your events and import data, not widgets or app settings. Keep the folder private. Files are written to the folder you choose; an external provider may sync them independently. Android controls background timing, so daily runs are approximate. Restore through Import backup in About. Turning off backups does not delete saved files.</string>
     <string name="auto_backup_legacy_title">Choose a backup folder</string>
     <string name="auto_backup_legacy_message">On Android 8 or 9, choose or create a CountAway folder, ideally in Downloads. This avoids asking for broad storage permissions.</string>
     <string name="auto_backup_chosen_folder">Selected folder</string>
