@@ -85,16 +85,16 @@ object CountdownStorageSchema {
 object CountdownStorageCodec {
     fun readUtf8Payload(
         input: InputStream,
-        maxBytes: Int = CountdownValidation.MAX_PAYLOAD_BYTES,
+        maxBytes: Int = Int.MAX_VALUE,
     ): String {
         val output = ByteArrayOutputStream()
         val buffer = ByteArray(READ_BUFFER_BYTES)
-        var total = 0
+        var total = 0L
         while (true) {
             val count = input.read(buffer)
             if (count < 0) break
-            total += count
-            if (total > maxBytes) {
+            total += count.toLong()
+            if (total > maxBytes.toLong()) {
                 throw CountdownDataException(CountdownDataProblem.CORRUPT)
             }
             output.write(buffer, 0, count)
@@ -135,16 +135,8 @@ object CountdownStorageCodec {
                 add(CountdownTombstone(id, deletedAt))
             }
         }
-        val rawBirthday = root.opt(KEY_BIRTHDAY)
-        if (rawBirthday != null && rawBirthday !== JSONObject.NULL && rawBirthday !is JSONObject) {
-            throw CountdownDataException(CountdownDataProblem.CORRUPT)
-        }
-        val birthday = root.optJSONObject(KEY_BIRTHDAY)?.let { item ->
-            runCatching {
-                BirthdayProfile(java.time.LocalDateTime.parse(item.getString(KEY_BIRTH_AT)), Instant.parse(item.getString(KEY_UPDATED_AT)))
-            }.getOrElse { throw CountdownDataException(CountdownDataProblem.CORRUPT, it) }
-        }
-        return CountdownSnapshot(events, tombstones, birthday)
+        // Ignore legacy birthday metadata when reading old JSON backups.
+        return CountdownSnapshot(events, tombstones)
     }
 
     fun encodeSnapshot(snapshot: CountdownSnapshot): String {
@@ -159,18 +151,11 @@ object CountdownStorageCodec {
                     put(JSONObject().put(KEY_ID, tombstone.id).put(KEY_DELETED_AT, tombstone.deletedAt.toString()))
                 }
             })
-            .apply {
-                snapshot.birthday?.let { profile ->
-                    put(KEY_BIRTHDAY, JSONObject().put(KEY_BIRTH_AT, profile.birthAt.toString()).put(KEY_UPDATED_AT, profile.updatedAt.toString()))
-                }
-            }
             .toString()
-        CountdownValidation.validatePayloadSize(payload)
         return payload
     }
 
     private fun decodePayload(payload: String, enforceImportLimits: Boolean): List<CountdownEvent> {
-        CountdownValidation.validatePayloadSize(payload)
 
         try {
             val root = JSONObject(payload)
@@ -221,7 +206,6 @@ object CountdownStorageCodec {
                 events.forEach { put(toJson(it)) }
             })
             .toString()
-        CountdownValidation.validatePayloadSize(payload)
         return payload
     }
 
@@ -337,6 +321,8 @@ object CountdownStorageCodec {
             eventTime = eventTime,
             eventZone = eventZone,
             updatedAt = updatedAt,
+            subtitle = json.optString(KEY_SUBTITLE),
+            body = json.optString(KEY_BODY),
         )
     }
 
@@ -351,6 +337,8 @@ object CountdownStorageCodec {
         .put(KEY_COUNT_MODE, event.countMode.storageKey)
         .put(KEY_CREATED_AT, event.createdAt.toString())
         .put(KEY_UPDATED_AT, event.updatedAt.toString())
+        .put(KEY_SUBTITLE, event.subtitle)
+        .put(KEY_BODY, event.body)
         .apply {
             if (event.eventTime != null && event.eventZone != null) {
                 put(KEY_EVENT_TIME, event.eventTime.toString())
@@ -362,6 +350,8 @@ object CountdownStorageCodec {
     private const val KEY_EVENTS = "events"
     private const val KEY_ID = "id"
     private const val KEY_TITLE = "title"
+    private const val KEY_BODY = "body"
+    private const val KEY_SUBTITLE = "subtitle"
     private const val KEY_DATE = "date"
     private const val KEY_TYPE = "type"
     private const val KEY_ICON = "iconKey"
@@ -375,8 +365,6 @@ object CountdownStorageCodec {
     private const val KEY_CREATED_AT = "createdAt"
     private const val KEY_UPDATED_AT = "updatedAt"
     private const val KEY_TOMBSTONES = "tombstones"
-    private const val KEY_BIRTHDAY = "birthday"
-    private const val KEY_BIRTH_AT = "birthAt"
     private const val KEY_DELETED_AT = "deletedAt"
     private const val READ_BUFFER_BYTES = 16 * 1024
     private const val MAX_TOMBSTONES = 500

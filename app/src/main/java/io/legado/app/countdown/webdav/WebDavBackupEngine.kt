@@ -2,6 +2,7 @@ package io.legado.app.countdown.webdav
 
 import android.content.Context
 import io.legado.app.countdown.data.CountdownImportSnapshot
+import io.legado.app.countdown.data.CountdownMarkdownCodec
 import io.legado.app.countdown.data.CountdownMutations
 import io.legado.app.countdown.data.CountdownRepository
 import io.legado.app.countdown.data.CountdownStorageCodec
@@ -12,7 +13,7 @@ import java.nio.charset.StandardCharsets
 import java.util.UUID
 import java.security.MessageDigest
 
-/** Uploads and restores verified JSON documents; never runs on the UI thread. */
+/** Uploads and restores verified Markdown documents; never runs on the UI thread. */
 internal object WebDavBackupEngine {
     data class Outcome(val uploaded: Boolean, val verifiedAt: Long)
     data class BackupVersion(val fileName: String, val timestamp: Long)
@@ -33,19 +34,19 @@ internal object WebDavBackupEngine {
         val app = context.applicationContext
         val state = WebDavStore.read(app)
         val config = state.config ?: throw WebDavClient.WebDavException(WebDavClient.Failure.CONFIG)
-        val payload = CountdownRepository(app).exportPayload()
+        val payload = CountdownMarkdownCodec.encode(CountdownRepository(app).exportPayload())
         val digest = sha256(payload.toByteArray(StandardCharsets.UTF_8))
         val client = WebDavClient(config)
         val indexLock = acquireIndexLock(client)
         try {
             val initialIndex = readVersionIndex(client)
             val timestamp = maxOf(System.currentTimeMillis(), (initialIndex.versions.firstOrNull()?.timestamp ?: 0L) + 1L)
-            val versionName = "CountAway-backup-$timestamp-${UUID.randomUUID().toString().take(8)}.json"
+            val versionName = "CountAway-backup-$timestamp-${UUID.randomUUID().toString().take(8)}.md"
 
             client.upload(versionName, payload)
             client.upload(WebDavClient.FILE_NAME, payload)
             val echoed = client.download(WebDavClient.FILE_NAME)
-            CountdownStorageCodec.decodeForImport(echoed)
+            CountdownStorageCodec.decodeSnapshot(CountdownMarkdownCodec.decode(echoed), enforceImportLimits = true)
             check(sha256(echoed.toByteArray(StandardCharsets.UTF_8)) == digest) {
                 "Remote copy does not match the uploaded backup"
             }
@@ -139,7 +140,15 @@ internal object WebDavBackupEngine {
             client.download(WebDavClient.FILE_NAME)
             BackupVersion(WebDavClient.FILE_NAME, 0L)
         } catch (error: WebDavClient.WebDavException) {
-            if (error.failure == WebDavClient.Failure.NOT_FOUND) null else throw error
+            if (error.failure != WebDavClient.Failure.NOT_FOUND) throw error
+            runCatching { client.download(WebDavClient.LEGACY_FILE_NAME) }
+                .fold(
+                    onSuccess = { BackupVersion(WebDavClient.LEGACY_FILE_NAME, 0L) },
+                    onFailure = { legacyError ->
+                        if ((legacyError as? WebDavClient.WebDavException)?.failure == WebDavClient.Failure.NOT_FOUND) null
+                        else throw legacyError
+                    },
+                )
         }
         return (listOfNotNull(latest) + index.versions)
             .distinctBy(BackupVersion::fileName)
@@ -150,8 +159,15 @@ internal object WebDavBackupEngine {
     fun fetchPayload(context: Context, fileName: String = WebDavClient.FILE_NAME): String = synchronized(lock) {
         val config = WebDavStore.read(context.applicationContext).config
             ?: throw WebDavClient.WebDavException(WebDavClient.Failure.CONFIG)
-        val payload = WebDavClient(config).download(fileName)
-        CountdownStorageCodec.decodeForImport(payload)
+        val client = WebDavClient(config)
+        val document = try {
+            client.download(fileName)
+        } catch (error: WebDavClient.WebDavException) {
+            if (fileName != WebDavClient.FILE_NAME || error.failure != WebDavClient.Failure.NOT_FOUND) throw error
+            client.download(WebDavClient.LEGACY_FILE_NAME)
+        }
+        val payload = CountdownMarkdownCodec.decode(document)
+        CountdownStorageCodec.decodeSnapshot(payload, enforceImportLimits = true)
         payload
     }
 
@@ -295,7 +311,7 @@ internal object WebDavBackupEngine {
             .take(MAX_VERSIONS)
 
     private fun isBackupFileName(name: String): Boolean =
-        name.matches(Regex("CountAway-backup-[0-9]{13}(?:-[a-f0-9]{8})?\\.json"))
+        name.matches(Regex("CountAway-backup-[0-9]{13}(?:-[a-f0-9]{8})?\\.(?:md|json)"))
 
     private const val MAX_VERSIONS = 10
     private const val INDEX_VERSION = 1

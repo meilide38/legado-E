@@ -2,6 +2,7 @@ package io.legado.app.countdown.data
 
 import android.content.Context
 import android.util.AtomicFile
+import org.json.JSONObject
 import io.legado.app.countdown.model.CountdownEvent
 import java.io.File
 import java.io.FileNotFoundException
@@ -40,12 +41,6 @@ class CountdownRepository(context: Context) {
     }
 
     fun previewImport(payload: String): Int = CountdownStorageCodec.decodeSnapshot(payload, enforceImportLimits = true).events.size
-
-    fun saveBirthday(birthday: BirthdayProfile) = synchronized(FILE_LOCK) {
-        val snapshot = loadSnapshotOrThrowLocked()
-        val previous = snapshot.birthday?.updatedAt ?: Instant.EPOCH
-        writeLocked(snapshot.copy(birthday = birthday.copy(updatedAt = nextStamp(previous, Instant.now()))))
-    }
 
     fun importPayload(payload: String): Int = synchronized(FILE_LOCK) {
         val restored = CountdownStorageCodec.decodeSnapshot(payload, enforceImportLimits = true)
@@ -110,7 +105,12 @@ class CountdownRepository(context: Context) {
 
     private fun loadResultLocked(): CountdownLoadResult = try {
         val payload = atomicFile.openRead().use(CountdownStorageCodec::readUtf8Payload)
-        CountdownLoadResult.Success(CountdownStorageCodec.decode(payload))
+        val events = CountdownStorageCodec.decode(payload)
+        if (hasLegacyBirthday(payload)) {
+            val snapshot = CountdownStorageCodec.decodeSnapshot(payload)
+            writeLocked(snapshot)
+        }
+        CountdownLoadResult.Success(events)
     } catch (_: FileNotFoundException) {
         if (storageArtifactsExist()) {
             CountdownLoadResult.Failure(CountdownDataProblem.CORRUPT)
@@ -151,7 +151,9 @@ class CountdownRepository(context: Context) {
 
     private fun loadSnapshotOrThrowLocked(): CountdownSnapshot = try {
         val payload = atomicFile.openRead().use(CountdownStorageCodec::readUtf8Payload)
-        CountdownStorageCodec.decodeSnapshot(payload)
+        CountdownStorageCodec.decodeSnapshot(payload).also { snapshot ->
+            if (hasLegacyBirthday(payload)) writeLocked(snapshot)
+        }
     } catch (_: FileNotFoundException) {
         if (storageArtifactsExist()) {
             throw CountdownDataException(CountdownDataProblem.CORRUPT)
@@ -163,6 +165,10 @@ class CountdownRepository(context: Context) {
     } catch (error: Exception) {
         throw CountdownDataException(CountdownDataProblem.CORRUPT, error)
     }
+
+    /** Remove the retired birthday field from existing local JSON on its first read. */
+    private fun hasLegacyBirthday(payload: String): Boolean =
+        runCatching { JSONObject(payload).has("birthday") }.getOrDefault(false)
 
     /** Monotonic stamp: a later write must never look older, even with clock skew. */
     private fun nextStamp(previous: Instant, now: Instant): Instant =

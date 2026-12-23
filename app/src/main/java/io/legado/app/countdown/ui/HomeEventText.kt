@@ -27,6 +27,23 @@ internal object HomeEventText {
             value.magnitude.coerceIn(0, Int.MAX_VALUE.toLong()).toInt(), number)
     }
 
+    fun calendarSpan(context: Context, target: java.time.LocalDate, today: java.time.LocalDate): String {
+        val span = CalendarSpanFormatter.between(target, today)
+        val locale = context.resources.configuration.locales[0]
+        val numbers = NumberFormat.getIntegerInstance(locale)
+        return when {
+            span.years > 0 -> context.getString(
+                R.string.home_calendar_span_year_month_day,
+                numbers.format(span.years), numbers.format(span.months), numbers.format(span.days),
+            )
+            span.months > 0 -> context.getString(
+                R.string.home_calendar_span_month_day,
+                numbers.format(span.months), numbers.format(span.days),
+            )
+            else -> context.getString(R.string.home_calendar_span_days, numbers.format(span.days))
+        }
+    }
+
     fun startDate(context: Context, value: EventCountValue): String {
         val date = value.displayDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
             .withLocale(context.resources.configuration.locales[0]))

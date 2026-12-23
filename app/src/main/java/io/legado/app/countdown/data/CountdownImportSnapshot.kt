@@ -16,7 +16,6 @@ class CountdownImportSnapshot private constructor(
     constructor(file: File) : this(file, file.name)
 
     fun write(payload: String) {
-        CountdownValidation.validatePayloadSize(payload)
         val parent = file.parentFile ?: throw IOException("Import snapshot has no parent directory")
         if (!parent.exists() && !parent.mkdirs()) {
             throw IOException("Could not create import snapshot directory")

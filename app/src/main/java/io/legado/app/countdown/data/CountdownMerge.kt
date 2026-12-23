@@ -54,20 +54,14 @@ object CountdownMerge {
             .sortedByDescending { it.deletedAt }
             .take(MAX_TOMBSTONES)
 
-        val birthday = when {
-            local.birthday == null -> remote.birthday
-            remote.birthday == null -> local.birthday
-            !remote.birthday.updatedAt.isAfter(local.birthday.updatedAt) -> local.birthday
-            else -> remote.birthday
-        }
-        return CountdownSnapshot(events, kept, birthday)
+        return CountdownSnapshot(events, kept)
     }
 
     /** True when two snapshots carry the same events (order-insensitive) and tombstones. */
     fun sameContent(a: CountdownSnapshot, b: CountdownSnapshot): Boolean {
         if (a.events.size != b.events.size) return false
         if (a.events.toSet() != b.events.toSet()) return false
-        return a.tombstones.toSet() == b.tombstones.toSet() && a.birthday == b.birthday
+        return a.tombstones.toSet() == b.tombstones.toSet()
     }
 
     private const val TOMBSTONE_RETENTION_DAYS = 180L

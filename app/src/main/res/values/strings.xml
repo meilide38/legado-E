@@ -2,6 +2,9 @@
 <resources>
     <!--App-->
     <string name="app_name">Legado</string>
+    <string name="field_body">正文 / 备注（最多 500 KB）</string>
+    <string name="field_body_hint">可以粘贴长篇文字或小说内容；正文只在编辑页面加载，避免主页卡顿。</string>
+    <string name="field_body_too_long">正文超过 500 KB，请缩短后再保存。</string>
     <string name="app_name_a">Legado·A</string>
     <string name="app_name_s" translatable="false">LegadoPlus</string>
     <string name="receiving_shared_label">Legado·search</string>
@@ -1359,4 +1362,18 @@
     <string name="countdown_backup_long_press">Long press to open Reader WebDAV settings</string>
     <string name="countdown_feature_title">Countdowns</string>
     <string name="countdown_feature_desc">Count down · count up · reminders · widgets</string>
+    <string name="field_subtitle">Subheading (optional)</string>
+    <string name="field_subtitle_hint">Add a short heading to separate this note</string>
+    <string name="backup_clipboard">Clipboard</string>
+    <string name="backup_markdown_file">Markdown file</string>
+    <string name="backup_choose_export">Export backup</string>
+    <string name="backup_choose_import">Import backup</string>
+    <string name="backup_clipboard_empty">No backup text found in the clipboard.</string>
+    <string name="backup_clipboard_copied">Markdown backup copied to clipboard.</string>
+    <string name="countdown_layout_compact">Show each event in one line</string>
+    <string name="countdown_layout_expand">Expand event details</string>
+    <string name="countdown_confirm_upload_title">Confirm upload?</string>
+    <string name="countdown_confirm_upload_message">Upload the current countdown data to WebDAV?</string>
+    <string name="countdown_confirm_download_title">Confirm download?</string>
+    <string name="countdown_confirm_download_message">Download the WebDAV backup? You will see the event count and confirm again before replacing local data.</string>
 </resources>

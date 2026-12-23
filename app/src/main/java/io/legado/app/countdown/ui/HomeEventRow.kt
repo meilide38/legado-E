@@ -22,10 +22,18 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
     private val meta: TextView get() = findViewById(R.id.eventMeta)
     private val timeDetail: TextView get() = findViewById(R.id.eventTimeDetail)
     private var timedCompact = false
+    private var compactRows = false
     private var timedMetaFullWidth = false
     private var timedDetailFullWidth = false
     private var upperHeight = 0
     private var metaBandHeight = 0
+
+    fun bindCompactRows(enabled: Boolean) {
+        if (compactRows != enabled) {
+            compactRows = enabled
+            requestLayout()
+        }
+    }
 
     fun bindTimedCompact(enabled: Boolean) {
         if (timedCompact != enabled) {
@@ -34,6 +42,7 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
         }
     }
     private val tile: View get() = findViewById(R.id.eventCountTile)
+    private val calendarSpan: TextView get() = findViewById(R.id.eventCalendarSpan)
     private val status: HomeCountTextView get() = findViewById(R.id.eventStatus)
     private val arrival: View get() = findViewById(R.id.eventArrival)
     private val actions: View get() = findViewById(R.id.eventActions)
@@ -80,7 +89,7 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
             sectionLabel.measure(exact(0), exact(0))
             sectionLine.measure(exact(0), exact(0))
         }
-        icon.measure(exact(dp(48)), exact(dp(48)))
+        icon.measure(exact(if (compactRows) 0 else dp(48)), exact(if (compactRows) 0 else dp(48)))
         arrival.measure(exact(dp(18)), exact(dp(18)))
         val actionWidth = if (actions.visibility == View.GONE) 0 else dp(20)
         val actionHeight = if (actions.visibility == View.GONE) 0 else dp(48)
@@ -91,26 +100,29 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
         val tileWidth = status.preferredTileWidth().coerceAtMost(inner)
         val tileHeight = status.preferredTileHeight()
         tile.measure(exact(tileWidth), exact(tileHeight))
+        calendarSpan.measure(exact(dp(112)), exact(tileHeight))
         showArrival = arrival.visibility == View.VISIBLE && (arrival.tag as? Int ?: 0) != 0
         status.prepareForWidth(tileWidth)
         status.forceLayout()
         status.measure(exact(tileWidth), exact(tileHeight - if (showArrival) dp(20) else 0))
 
-        val leftWidth = (inner - tileWidth - dp(8)).coerceAtLeast(1)
-        val wordWidth = if (timedCompact) 0 else max(maxWordWidth(title), maxWordWidth(meta))
+        val rightPanelWidth = tileWidth + dp(6) + calendarSpan.measuredWidth
+        val leftWidth = (inner - rightPanelWidth - dp(8)).coerceAtLeast(1)
+        val wordWidth = if (timedCompact || compactRows) 0 else max(maxWordWidth(title), maxWordWidth(meta))
         // Only a genuine word-fit constraint allows a full-width text band.
         // The count tile never changes width in response to an event or status.
-        wideText = leftWidth < dp(80) || (wordWidth > leftWidth && wordWidth <= inner)
+        wideText = !compactRows && (leftWidth < dp(80) || (wordWidth > leftWidth && wordWidth <= inner))
         val textArea = if (wideText) inner else leftWidth
-        val besideIcon = (textArea - dp(60)).coerceAtLeast(1)
-        stackedIcon = besideIcon < dp(64) || wordWidth > besideIcon
+        val besideIcon = if (compactRows) textArea else (textArea - dp(60)).coerceAtLeast(1)
+        stackedIcon = !compactRows && (besideIcon < dp(64) || wordWidth > besideIcon)
         val textWidth = if (stackedIcon) textArea else besideIcon
         // Measure actual line count before selecting the responsive layout.
         // A wider 411dp screen can still wrap localized date and zone text
         // into three lines at 200% font size.
         measureText(title, textWidth)
-        measureText(meta, textWidth)
-        timedMetaFullWidth = timedCompact &&
+        if (meta.visibility == View.VISIBLE) measureText(meta, textWidth)
+        else meta.measure(exact(0), exact(0))
+        timedMetaFullWidth = timedCompact && meta.visibility == View.VISIBLE &&
             resources.configuration.fontScale >= 1.6f &&
             (textWidth < dp(200) || (meta.layout?.lineCount ?: 0) > 2)
         if (timedMetaFullWidth) measureText(meta, inner)
@@ -129,9 +141,9 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
         val inlineDetailHeight =
             if (!timedDetailFullWidth && timeDetail.visibility == View.VISIBLE)
                 dp(3) + timeDetail.measuredHeight else 0
-        val textHeight = title.measuredHeight + dp(3) +
-            (if (timedMetaFullWidth) 0 else meta.measuredHeight) + inlineDetailHeight
-        leftHeight = if (stackedIcon) dp(48 + 8) + textHeight else max(dp(48), textHeight)
+        val metaHeight = if (meta.visibility == View.VISIBLE && !timedMetaFullWidth) dp(3) + meta.measuredHeight else 0
+        val textHeight = title.measuredHeight + metaHeight + inlineDetailHeight
+        leftHeight = if (stackedIcon) dp(48 + 8) + textHeight else max(if (compactRows) 0 else dp(48), textHeight)
         upperHeight = if (wideText) leftHeight + dp(8) + tileHeight else max(leftHeight, tileHeight)
         metaBandHeight = if (timedMetaFullWidth) dp(3) + meta.measuredHeight else 0
         val timedBandHeight =
@@ -158,13 +170,15 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
         val inlineDetailHeight =
             if (!timedDetailFullWidth && timeDetail.visibility == View.VISIBLE)
                 dp(3) + timeDetail.measuredHeight else 0
-        val textHeight = title.measuredHeight + dp(3) +
-            (if (timedMetaFullWidth) 0 else meta.measuredHeight) + inlineDetailHeight
+        val metaHeight = if (meta.visibility == View.VISIBLE && !timedMetaFullWidth) dp(3) + meta.measuredHeight else 0
+        val textHeight = title.measuredHeight + metaHeight + inlineDetailHeight
         place(icon, 0, if (stackedIcon) leftY else leftY + (leftHeight - icon.measuredHeight) / 2)
         val textY = if (stackedIcon) leftY + dp(56) else leftY + (leftHeight - textHeight) / 2
-        val textStart = if (stackedIcon) 0 else dp(60)
+        val textStart = if (stackedIcon || compactRows) 0 else dp(60)
         place(title, textStart, textY)
-        if (timedMetaFullWidth) {
+        if (meta.visibility != View.VISIBLE) {
+            meta.layout(0, 0, 0, 0)
+        } else if (timedMetaFullWidth) {
             place(meta, 0, y + upperHeight + dp(3))
         } else {
             place(meta, textStart, textY + title.measuredHeight + dp(3))
@@ -180,6 +194,7 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
         val tileY = if (wideText) y + leftHeight + dp(8) else y + (upperHeight - tile.measuredHeight) / 2
         val tileStart = inner - tile.measuredWidth
         place(tile, tileStart, tileY)
+        place(calendarSpan, tileStart - calendarSpan.measuredWidth - dp(6), tileY)
         if (showArrival) {
             place(arrival, tileStart + (tile.measuredWidth - arrival.measuredWidth) / 2, tileY + dp(2))
             place(status, tileStart, tileY + dp(20))

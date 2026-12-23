@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import io.legado.app.countdown.data.CountdownMerge
+import io.legado.app.countdown.data.CountdownMarkdownCodec
 import io.legado.app.countdown.data.CountdownMutations
 import io.legado.app.countdown.data.CountdownRepository
 import io.legado.app.countdown.data.CountdownSnapshot
@@ -17,7 +18,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * 双向同步：拉取远端快照 → 按 id 合并 → 本地有变化就落盘 → 远端有变化就上传。
- * 复用阅读的 WebDAV 账号（AppWebDav），文件固定为 <webdav根>/countdown/countaways.json。
+ * 复用阅读的 WebDAV 账号（AppWebDav），文件固定为 <webdav根>/countdown/countaways.md；旧 JSON 文件可自动读取迁移。
  */
 object CountdownSync {
 
@@ -42,7 +43,9 @@ object CountdownSync {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val scheduler = Handler(Looper.getMainLooper())
     private var pending: Runnable? = null
-    private const val DEFAULT_MUTATION_SYNC_DELAY_MS = 60L
+    private const val DOWNLOAD_SYNC_TRIGGER_DELAY_MS = 60L
+    private const val UPLOAD_SYNC_TRIGGER_DELAY_MS = 60L
+    private val DEFAULT_MUTATION_SYNC_DELAY_MS = maxOf(DOWNLOAD_SYNC_TRIGGER_DELAY_MS, UPLOAD_SYNC_TRIGGER_DELAY_MS)
     private const val RETRY_SYNC_DELAY_MS = 15_000L
 
     fun isAvailable(): Boolean = runCatching { AppWebDav.isOk }.getOrDefault(false)
@@ -114,8 +117,9 @@ object CountdownSync {
         val repository = CountdownRepository(app)
         val local = repository.loadSnapshot()
         val remotePayload = AppWebDav.downloadCountdown()
-        val remote = remotePayload?.let { CountdownStorageCodec.decodeSnapshot(it) }
+        val remote = remotePayload?.let { CountdownStorageCodec.decodeSnapshot(CountdownMarkdownCodec.decode(it)) }
             ?: CountdownSnapshot(emptyList())
+        val remoteIsMarkdown = remotePayload?.trimStart()?.startsWith("# 倒数日备份") == true
 
         val merged = if (remotePayload == null) {
             local
@@ -129,9 +133,9 @@ object CountdownSync {
             CountdownMutations(app).reconcile()
         }
 
-        val remoteChanged = remotePayload == null || !CountdownMerge.sameContent(merged, remote)
+        val remoteChanged = remotePayload == null || !remoteIsMarkdown || !CountdownMerge.sameContent(merged, remote)
         if (remoteChanged) {
-            AppWebDav.uploadCountdown(CountdownStorageCodec.encodeSnapshot(merged))
+            AppWebDav.uploadCountdown(CountdownMarkdownCodec.encode(CountdownStorageCodec.encodeSnapshot(merged)))
         }
 
         val syncedAt = System.currentTimeMillis()

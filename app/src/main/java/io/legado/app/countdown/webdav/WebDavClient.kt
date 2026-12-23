@@ -9,7 +9,7 @@ import java.nio.charset.StandardCharsets
 import javax.net.ssl.SSLException
 
 /**
- * Minimal WebDAV client for JSON backup files. Uses standard HTTP conditional PUT
+ * Minimal WebDAV client for Markdown countdown documents and JSON coordination files. Uses standard HTTP conditional PUT
  * requests to coordinate concurrent Android writers of the shared version index.
  */
 internal class WebDavClient(private val config: WebDavStore.Config) {
@@ -28,7 +28,7 @@ internal class WebDavClient(private val config: WebDavStore.Config) {
     fun upload(fileName: String, payload: String) {
         val connection = open(fileUrl(fileName), "PUT")
         connection.doOutput = true
-        connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+        connection.setRequestProperty("Content-Type", contentType(fileName))
         val bytes = payload.toByteArray(StandardCharsets.UTF_8)
         connection.setFixedLengthStreamingMode(bytes.size)
         try {
@@ -101,7 +101,6 @@ internal class WebDavClient(private val config: WebDavStore.Config) {
                     val read = stream.read(buffer)
                     if (read < 0) break
                     out.write(buffer, 0, read)
-                    if (out.size() > MAX_BYTES) throw WebDavException(Failure.SERVER)
                 }
                 out.toByteArray()
             }
@@ -207,9 +206,12 @@ internal class WebDavClient(private val config: WebDavStore.Config) {
     }
 
     companion object {
-        const val FILE_NAME = "countaways.json"
+        const val FILE_NAME = "countaways.md"
+        const val LEGACY_FILE_NAME = "countaways.json"
         private const val CONNECT_TIMEOUT_MS = 15_000
         private const val READ_TIMEOUT_MS = 30_000
-        private const val MAX_BYTES = 8 * 1024 * 1024
+        private fun contentType(fileName: String): String =
+            if (fileName.endsWith(".md", ignoreCase = true)) "text/markdown; charset=utf-8"
+            else "application/json; charset=utf-8"
     }
 }

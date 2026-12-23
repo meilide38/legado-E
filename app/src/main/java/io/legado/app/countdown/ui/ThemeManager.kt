@@ -29,7 +29,7 @@ object ThemeManager {
     fun currentTheme(context: Context): AppTheme {
         val stored = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getString(KEY_THEME, null)
-        return AppTheme.entries.firstOrNull { it.name == stored } ?: AppTheme.DARK
+        return AppTheme.entries.firstOrNull { it.name == stored } ?: AppTheme.SYSTEM
     }
 
     fun setTheme(activity: Activity, theme: AppTheme) {
