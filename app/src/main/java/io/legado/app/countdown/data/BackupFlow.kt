@@ -95,6 +95,36 @@ class BackupFlow(context: Context, state: Bundle? = null) {
         }
     }
 
+    /** Imports Markdown or legacy JSON text from the system clipboard through the same safe confirmation flow. */
+    fun importText(document: String) {
+        check(stage == Stage.IDLE)
+        val owned = CountdownImportSnapshot.create(context)
+        snapshot = owned
+        stage = Stage.VALIDATING
+        changed()
+        CountdownIo.submit(
+            task = {
+                val normalized = CountdownMarkdownCodec.decode(document)
+                val count = repository.previewImport(normalized)
+                val current = (repository.loadResult() as? CountdownLoadResult.Success)?.events?.size
+                owned.write(normalized)
+                count to current
+            },
+            onComplete = { result ->
+                result.onSuccess { (count, current) ->
+                    incomingCount = count
+                    currentCount = current
+                    stage = Stage.CONFIRM
+                }.onFailure {
+                    clearSnapshot()
+                    stage = Stage.IDLE
+                    notice = importFailure(it)
+                }
+                changed()
+            },
+        )
+    }
+
     private fun read(uri: Uri) {
         // Assign ownership before dispatch: finishing the Activity cannot orphan a later result.
         val owned = CountdownImportSnapshot.create(context)
