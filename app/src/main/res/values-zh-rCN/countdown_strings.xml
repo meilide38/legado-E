@@ -20,4 +20,5 @@
     <string name="countdown_confirm_upload_message">Upload the current countdown data to WebDAV?</string>
     <string name="countdown_confirm_download_title">Confirm download?</string>
     <string name="countdown_confirm_download_message">Download the WebDAV backup? You will see the event count and confirm again before replacing local data.</string>
+    <string name="countdown_confirm_upload_action">上传</string>
 </resources>
