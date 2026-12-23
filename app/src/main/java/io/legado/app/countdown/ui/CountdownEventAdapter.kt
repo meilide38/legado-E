@@ -94,6 +94,8 @@ class CountdownEventAdapter(
                 val statusView = row.findViewById<TextView>(R.id.eventStatus)
                 val days = timeDaysText(event, now)
                 if (statusView.text.toString() != days) statusView.text = days
+                row.findViewById<TextView>(R.id.eventCalendarSpan).text =
+                    HomeEventText.calendarSpan(context, TimedEventResolver.resolve(event, now)?.occurrenceDate ?: event.date, now.toLocalDate())
                 statusView.setTextColor(statusColor(event, now))
                 statusView.contentDescription = days
                 val title = EventTransport.preview(event.title)
@@ -195,6 +197,11 @@ class CountdownEventAdapter(
                 context.getString(repeatLabelRes(event.repeatRule)))
         }
         view.findViewById<TextView>(R.id.eventMeta).text = meta
+        val calendarDate = timed?.occurrenceDate ?: value.displayDate
+        view.findViewById<TextView>(R.id.eventCalendarSpan).apply {
+            text = HomeEventText.calendarSpan(context, calendarDate, currentTime.toLocalDate())
+            contentDescription = text
+        }
         view.findViewById<TextView>(R.id.eventTimeDetail).apply {
             visibility = if (timed == null) View.GONE else View.VISIBLE
             text = if (timed == null) "" else timeText(event, currentTime)
@@ -216,7 +223,8 @@ class CountdownEventAdapter(
             ArrivalStage.from(value.countdownStatus))
         val sectionDescription = bindSectionHeader(view, position, event)
         view.contentDescription = listOfNotNull(sectionDescription, EventTransport.preview(event.title), meta,
-            if (timed != null) timeAccessibilityText(event, currentTime) else null, statusView.contentDescription)
+            if (timed != null) timeAccessibilityText(event, currentTime) else null, statusView.contentDescription,
+            view.findViewById<TextView>(R.id.eventCalendarSpan).text)
             .joinToString(", ")
         bindAddWidgetAction(view, event)
         bindRowActions(view, event)
