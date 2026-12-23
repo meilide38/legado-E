@@ -22,10 +22,18 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
     private val meta: TextView get() = findViewById(R.id.eventMeta)
     private val timeDetail: TextView get() = findViewById(R.id.eventTimeDetail)
     private var timedCompact = false
+    private var compactRows = false
     private var timedMetaFullWidth = false
     private var timedDetailFullWidth = false
     private var upperHeight = 0
     private var metaBandHeight = 0
+
+    fun bindCompactRows(enabled: Boolean) {
+        if (compactRows != enabled) {
+            compactRows = enabled
+            requestLayout()
+        }
+    }
 
     fun bindTimedCompact(enabled: Boolean) {
         if (timedCompact != enabled) {
@@ -100,13 +108,13 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
 
         val rightPanelWidth = tileWidth + dp(6) + calendarSpan.measuredWidth
         val leftWidth = (inner - rightPanelWidth - dp(8)).coerceAtLeast(1)
-        val wordWidth = if (timedCompact) 0 else max(maxWordWidth(title), maxWordWidth(meta))
+        val wordWidth = if (timedCompact || compactRows) 0 else max(maxWordWidth(title), maxWordWidth(meta))
         // Only a genuine word-fit constraint allows a full-width text band.
         // The count tile never changes width in response to an event or status.
-        wideText = leftWidth < dp(80) || (wordWidth > leftWidth && wordWidth <= inner)
+        wideText = !compactRows && (leftWidth < dp(80) || (wordWidth > leftWidth && wordWidth <= inner))
         val textArea = if (wideText) inner else leftWidth
         val besideIcon = (textArea - dp(60)).coerceAtLeast(1)
-        stackedIcon = besideIcon < dp(64) || wordWidth > besideIcon
+        stackedIcon = !compactRows && (besideIcon < dp(64) || wordWidth > besideIcon)
         val textWidth = if (stackedIcon) textArea else besideIcon
         // Measure actual line count before selecting the responsive layout.
         // A wider 411dp screen can still wrap localized date and zone text
