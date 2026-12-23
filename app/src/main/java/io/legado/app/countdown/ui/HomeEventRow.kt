@@ -34,6 +34,7 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
         }
     }
     private val tile: View get() = findViewById(R.id.eventCountTile)
+    private val calendarSpan: TextView get() = findViewById(R.id.eventCalendarSpan)
     private val status: HomeCountTextView get() = findViewById(R.id.eventStatus)
     private val arrival: View get() = findViewById(R.id.eventArrival)
     private val actions: View get() = findViewById(R.id.eventActions)
@@ -91,12 +92,14 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
         val tileWidth = status.preferredTileWidth().coerceAtMost(inner)
         val tileHeight = status.preferredTileHeight()
         tile.measure(exact(tileWidth), exact(tileHeight))
+        calendarSpan.measure(exact(dp(112)), exact(tileHeight))
         showArrival = arrival.visibility == View.VISIBLE && (arrival.tag as? Int ?: 0) != 0
         status.prepareForWidth(tileWidth)
         status.forceLayout()
         status.measure(exact(tileWidth), exact(tileHeight - if (showArrival) dp(20) else 0))
 
-        val leftWidth = (inner - tileWidth - dp(8)).coerceAtLeast(1)
+        val rightPanelWidth = tileWidth + dp(6) + calendarSpan.measuredWidth
+        val leftWidth = (inner - rightPanelWidth - dp(8)).coerceAtLeast(1)
         val wordWidth = if (timedCompact) 0 else max(maxWordWidth(title), maxWordWidth(meta))
         // Only a genuine word-fit constraint allows a full-width text band.
         // The count tile never changes width in response to an event or status.
@@ -180,6 +183,7 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
         val tileY = if (wideText) y + leftHeight + dp(8) else y + (upperHeight - tile.measuredHeight) / 2
         val tileStart = inner - tile.measuredWidth
         place(tile, tileStart, tileY)
+        place(calendarSpan, tileStart - calendarSpan.measuredWidth - dp(6), tileY)
         if (showArrival) {
             place(arrival, tileStart + (tile.measuredWidth - arrival.measuredWidth) / 2, tileY + dp(2))
             place(status, tileStart, tileY + dp(20))
