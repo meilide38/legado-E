@@ -141,13 +141,16 @@ object CountdownStorageCodec {
 
     fun encodeSnapshot(snapshot: CountdownSnapshot): String {
         CountdownValidation.validateStoredEvents(snapshot.events)
+        if (snapshot.tombstones.size > MAX_TOMBSTONES) {
+            throw CountdownDataException(CountdownDataProblem.CORRUPT)
+        }
         val payload = JSONObject()
             .put(KEY_SCHEMA_VERSION, CountdownStorageSchema.CURRENT_VERSION)
             .put(KEY_EVENTS, JSONArray().apply {
                 snapshot.events.forEach { put(toJson(it)) }
             })
             .put(KEY_TOMBSTONES, JSONArray().apply {
-                snapshot.tombstones.takeLast(MAX_TOMBSTONES).forEach { tombstone ->
+                snapshot.tombstones.forEach { tombstone ->
                     put(JSONObject().put(KEY_ID, tombstone.id).put(KEY_DELETED_AT, tombstone.deletedAt.toString()))
                 }
             })
@@ -367,5 +370,5 @@ object CountdownStorageCodec {
     private const val KEY_TOMBSTONES = "tombstones"
     private const val KEY_DELETED_AT = "deletedAt"
     private const val READ_BUFFER_BYTES = 16 * 1024
-    private const val MAX_TOMBSTONES = 500
+    private const val MAX_TOMBSTONES = 10_000
 }

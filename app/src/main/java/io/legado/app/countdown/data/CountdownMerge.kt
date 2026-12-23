@@ -2,7 +2,6 @@ package io.legado.app.countdown.data
 
 import io.legado.app.countdown.model.CountdownEvent
 import java.time.Instant
-import java.time.temporal.ChronoUnit
 
 /**
  * Deterministic three-way-free merge: newest edit per id wins, deletions beat older edits.
@@ -10,11 +9,11 @@ import java.time.temporal.ChronoUnit
  */
 object CountdownMerge {
 
+    @Suppress("UNUSED_PARAMETER")
     fun merge(
         local: CountdownSnapshot,
         remote: CountdownSnapshot,
         now: Instant,
-        retentionDays: Long = TOMBSTONE_RETENTION_DAYS,
     ): CountdownSnapshot {
         val localEvents = local.events.associateBy { it.id }
         val remoteEvents = remote.events.associateBy { it.id }
@@ -48,13 +47,9 @@ object CountdownMerge {
             }
         }
 
-        val cutoff = now.minus(retentionDays, ChronoUnit.DAYS)
-        val kept = tombstones
-            .filter { !it.deletedAt.isBefore(cutoff) }
-            .sortedByDescending { it.deletedAt }
-            .take(MAX_TOMBSTONES)
-
-        return CountdownSnapshot(events, kept)
+        // Never expire deletion markers solely by age: an offline device may
+        // reconnect after any fixed retention window and otherwise resurrect old data.
+        return CountdownSnapshot(events, tombstones.sortedByDescending { it.deletedAt })
     }
 
     /** True when two snapshots carry the same events (order-insensitive) and tombstones. */
@@ -64,6 +59,4 @@ object CountdownMerge {
         return a.tombstones.toSet() == b.tombstones.toSet()
     }
 
-    private const val TOMBSTONE_RETENTION_DAYS = 180L
-    private const val MAX_TOMBSTONES = 500
 }

@@ -7,7 +7,6 @@ import io.legado.app.countdown.model.CountdownEvent
 import java.io.File
 import java.io.FileNotFoundException
 import java.time.Instant
-import java.time.temporal.ChronoUnit
 
 sealed interface CountdownLoadResult {
     data class Success(val events: List<CountdownEvent>) : CountdownLoadResult
@@ -35,9 +34,18 @@ class CountdownRepository(context: Context) {
         loadSnapshotOrThrowLocked()
     }
 
-    /** Replaces stored data with an already merged snapshot (sync result). */
-    fun applySyncedSnapshot(snapshot: CountdownSnapshot) = synchronized(FILE_LOCK) {
-        writeLocked(snapshot)
+    /**
+     * Applies a sync result only if the local snapshot is still exactly the one
+     * used to calculate the merge. Network I/O must never hold FILE_LOCK.
+     */
+    fun applySyncedSnapshotIfUnchanged(
+        expected: CountdownSnapshot,
+        replacement: CountdownSnapshot,
+    ): Boolean = synchronized(FILE_LOCK) {
+        val current = loadSnapshotOrThrowLocked()
+        if (current != expected) return@synchronized false
+        if (current != replacement) writeLocked(replacement)
+        true
     }
 
     fun previewImport(payload: String): Int = CountdownStorageCodec.decodeSnapshot(payload, enforceImportLimits = true).events.size
@@ -128,16 +136,13 @@ class CountdownRepository(context: Context) {
         is CountdownLoadResult.Failure -> throw CountdownDataException(result.problem)
     }
 
-    /** Keeps markers for at most half a year so the document cannot grow without bound. */
+    /**
+     * Deletion markers are retained until an event is explicitly recreated.
+     * Expiring them by age can resurrect data from a long-offline device.
+     * The codec enforces a hard count limit and fails closed instead of dropping markers.
+     */
     private fun writeLocked(snapshot: CountdownSnapshot) {
-        val cutoff = Instant.now().minus(TOMBSTONE_RETENTION_DAYS, ChronoUnit.DAYS)
-        val pruned = snapshot.copy(
-            tombstones = snapshot.tombstones
-                .filter { !it.deletedAt.isBefore(cutoff) }
-                .sortedByDescending { it.deletedAt }
-                .take(MAX_TOMBSTONES),
-        )
-        val payload = CountdownStorageCodec.encodeSnapshot(pruned).toByteArray(Charsets.UTF_8)
+        val payload = CountdownStorageCodec.encodeSnapshot(snapshot).toByteArray(Charsets.UTF_8)
         val stream = atomicFile.startWrite()
         try {
             stream.write(payload)
@@ -184,7 +189,5 @@ class CountdownRepository(context: Context) {
         const val FILE_NAME = "countaways.json"
         const val LEGACY_BACKUP_SUFFIX = ".bak"
         const val NEW_FILE_SUFFIX = ".new"
-        const val TOMBSTONE_RETENTION_DAYS = 180L
-        const val MAX_TOMBSTONES = 500
     }
 }
