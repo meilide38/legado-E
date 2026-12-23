@@ -39,8 +39,7 @@ object CountdownStorageSchema {
     const val OPTIONAL_TIME_VERSION = 8
     const val PREVIOUS_SYNC_VERSION = 9
     const val SYNC_VERSION = 10
-    const val BODY_VERSION = 11
-    const val CURRENT_VERSION = BODY_VERSION
+    const val CURRENT_VERSION = SYNC_VERSION
 
     fun isSupported(version: Int): Boolean = version in LEGACY_VERSION..CURRENT_VERSION
 
@@ -62,7 +61,6 @@ object CountdownStorageSchema {
         OPTIONAL_TIME_VERSION,
         PREVIOUS_SYNC_VERSION,
         SYNC_VERSION,
-        BODY_VERSION,
         -> rawStorageKey?.let(RepeatRule::fromStorageKey)
         else -> null
     }
@@ -79,7 +77,6 @@ object CountdownStorageSchema {
         OPTIONAL_TIME_VERSION,
         PREVIOUS_SYNC_VERSION,
         SYNC_VERSION,
-        BODY_VERSION,
         -> rawStorageKey?.let(CountMode::fromStorageKey)
         else -> null
     }
@@ -240,7 +237,6 @@ object CountdownStorageCodec {
             CountdownStorageSchema.OPTIONAL_TIME_VERSION,
             CountdownStorageSchema.PREVIOUS_SYNC_VERSION,
             CountdownStorageSchema.SYNC_VERSION,
-            CountdownStorageSchema.BODY_VERSION,
             -> EventType.fromStorageKey(rawType)
             else -> null
         } ?: throw CountdownDataException(CountdownDataProblem.CORRUPT)
@@ -258,7 +254,6 @@ object CountdownStorageCodec {
             CountdownStorageSchema.OPTIONAL_TIME_VERSION,
             CountdownStorageSchema.PREVIOUS_SYNC_VERSION,
             CountdownStorageSchema.SYNC_VERSION,
-            CountdownStorageSchema.BODY_VERSION,
             -> EventIcon.fromStorageKey(json.getString(KEY_ICON))
                 ?: throw CountdownDataException(CountdownDataProblem.CORRUPT)
             else -> throw CountdownDataException(CountdownDataProblem.CORRUPT)
@@ -281,7 +276,6 @@ object CountdownStorageCodec {
             CountdownStorageSchema.OPTIONAL_TIME_VERSION,
             CountdownStorageSchema.PREVIOUS_SYNC_VERSION,
             CountdownStorageSchema.SYNC_VERSION,
-            CountdownStorageSchema.BODY_VERSION,
             -> ReminderOption.fromStorageKey(json.getString(KEY_REMINDER))
                 ?: throw CountdownDataException(CountdownDataProblem.CORRUPT)
             else -> throw CountdownDataException(CountdownDataProblem.CORRUPT)
@@ -342,7 +336,7 @@ object CountdownStorageCodec {
             eventTime = eventTime,
             eventZone = eventZone,
             updatedAt = updatedAt,
-            body = if (schemaVersion >= CountdownStorageSchema.BODY_VERSION) json.optString(KEY_BODY) else "",
+            body = json.optString(KEY_BODY),
         )
     }
 
