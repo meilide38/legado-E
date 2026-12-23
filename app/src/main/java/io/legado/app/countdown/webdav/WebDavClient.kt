@@ -49,7 +49,7 @@ internal class WebDavClient(private val config: WebDavStore.Config) {
         val connection = open(fileUrl(fileName), "PUT")
         connection.doOutput = true
         connection.setRequestProperty("If-None-Match", "*")
-        connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+        connection.setRequestProperty("Content-Type", contentType(fileName))
         val bytes = payload.toByteArray(StandardCharsets.UTF_8)
         connection.setFixedLengthStreamingMode(bytes.size)
         try {
@@ -71,7 +71,7 @@ internal class WebDavClient(private val config: WebDavStore.Config) {
         val connection = open(fileUrl(fileName), "PUT")
         connection.doOutput = true
         connection.setRequestProperty("If-Match", etag)
-        connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+        connection.setRequestProperty("Content-Type", contentType(fileName))
         val bytes = payload.toByteArray(StandardCharsets.UTF_8)
         connection.setFixedLengthStreamingMode(bytes.size)
         try {
