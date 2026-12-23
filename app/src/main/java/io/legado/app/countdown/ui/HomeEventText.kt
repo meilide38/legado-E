@@ -8,8 +8,6 @@ import io.legado.app.countdown.countdown.EventCountValue
 import java.text.NumberFormat
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.time.Period
-import java.time.LocalDate
 
 /** Compact Home copy; widget and sharing strings deliberately keep their own contracts. */
 internal object HomeEventText {
@@ -29,10 +27,8 @@ internal object HomeEventText {
             value.magnitude.coerceIn(0, Int.MAX_VALUE.toLong()).toInt(), number)
     }
 
-    fun calendarSpan(context: Context, target: LocalDate, today: LocalDate): String {
-        val start = minOf(target, today)
-        val end = maxOf(target, today)
-        val span = Period.between(start, end)
+    fun calendarSpan(context: Context, target: java.time.LocalDate, today: java.time.LocalDate): String {
+        val span = CalendarSpanFormatter.between(target, today)
         val locale = context.resources.configuration.locales[0]
         val numbers = NumberFormat.getIntegerInstance(locale)
         return when {
