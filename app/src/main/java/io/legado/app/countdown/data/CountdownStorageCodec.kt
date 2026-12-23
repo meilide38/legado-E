@@ -135,16 +135,8 @@ object CountdownStorageCodec {
                 add(CountdownTombstone(id, deletedAt))
             }
         }
-        val rawBirthday = root.opt(KEY_BIRTHDAY)
-        if (rawBirthday != null && rawBirthday !== JSONObject.NULL && rawBirthday !is JSONObject) {
-            throw CountdownDataException(CountdownDataProblem.CORRUPT)
-        }
-        val birthday = root.optJSONObject(KEY_BIRTHDAY)?.let { item ->
-            runCatching {
-                BirthdayProfile(java.time.LocalDateTime.parse(item.getString(KEY_BIRTH_AT)), Instant.parse(item.getString(KEY_UPDATED_AT)))
-            }.getOrElse { throw CountdownDataException(CountdownDataProblem.CORRUPT, it) }
-        }
-        return CountdownSnapshot(events, tombstones, birthday)
+        // Ignore legacy birthday metadata when reading old JSON backups.
+        return CountdownSnapshot(events, tombstones)
     }
 
     fun encodeSnapshot(snapshot: CountdownSnapshot): String {
@@ -159,17 +151,11 @@ object CountdownStorageCodec {
                     put(JSONObject().put(KEY_ID, tombstone.id).put(KEY_DELETED_AT, tombstone.deletedAt.toString()))
                 }
             })
-            .apply {
-                snapshot.birthday?.let { profile ->
-                    put(KEY_BIRTHDAY, JSONObject().put(KEY_BIRTH_AT, profile.birthAt.toString()).put(KEY_UPDATED_AT, profile.updatedAt.toString()))
-                }
-            }
             .toString()
         return payload
     }
 
     private fun decodePayload(payload: String, enforceImportLimits: Boolean): List<CountdownEvent> {
-        CountdownValidation.validatePayloadSize(payload)
 
         try {
             val root = JSONObject(payload)
@@ -377,8 +363,6 @@ object CountdownStorageCodec {
     private const val KEY_CREATED_AT = "createdAt"
     private const val KEY_UPDATED_AT = "updatedAt"
     private const val KEY_TOMBSTONES = "tombstones"
-    private const val KEY_BIRTHDAY = "birthday"
-    private const val KEY_BIRTH_AT = "birthAt"
     private const val KEY_DELETED_AT = "deletedAt"
     private const val READ_BUFFER_BYTES = 16 * 1024
     private const val MAX_TOMBSTONES = 500
