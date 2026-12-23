@@ -79,6 +79,7 @@ object CountdownStorageSchema {
         OPTIONAL_TIME_VERSION,
         PREVIOUS_SYNC_VERSION,
         SYNC_VERSION,
+        BODY_VERSION,
         -> rawStorageKey?.let(CountMode::fromStorageKey)
         else -> null
     }
