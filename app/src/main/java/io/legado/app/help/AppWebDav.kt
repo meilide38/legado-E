@@ -39,7 +39,8 @@ import java.io.File
  */
 object AppWebDav {
     private const val defaultWebDavUrl = "https://dav.jianguoyun.com/dav/"
-    private const val COUNTDOWN_FILE_NAME = "countaways.json"
+    private const val COUNTDOWN_FILE_NAME = "countaways.md"
+    private const val LEGACY_COUNTDOWN_FILE_NAME = "countaways.json"
     private val bookProgressUrl get() = "${rootWebDavUrl}bookProgress/"
     private val exportsWebDavUrl get() = "${rootWebDavUrl}books/"
     private val bgWebDavUrl get() = "${rootWebDavUrl}background/"
@@ -96,7 +97,7 @@ object AppWebDav {
         }
     }
 
-    /** 倒数日数据与阅读共用同一套 WebDAV 账号，单独放在 countdown 目录下。 */
+    /** 倒数日数据与阅读共用同一套 WebDAV 账号，使用 Markdown 文件。 */
     @Throws(Exception::class)
     suspend fun uploadCountdown(payload: String) {
         val auth = authorization ?: throw NoStackTraceException("webDav没有配置")
@@ -106,13 +107,15 @@ object AppWebDav {
 
 
 
-    /** 远端还没有倒数日文件时返回 null，调用方据此决定是否首次上传。 */
+    /** 优先读取 Markdown；若不存在则读取旧 JSON，让同步流程自动迁移。 */
     @Throws(Exception::class)
     suspend fun downloadCountdown(): String? {
         val auth = authorization ?: throw NoStackTraceException("webDav没有配置")
-        val webDav = WebDav(countdownUrl + COUNTDOWN_FILE_NAME, auth)
-        if (!webDav.exists()) return null
-        return String(webDav.download(), Charsets.UTF_8)
+        val markdown = WebDav(countdownUrl + COUNTDOWN_FILE_NAME, auth)
+        if (markdown.exists()) return String(markdown.download(), Charsets.UTF_8)
+        val legacyJson = WebDav(countdownUrl + LEGACY_COUNTDOWN_FILE_NAME, auth)
+        if (!legacyJson.exists()) return null
+        return String(legacyJson.download(), Charsets.UTF_8)
     }
 
     @Throws(WebDavException::class)
