@@ -14,6 +14,7 @@ object CountdownMerge {
         local: CountdownSnapshot,
         remote: CountdownSnapshot,
         now: Instant,
+        @Suppress("UNUSED_PARAMETER") retentionDays: Long = 180L,
     ): CountdownSnapshot {
         val localEvents = local.events.associateBy { it.id }
         val remoteEvents = remote.events.associateBy { it.id }
