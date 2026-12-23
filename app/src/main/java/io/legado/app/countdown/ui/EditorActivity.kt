@@ -268,7 +268,7 @@ class EditorActivity : BaseActivity() {
             session.initialized = true
         }
         savedInstanceState?.let(::restoreEditorState)
-        titleInput.filters = titleInput.filters + InputFilter.LengthFilter(CountdownValidation.MAX_TITLE_LENGTH)
+        titleInput.filters = titleInput.filters + titleByteLimitFilter()
         subtitleInput.filters = subtitleInput.filters + InputFilter.LengthFilter(CountdownValidation.MAX_SUBTITLE_LENGTH)
 
         renderTypeGrid()
@@ -950,7 +950,7 @@ class EditorActivity : BaseActivity() {
         val previousTitle = existingEvent?.title?.trim()
         if (!CountdownValidation.isTitleWithinLimit(title) && title != previousTitle &&
             title != preservedLargeTitle?.trim()) {
-            titleInput.error = getString(R.string.title_too_long, CountdownValidation.MAX_TITLE_LENGTH)
+            titleInput.error = getString(R.string.title_too_long, CountdownValidation.MAX_TITLE_BYTES)
             return
         }
         val body = bodyInput.text.toString()
@@ -1092,12 +1092,33 @@ class EditorActivity : BaseActivity() {
             .show().also { DialogPresentation.polish(it) }
     }
 
+    /** Limits newly entered title text by UTF-8 bytes, without splitting surrogate pairs. */
+    private fun titleByteLimitFilter(): InputFilter = InputFilter { source, start, end, dest, dstart, dend ->
+        val remaining = CountdownValidation.MAX_TITLE_BYTES -
+            dest.subSequence(0, dstart).toString().toByteArray(Charsets.UTF_8).size -
+            dest.subSequence(dend, dest.length).toString().toByteArray(Charsets.UTF_8).size
+        if (remaining < 0) return@InputFilter ""
+
+        var usedBytes = 0
+        var index = start
+        while (index < end) {
+            val next = index + Character.charCount(Character.codePointAt(source, index))
+            val bytes = source.subSequence(index, next).toString().toByteArray(Charsets.UTF_8).size
+            if (usedBytes + bytes > remaining) break
+            usedBytes += bytes
+            index = next
+        }
+        if (index == end) null else source.subSequence(start, index)
+    }
+
     /**
      * Android text layout cannot safely render historical megabyte-scale titles.
      * Keep the original outside EditText and make replacement an explicit action.
      */
     internal fun setEditorTitle(value: String) {
-        preservedLargeTitle = value.takeIf { it.length > EditorDraftStore.INLINE_CHAR_LIMIT }
+        preservedLargeTitle = value.takeIf {
+            it.toByteArray(Charsets.UTF_8).size > CountdownValidation.MAX_TITLE_BYTES
+        }
         titleInput.setText(
             if (preservedLargeTitle != null) EventTransport.preview(value, minOf(160, CountdownValidation.MAX_TITLE_LENGTH))
             else value,
