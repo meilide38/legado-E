@@ -72,9 +72,10 @@ object CountdownMarkdownCodec {
                 val event = events.optJSONObject(index) ?: continue
                 val body = event.optString("body")
                 if (body.isBlank()) continue
-                appendLine("### " + escapeMarkdownHeading(event.optString("title")))
+                appendLine("### " + escapeMarkdownHeading(event.optString("title")) + " <!-- countaway-body:" + event.optString("id") + " -->")
                 appendLine()
-                appendLine(body)
+                append(body)
+                appendLine()
                 appendLine()
             }
         }
@@ -85,9 +86,9 @@ object CountdownMarkdownCodec {
      * so backups created before the Markdown switch do not become unusable.
      */
     fun decode(document: String): String {
-        val text = document.removePrefix("\uFEFF").trim()
-        if (text.isEmpty()) throw corrupt()
-        if (text.startsWith("{")) return text
+        val text = document.removePrefix("\uFEFF").trimStart()
+        if (text.isBlank()) throw corrupt()
+        if (text.startsWith("{")) return text.trim()
 
         val lines = text.replace("\r\n", "\n").replace('\r', '\n').split('\n')
         var index = 0
@@ -105,11 +106,54 @@ object CountdownMarkdownCodec {
                 } catch (error: Exception) {
                     throw corrupt(error)
                 }
-                return payload
+                return applyReadableBodies(text, payload)
             }
             index++
         }
         throw corrupt()
+    }
+
+    /** Applies edits made in the readable Markdown body sections to the embedded data. */
+    private fun applyReadableBodies(document: String, payload: String): String {
+        val lines = document.replace("\r\n", "\n").replace('\r', '\n').split('\n')
+        val section = lines.indexOfFirst { it.trim() == "## 正文" }
+        if (section < 0) return payload
+
+        val root = try {
+            JSONObject(payload)
+        } catch (error: Exception) {
+            throw corrupt(error)
+        }
+        val events = root.optJSONArray(KEY_EVENTS) ?: throw corrupt()
+        val eventIndexes = HashMap<String, Int>(events.length())
+        for (index in 0 until events.length()) {
+            val id = events.optJSONObject(index)?.optString("id").orEmpty()
+            if (id.isNotBlank()) eventIndexes[id] = index
+        }
+
+        val marker = Regex("""^### .*<!-- countaway-body:(.*?) -->$""")
+        var activeId: String? = null
+        val body = StringBuilder()
+        fun flush() {
+            val id = activeId ?: return
+            val eventIndex = eventIndexes[id] ?: return
+            val event = events.optJSONObject(eventIndex) ?: return
+            val value = body.toString().removeSuffix("\\n")
+            event.put("body", value)
+        }
+        for (line in lines.drop(section + 1)) {
+            val match = marker.matchEntire(line.trimEnd())
+            if (match != null) {
+                flush()
+                activeId = match.groupValues[1]
+                body.setLength(0)
+            } else if (activeId != null) {
+                if (body.isNotEmpty()) body.append('\n')
+                body.append(line)
+            }
+        }
+        flush()
+        return root.toString()
     }
 
     private fun escapeMarkdownHeading(value: String): String =
