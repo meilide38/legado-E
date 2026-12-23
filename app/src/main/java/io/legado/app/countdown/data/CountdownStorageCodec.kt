@@ -206,7 +206,6 @@ object CountdownStorageCodec {
                 events.forEach { put(toJson(it)) }
             })
             .toString()
-        CountdownValidation.validatePayloadSize(payload)
         return payload
     }
 
