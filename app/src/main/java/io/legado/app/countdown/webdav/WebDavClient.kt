@@ -101,7 +101,6 @@ internal class WebDavClient(private val config: WebDavStore.Config) {
                     val read = stream.read(buffer)
                     if (read < 0) break
                     out.write(buffer, 0, read)
-                    if (out.size() > MAX_BYTES) throw WebDavException(Failure.SERVER)
                 }
                 out.toByteArray()
             }
@@ -211,7 +210,6 @@ internal class WebDavClient(private val config: WebDavStore.Config) {
         const val LEGACY_FILE_NAME = "countaways.json"
         private const val CONNECT_TIMEOUT_MS = 15_000
         private const val READ_TIMEOUT_MS = 30_000
-        private const val MAX_BYTES = Int.MAX_VALUE
         private fun contentType(fileName: String): String =
             if (fileName.endsWith(".md", ignoreCase = true)) "text/markdown; charset=utf-8"
             else "application/json; charset=utf-8"
