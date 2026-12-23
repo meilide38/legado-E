@@ -224,9 +224,10 @@ class CountdownEventAdapter(
                 context.getString(repeatLabelRes(event.repeatRule)))
         }
         view.findViewById<TextView>(R.id.eventMeta).apply {
-            text = meta
-            maxLines = if (compactRows) 1 else Int.MAX_VALUE
-            ellipsize = if (compactRows) TextUtils.TruncateAt.END else null
+            visibility = if (compactRows) View.GONE else View.VISIBLE
+            text = if (compactRows) "" else meta
+            maxLines = Int.MAX_VALUE
+            ellipsize = null
         }
         val calendarDate = timed?.occurrenceDate ?: value.displayDate
         view.findViewById<TextView>(R.id.eventCalendarSpan).apply {
@@ -234,7 +235,7 @@ class CountdownEventAdapter(
             contentDescription = text
         }
         view.findViewById<TextView>(R.id.eventTimeDetail).apply {
-            visibility = if (timed == null) View.GONE else View.VISIBLE
+            visibility = if (timed == null || compactRows) View.GONE else View.VISIBLE
             text = if (timed == null) "" else timeText(event, currentTime)
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
         }
