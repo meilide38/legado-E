@@ -267,7 +267,7 @@ class CountdownEventAdapter(
     private fun bindSectionHeader(view: HomeEventRow, position: Int, event: CountdownEvent): String? {
         val section = sectionFor(event, currentTime)
         val previous = if (position > 0) sectionFor(items[position - 1], currentTime) else null
-        if (!showSectionHeaders || previous == section) {
+        if (compactRows || !showSectionHeaders || previous == section) {
             view.bindSectionHeader(null, null)
             return null
         }
