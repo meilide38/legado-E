@@ -112,7 +112,6 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
         // A wider 411dp screen can still wrap localized date and zone text
         // into three lines at 200% font size.
         measureText(title, textWidth)
-        measureText(meta, textWidth)
         if (meta.visibility == View.VISIBLE) measureText(meta, textWidth)
         else meta.measure(exact(0), exact(0))
         timedMetaFullWidth = timedCompact && meta.visibility == View.VISIBLE &&
