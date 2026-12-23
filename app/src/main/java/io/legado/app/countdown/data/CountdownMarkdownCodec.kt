@@ -133,12 +133,14 @@ object CountdownMarkdownCodec {
 
         val marker = Regex("""^### .*<!-- countaway-body:(.*?) -->$""")
         var activeId: String? = null
+        var skipHeadingSeparator = true
+        var hasBodyLine = false
         val body = StringBuilder()
         fun flush() {
             val id = activeId ?: return
             val eventIndex = eventIndexes[id] ?: return
             val event = events.optJSONObject(eventIndex) ?: return
-            val value = body.toString().removeSuffix("\\n")
+            val value = body.toString().removeSuffix("\\n").removeSuffix("\\n")
             event.put("body", value)
         }
         for (line in lines.drop(section + 1)) {
@@ -146,10 +148,18 @@ object CountdownMarkdownCodec {
             if (match != null) {
                 flush()
                 activeId = match.groupValues[1]
+                skipHeadingSeparator = true
+                hasBodyLine = false
                 body.setLength(0)
             } else if (activeId != null) {
-                if (body.isNotEmpty()) body.append('\n')
+                if (skipHeadingSeparator && line.isEmpty()) {
+                    skipHeadingSeparator = false
+                    continue
+                }
+                skipHeadingSeparator = false
+                if (hasBodyLine) body.append('\n')
                 body.append(line)
+                hasBodyLine = true
             }
         }
         flush()
