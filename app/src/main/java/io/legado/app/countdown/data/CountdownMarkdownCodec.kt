@@ -9,7 +9,7 @@ import java.time.Instant
  * export/import document is Markdown.
  */
 object CountdownMarkdownCodec {
-    const val MAX_DOCUMENT_BYTES = 16 * 1024 * 1024
+    const val MAX_DOCUMENT_BYTES = Int.MAX_VALUE
 
     private const val TITLE = "# 倒数日备份"
     private const val FORMAT_NAME = "CountAway Markdown v1"
@@ -66,6 +66,18 @@ object CountdownMarkdownCodec {
             appendLine(FENCE_OPEN)
             appendLine(root.toString(2))
             appendLine(FENCE_CLOSE)
+            appendLine()
+            appendLine("## 正文")
+            appendLine()
+            for (index in 0 until events.length()) {
+                val event = events.optJSONObject(index) ?: continue
+                val body = event.optString("body")
+                if (body.isBlank()) continue
+                appendLine("### " + escapeMarkdownHeading(event.optString("title")))
+                appendLine()
+                appendLine(body)
+                appendLine()
+            }
         }
     }
 
@@ -100,6 +112,9 @@ object CountdownMarkdownCodec {
         }
         throw corrupt()
     }
+
+    private fun escapeMarkdownHeading(value: String): String =
+        value.replace("\n", " ").replace("\r", " ").trim()
 
     private fun formatDate(event: JSONObject): String {
         val date = event.optString("date")
