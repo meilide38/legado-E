@@ -43,6 +43,14 @@ class CountdownEventAdapter(
     private var today: LocalDate = CountdownTime.snapshot().today
     private var currentTime: ZonedDateTime = CountdownTime.snapshot().now
     private var showSectionHeaders = false
+    private var compactRows = false
+
+    fun setCompactRows(compact: Boolean) {
+        if (compactRows != compact) {
+            compactRows = compact
+            notifyDataSetChanged()
+        }
+    }
     private var nextTimedBoundary: Instant? = null
 
     fun submit(
@@ -175,8 +183,8 @@ class CountdownEventAdapter(
         view.findViewById<TextView>(R.id.eventTitle).apply {
             val title = EventTransport.preview(event.title)
             text = title
-            maxLines = if (timed == null) Int.MAX_VALUE else 2
-            ellipsize = if (timed == null) null else TextUtils.TruncateAt.END
+            maxLines = when { compactRows -> 1; timed != null -> 2; else -> Int.MAX_VALUE }
+            ellipsize = if (compactRows || timed != null) TextUtils.TruncateAt.END else null
             contentDescription = title
         }
         val eventType = context.getString(EventTypePresentation.labelRes(event.type))
@@ -200,7 +208,12 @@ class CountdownEventAdapter(
             else -> context.getString(R.string.event_meta_repeating, eventType, formattedDate,
                 context.getString(repeatLabelRes(event.repeatRule)))
         }
-        view.findViewById<TextView>(R.id.eventMeta).text = meta
+        view.findViewById<TextView>(R.id.eventMeta).apply {
+            val subtitle = event.subtitle.trim()
+            text = if (subtitle.isEmpty()) meta else "$subtitle  ·  $meta"
+            maxLines = if (compactRows) 1 else Int.MAX_VALUE
+            ellipsize = if (compactRows) TextUtils.TruncateAt.END else null
+        }
         val calendarDate = timed?.occurrenceDate ?: value.displayDate
         view.findViewById<TextView>(R.id.eventCalendarSpan).apply {
             text = HomeEventText.calendarSpan(context, calendarDate, currentTime.toLocalDate())
