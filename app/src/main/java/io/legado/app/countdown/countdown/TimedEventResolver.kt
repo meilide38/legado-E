@@ -23,10 +23,7 @@ data class TimedEventCount(
             minutes.toString().padStart(2, '0') + "m · " +
             seconds.toString().padStart(2, '0') + "s"
 
-    fun subday(): String =
-        hours.toString().padStart(2, '0') + "h · " +
-            minutes.toString().padStart(2, '0') + "m · " +
-            seconds.toString().padStart(2, '0') + "s"
+    fun subday(): String = hours.toString().padStart(2, '0') + "小时"
 }
 
 /** Resolves explicitly timed events; date-only events keep their legacy day resolver. */
