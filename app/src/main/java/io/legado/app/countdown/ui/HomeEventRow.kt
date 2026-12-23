@@ -50,9 +50,9 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
     private val sectionLine: View get() = findViewById(R.id.eventSectionLine)
     private val notchCurve = Path()
     private val notchFill = Path()
-    private val notchSurface = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.surface_secondary) }
+    private val notchSurface = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.home_paper_surface_secondary) }
     private val notchOutline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = context.getColor(R.color.outline)
+        color = context.getColor(R.color.home_grid)
         style = Paint.Style.STROKE
         strokeWidth = dp(1).toFloat()
     }
@@ -71,8 +71,8 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
         sectionLine.visibility = if (visible) View.VISIBLE else View.GONE
         if (visible != hasSectionHeader) {
             hasSectionHeader = visible
-            setBackgroundResource(if (visible) R.drawable.surface_card_clickable_sectioned else R.drawable.surface_card_clickable)
-            setPaddingRelative(dp(16), dp(if (visible) 30 else 10), dp(16), dp(10))
+            setBackgroundResource(if (visible) R.drawable.home_paper_card_clickable_sectioned else R.drawable.home_paper_card_clickable)
+            setPaddingRelative(dp(14), dp(if (visible) 30 else 10), dp(14), dp(10))
         }
         requestLayout()
     }

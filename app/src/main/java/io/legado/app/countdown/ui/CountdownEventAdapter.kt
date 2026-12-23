@@ -195,7 +195,7 @@ class CountdownEventAdapter(
                 val start = display.length
                 display.append(subtitle)
                 display.setSpan(RelativeSizeSpan(0.78f), start, display.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                display.setSpan(ForegroundColorSpan(context.getColor(R.color.secondary_text)), start, display.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                display.setSpan(ForegroundColorSpan(context.getColor(R.color.home_pencil)), start, display.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 display.setSpan(StyleSpan(Typeface.NORMAL), start, display.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
             text = display
@@ -303,8 +303,8 @@ class CountdownEventAdapter(
     /** Upcoming events use the active accent; elapsed/count-up events are visually muted. */
     private fun statusColor(event: CountdownEvent, now: ZonedDateTime): Int =
         when (sectionFor(event, now)) {
-            HomeSection.UPCOMING -> context.getColor(R.color.accent_text)
-            HomeSection.COUNT_UP, HomeSection.PAST -> context.getColor(R.color.secondary_text)
+            HomeSection.UPCOMING -> context.getColor(R.color.home_clay)
+            HomeSection.COUNT_UP, HomeSection.PAST -> context.getColor(R.color.home_pencil)
         }
 
     private fun bindRowActions(view: View, event: CountdownEvent) {

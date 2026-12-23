@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="home_paper_background">#171613</color>
+    <color name="home_paper_surface">#24211C</color>
+    <color name="home_paper_surface_secondary">#302B24</color>
+    <color name="home_ink">#F1E9DA</color>
+    <color name="home_pencil">#B8AA96</color>
+    <color name="home_clay">#E39A78</color>
+    <color name="home_grid">#514638</color>
+    <color name="home_paper_accent_soft">#45352B</color>
+    <color name="home_paper_on_ink">#171613</color>
+</resources>

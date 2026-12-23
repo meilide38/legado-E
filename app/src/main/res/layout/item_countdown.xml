@@ -3,7 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/surface_card_clickable"
+    android:background="@drawable/home_paper_card_clickable"
     android:clipToPadding="false"
     android:minHeight="88dp"
     android:paddingStart="16dp"
@@ -19,7 +19,7 @@
         android:includeFontPadding="false"
         android:importantForAccessibility="no"
         android:letterSpacing="0.08"
-        android:textColor="@color/secondary_text"
+        android:textColor="@color/home_pencil"
         android:textSize="8sp"
         android:visibility="gone"
         tools:ignore="SmallSp" />
@@ -37,10 +37,10 @@
         android:id="@+id/eventIcon"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        android:background="@drawable/icon_container"
+        android:background="@drawable/home_paper_icon_container"
         android:padding="11dp"
         android:scaleType="centerInside"
-        android:tint="@color/countdown_accent" />
+        android:tint="@color/home_clay" />
 
     <TextView
         android:id="@+id/eventTitle"
@@ -48,7 +48,7 @@
         android:layout_height="wrap_content"
         android:breakStrategy="simple"
         android:hyphenationFrequency="none"
-        android:textColor="@color/foreground"
+        android:textColor="@color/home_ink"
         android:textSize="17sp"
         android:textStyle="bold" />
 
@@ -58,14 +58,14 @@
         android:layout_height="wrap_content"
         android:breakStrategy="simple"
         android:hyphenationFrequency="none"
-        android:textColor="@color/secondary_text"
+        android:textColor="@color/home_pencil"
         android:textSize="13sp" />
 
     <TextView
         android:id="@+id/eventTimeDetail"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textColor="@color/secondary_text"
+        android:textColor="@color/home_pencil"
         android:fontFamily="sans-serif-condensed"
         android:fontFeatureSettings="tnum"
         android:includeFontPadding="false"
@@ -78,20 +78,20 @@
         android:id="@+id/eventCountTile"
         android:layout_width="64dp"
         android:layout_height="60dp"
-        android:background="@drawable/home_count_tile"
+        android:background="@drawable/home_paper_count_tile"
         android:importantForAccessibility="no" />
 
     <TextView
         android:id="@+id/eventCalendarSpan"
         android:layout_width="112dp"
         android:layout_height="60dp"
-        android:background="@drawable/home_count_span_tile"
+        android:background="@drawable/home_paper_count_span_tile"
         android:gravity="center"
         android:includeFontPadding="false"
         android:maxLines="2"
         android:paddingStart="4dp"
         android:paddingEnd="4dp"
-        android:textColor="@color/accent_text"
+        android:textColor="@color/home_clay"
         android:textSize="11sp"
         android:fontFamily="sans-serif-medium" />
 
@@ -117,7 +117,7 @@
         android:paddingBottom="0dp"
         android:breakStrategy="simple"
         android:hyphenationFrequency="none"
-        android:textColor="@color/accent_text"
+        android:textColor="@color/home_clay"
         android:textSize="14sp" />
 
     <ImageButton
@@ -133,6 +133,6 @@
         android:paddingBottom="16dp"
         android:scaleType="centerInside"
         android:src="@drawable/ic_event_more"
-        android:tint="@color/accent_text"
+        android:tint="@color/home_clay"
         android:visibility="gone" />
 </io.legado.app.countdown.ui.HomeEventRow>
