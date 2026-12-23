@@ -3,6 +3,8 @@ package io.legado.app.countdown.ui
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.res.Configuration
 import android.os.Bundle
 import android.os.SystemClock
@@ -64,6 +66,8 @@ class MainActivity : BaseActivity() {
     private var renderedToday: LocalDate = LocalDate.now()
     private var searchQuery: String = ""
     private var webDavActionBusy = false
+    private var compactRows = false
+    private lateinit var layoutToggle: TextView
     private lateinit var backupFlow: BackupFlow
     private var backupConfirmation: AlertDialog? = null
     private var activityResumed = false
@@ -123,6 +127,8 @@ class MainActivity : BaseActivity() {
             ::openEditor, ::openWidgetPinSetup,
         ) { refreshTemporalState(CountdownTime.snapshot()) }
         adapter = CountdownEventAdapter(this, ::openWidgetPinSetup, ::openEditor, eventActions::show)
+        compactRows = getSharedPreferences("countaway_ui", MODE_PRIVATE).getBoolean("compact_rows", false)
+        adapter.setCompactRows(compactRows)
         countdownList = findViewById(R.id.countdownList)
         emptyState = findViewById(R.id.emptyState)
         emptyStateIcon = findViewById(R.id.emptyStateIcon)
@@ -156,8 +162,11 @@ class MainActivity : BaseActivity() {
             startActivity(Intent(this, EditorActivity::class.java))
         }
         findViewById<View>(R.id.themeButton).setOnClickListener { showThemePicker() }
-        findViewById<View>(R.id.homeExportButton).setOnClickListener { exportBackup() }
-        findViewById<View>(R.id.homeImportButton).setOnClickListener { importBackup() }
+        findViewById<View>(R.id.homeExportButton).setOnClickListener { showLocalBackupOptions(export = true) }
+        findViewById<View>(R.id.homeImportButton).setOnClickListener { showLocalBackupOptions(export = false) }
+        layoutToggle = findViewById(R.id.homeLayoutToggle)
+        layoutToggle.setOnClickListener { toggleRowLayout() }
+        renderLayoutToggle()
         val upload = findViewById<View>(R.id.homeWebDavUploadButton)
         val restore = findViewById<View>(R.id.homeWebDavRestoreButton)
         upload.setOnClickListener { uploadWebDavBackup() }
@@ -235,6 +244,67 @@ class MainActivity : BaseActivity() {
         if (requestCode == REQUEST_EXPORT || requestCode == REQUEST_IMPORT) {
             backupFlow.pickerResult(if (resultCode == Activity.RESULT_OK) data?.data else null)
         }
+    }
+
+    private fun showLocalBackupOptions(export: Boolean) {
+        if (backupFlow.stage != BackupFlow.Stage.IDLE || webDavActionBusy) return
+        val options = arrayOf(getString(R.string.backup_clipboard), getString(R.string.backup_markdown_file))
+        AlertDialog.Builder(this)
+            .setTitle(if (export) R.string.backup_choose_export else R.string.backup_choose_import)
+            .setItems(options) { _, which ->
+                if (export) {
+                    if (which == 0) copyBackupToClipboard() else exportBackup()
+                } else {
+                    if (which == 0) importBackupFromClipboard() else importBackup()
+                }
+            }
+            .setNegativeButton(R.string.action_cancel, null)
+            .show()
+    }
+
+    private fun copyBackupToClipboard() {
+        if (backupFlow.stage != BackupFlow.Stage.IDLE) return
+        findViewById<View>(R.id.homeExportButton).isEnabled = false
+        CountdownIo.submit(
+            task = { CountdownMarkdownCodec.encode(repository.exportPayload()) },
+            onComplete = { result ->
+                findViewById<View>(R.id.homeExportButton).isEnabled = backupFlow.stage == BackupFlow.Stage.IDLE
+                result.onSuccess { document ->
+                    val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(ClipData.newPlainText("CountAway Markdown backup", document))
+                    Toast.makeText(this, R.string.backup_clipboard_copied, Toast.LENGTH_SHORT).show()
+                }.onFailure {
+                    Toast.makeText(this, R.string.backup_export_failed, Toast.LENGTH_LONG).show()
+                }
+            },
+        )
+    }
+
+    private fun importBackupFromClipboard() {
+        if (backupFlow.stage != BackupFlow.Stage.IDLE) return
+        val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+        val document = clipboard.primaryClip?.takeIf { it.itemCount > 0 }
+            ?.getItemAt(0)?.coerceToText(this)?.toString()
+        if (document.isNullOrBlank()) {
+            Toast.makeText(this, R.string.backup_clipboard_empty, Toast.LENGTH_LONG).show()
+            return
+        }
+        backupFlow.importText(document)
+    }
+
+    private fun toggleRowLayout() {
+        compactRows = !compactRows
+        getSharedPreferences("countaway_ui", MODE_PRIVATE).edit()
+            .putBoolean("compact_rows", compactRows).apply()
+        adapter.setCompactRows(compactRows)
+        renderLayoutToggle()
+    }
+
+    private fun renderLayoutToggle() {
+        layoutToggle.text = if (compactRows) "↕" else "≡"
+        layoutToggle.contentDescription = getString(
+            if (compactRows) R.string.countdown_layout_expand else R.string.countdown_layout_compact,
+        )
     }
 
     private fun exportBackup(first: Boolean = false) {
@@ -429,6 +499,15 @@ class MainActivity : BaseActivity() {
 
     private fun uploadWebDavBackup() {
         if (webDavActionBusy || !ensureWebDavReady()) return
+        AlertDialog.Builder(this)
+            .setTitle(R.string.countdown_confirm_upload_title)
+            .setMessage(R.string.countdown_confirm_upload_message)
+            .setNegativeButton(R.string.action_cancel, null)
+            .setPositiveButton(R.string.backup_export) { _, _ -> performWebDavUpload() }
+            .show()
+    }
+
+    private fun performWebDavUpload() {
         if (!CountdownSync.tryBeginExternalOperation()) {
             Toast.makeText(this, R.string.countdown_backup_working, Toast.LENGTH_SHORT).show()
             return
@@ -457,6 +536,15 @@ class MainActivity : BaseActivity() {
 
     private fun restoreWebDavBackup() {
         if (webDavActionBusy || !ensureWebDavReady()) return
+        AlertDialog.Builder(this)
+            .setTitle(R.string.countdown_confirm_download_title)
+            .setMessage(R.string.countdown_confirm_download_message)
+            .setNegativeButton(R.string.action_cancel, null)
+            .setPositiveButton(R.string.backup_import_action) { _, _ -> performWebDavRestore() }
+            .show()
+    }
+
+    private fun performWebDavRestore() {
         if (!CountdownSync.tryBeginExternalOperation()) {
             Toast.makeText(this, R.string.countdown_backup_working, Toast.LENGTH_SHORT).show()
             return
