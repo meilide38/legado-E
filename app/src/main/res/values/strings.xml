@@ -2,6 +2,9 @@
 <resources>
     <!--App-->
     <string name="app_name">Legado</string>
+    <string name="field_body">正文 / 备注（最多 500 KB）</string>
+    <string name="field_body_hint">可以粘贴长篇文字或小说内容；正文只在编辑页面加载，避免主页卡顿。</string>
+    <string name="field_body_too_long">正文超过 500 KB，请缩短后再保存。</string>
     <string name="app_name_a">Legado·A</string>
     <string name="app_name_s" translatable="false">LegadoPlus</string>
     <string name="receiving_shared_label">Legado·search</string>
