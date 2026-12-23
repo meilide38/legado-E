@@ -35,6 +35,27 @@ class CountdownMarkdownBodyTest {
     }
 
     @Test
+    fun markdownBodySectionCanBeEditedWithoutEditingEmbeddedJson() {
+        val json = CountdownStorageCodec.encodeSnapshot(CountdownSnapshot(listOf(event("旧正文"))))
+        val markdown = CountdownMarkdownCodec.encode(json)
+            .replace("旧正文", "修改后的正文")
+        val restored = CountdownStorageCodec.decodeSnapshot(CountdownMarkdownCodec.decode(markdown))
+
+        assertEquals("修改后的正文", restored.events.single().body)
+    }
+
+    @Test
+    fun aggregateDocumentCanExceedFormerFiveMegabyteLimit() {
+        val body = "a".repeat(CountdownValidation.MAX_BODY_BYTES)
+        val events = (0 until 11).map { index -> event(body).copy(id = "note-$index") }
+
+        val payload = CountdownStorageCodec.encodeSnapshot(CountdownSnapshot(events))
+
+        assertTrue(payload.toByteArray(Charsets.UTF_8).size > 5 * 1024 * 1024)
+        assertEquals(11, CountdownStorageCodec.decodeSnapshot(payload).events.size)
+    }
+
+    @Test
     fun legacySchemaTenLoadsWithoutBody() {
         val current = JSONObject(CountdownStorageCodec.encodeSnapshot(CountdownSnapshot(listOf(event("new body")))))
         current.put("schemaVersion", CountdownStorageSchema.SYNC_VERSION)
