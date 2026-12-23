@@ -16,10 +16,10 @@
     <color name="danger_surface">#F5E2DD</color>
     <color name="countdown_launcher_background">#2B2521</color>
 
-    <color name="widget_light_text">#0C1830</color>
-    <color name="widget_light_secondary_text">#607089</color>
-    <color name="widget_light_accent">#167D7A</color>
-    <color name="widget_dark_text">#F7FAFF</color>
-    <color name="widget_dark_secondary_text">#B8C7DA</color>
-    <color name="widget_dark_accent">#72E6E2</color>
+    <color name="widget_light_text">#2B2521</color>
+    <color name="widget_light_secondary_text">#786B60</color>
+    <color name="widget_light_accent">#85402F</color>
+    <color name="widget_dark_text">#F2E9DF</color>
+    <color name="widget_dark_secondary_text">#BBAA9B</color>
+    <color name="widget_dark_accent">#E1A080</color>
 </resources>
