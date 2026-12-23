@@ -39,7 +39,8 @@ object CountdownStorageSchema {
     const val OPTIONAL_TIME_VERSION = 8
     const val PREVIOUS_SYNC_VERSION = 9
     const val SYNC_VERSION = 10
-    const val CURRENT_VERSION = SYNC_VERSION
+    const val BODY_VERSION = 11
+    const val CURRENT_VERSION = BODY_VERSION
 
     fun isSupported(version: Int): Boolean = version in LEGACY_VERSION..CURRENT_VERSION
 
@@ -61,6 +62,7 @@ object CountdownStorageSchema {
         OPTIONAL_TIME_VERSION,
         PREVIOUS_SYNC_VERSION,
         SYNC_VERSION,
+        BODY_VERSION,
         -> rawStorageKey?.let(RepeatRule::fromStorageKey)
         else -> null
     }
@@ -85,16 +87,16 @@ object CountdownStorageSchema {
 object CountdownStorageCodec {
     fun readUtf8Payload(
         input: InputStream,
-        maxBytes: Int = CountdownValidation.MAX_PAYLOAD_BYTES,
+        maxBytes: Int = Int.MAX_VALUE,
     ): String {
         val output = ByteArrayOutputStream()
         val buffer = ByteArray(READ_BUFFER_BYTES)
-        var total = 0
+        var total = 0L
         while (true) {
             val count = input.read(buffer)
             if (count < 0) break
-            total += count
-            if (total > maxBytes) {
+            total += count.toLong()
+            if (total > maxBytes.toLong()) {
                 throw CountdownDataException(CountdownDataProblem.CORRUPT)
             }
             output.write(buffer, 0, count)
@@ -165,7 +167,6 @@ object CountdownStorageCodec {
                 }
             }
             .toString()
-        CountdownValidation.validatePayloadSize(payload)
         return payload
     }
 
@@ -238,6 +239,7 @@ object CountdownStorageCodec {
             CountdownStorageSchema.OPTIONAL_TIME_VERSION,
             CountdownStorageSchema.PREVIOUS_SYNC_VERSION,
             CountdownStorageSchema.SYNC_VERSION,
+            CountdownStorageSchema.BODY_VERSION,
             -> EventType.fromStorageKey(rawType)
             else -> null
         } ?: throw CountdownDataException(CountdownDataProblem.CORRUPT)
@@ -255,6 +257,7 @@ object CountdownStorageCodec {
             CountdownStorageSchema.OPTIONAL_TIME_VERSION,
             CountdownStorageSchema.PREVIOUS_SYNC_VERSION,
             CountdownStorageSchema.SYNC_VERSION,
+            CountdownStorageSchema.BODY_VERSION,
             -> EventIcon.fromStorageKey(json.getString(KEY_ICON))
                 ?: throw CountdownDataException(CountdownDataProblem.CORRUPT)
             else -> throw CountdownDataException(CountdownDataProblem.CORRUPT)
@@ -277,6 +280,7 @@ object CountdownStorageCodec {
             CountdownStorageSchema.OPTIONAL_TIME_VERSION,
             CountdownStorageSchema.PREVIOUS_SYNC_VERSION,
             CountdownStorageSchema.SYNC_VERSION,
+            CountdownStorageSchema.BODY_VERSION,
             -> ReminderOption.fromStorageKey(json.getString(KEY_REMINDER))
                 ?: throw CountdownDataException(CountdownDataProblem.CORRUPT)
             else -> throw CountdownDataException(CountdownDataProblem.CORRUPT)
@@ -337,6 +341,7 @@ object CountdownStorageCodec {
             eventTime = eventTime,
             eventZone = eventZone,
             updatedAt = updatedAt,
+            body = if (schemaVersion >= CountdownStorageSchema.BODY_VERSION) json.optString(KEY_BODY) else "",
         )
     }
 
@@ -351,6 +356,7 @@ object CountdownStorageCodec {
         .put(KEY_COUNT_MODE, event.countMode.storageKey)
         .put(KEY_CREATED_AT, event.createdAt.toString())
         .put(KEY_UPDATED_AT, event.updatedAt.toString())
+        .put(KEY_BODY, event.body)
         .apply {
             if (event.eventTime != null && event.eventZone != null) {
                 put(KEY_EVENT_TIME, event.eventTime.toString())
@@ -362,6 +368,7 @@ object CountdownStorageCodec {
     private const val KEY_EVENTS = "events"
     private const val KEY_ID = "id"
     private const val KEY_TITLE = "title"
+    private const val KEY_BODY = "body"
     private const val KEY_DATE = "date"
     private const val KEY_TYPE = "type"
     private const val KEY_ICON = "iconKey"
