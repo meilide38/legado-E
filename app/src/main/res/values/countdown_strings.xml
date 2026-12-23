@@ -211,4 +211,5 @@
     <string name="home_calendar_span_days">%1$s d</string>
     <string name="home_no_match_title">No matching events</string>
     <string name="home_no_match_description">Try another keyword.</string>
+    <string name="countdown_confirm_upload_action">Upload</string>
 </resources>
