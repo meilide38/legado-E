@@ -105,6 +105,12 @@ class CountdownMarkdownBodyTest {
     }
 
     @Test
+    fun subtitleChangesAffectConflictRevision() {
+        assertTrue(EventRevision.of(event().copy(subtitle = "第一阶段")) !=
+            EventRevision.of(event().copy(subtitle = "第二阶段")))
+    }
+
+    @Test
     fun bodyChangesAffectConflictRevision() {
         assertTrue(EventRevision.of(event("first")) != EventRevision.of(event("second")))
     }
