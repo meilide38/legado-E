@@ -117,6 +117,7 @@ object CountdownSync {
         val remotePayload = AppWebDav.downloadCountdown()
         val remote = remotePayload?.let { CountdownStorageCodec.decodeSnapshot(CountdownMarkdownCodec.decode(it)) }
             ?: CountdownSnapshot(emptyList())
+        val remoteIsMarkdown = remotePayload?.trimStart()?.startsWith("# 倒数日备份") == true
 
         val merged = if (remotePayload == null) {
             local
@@ -130,7 +131,7 @@ object CountdownSync {
             CountdownMutations(app).reconcile()
         }
 
-        val remoteChanged = remotePayload == null || !CountdownMerge.sameContent(merged, remote)
+        val remoteChanged = remotePayload == null || !remoteIsMarkdown || !CountdownMerge.sameContent(merged, remote)
         if (remoteChanged) {
             AppWebDav.uploadCountdown(CountdownMarkdownCodec.encode(CountdownStorageCodec.encodeSnapshot(merged)))
         }
