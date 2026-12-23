@@ -14,6 +14,7 @@ object CountdownValidation {
     const val MAX_TITLE_LENGTH = 256
     const val MAX_EVENTS = 10_000
     const val MAX_BODY_BYTES = 500 * 1024
+    const val MAX_SUBTITLE_LENGTH = 80
 
     /** Reject a nonexistent user-selected anchor; later recurring DST gaps normalize separately. */
     fun isSelectableTimedOccurrence(date: LocalDate, time: LocalTime, zone: ZoneId): Boolean =
