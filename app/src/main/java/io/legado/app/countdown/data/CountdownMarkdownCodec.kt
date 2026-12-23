@@ -45,12 +45,13 @@ object CountdownMarkdownCodec {
             if (events.length() == 0) {
                 appendLine("（暂无事件）")
             } else {
-                appendLine("| # | 标题 | 日期 | 类型 | 计数方式 | 重复 | 提醒 |")
-                appendLine("| ---: | --- | --- | --- | --- | --- | --- |")
+                appendLine("| # | 标题 | 小标题 | 日期 | 类型 | 计数方式 | 重复 | 提醒 |")
+                appendLine("| ---: | --- | --- | --- | --- | --- | --- | --- |")
                 for (index in 0 until events.length()) {
                     val event = events.optJSONObject(index) ?: continue
                     append("| ${index + 1} ")
                     append("| ${escapeTableCell(event.optString("title")).ifBlank { "（未命名）" }} ")
+                    append("| ${escapeTableCell(event.optString("subtitle"))} ")
                     append("| ${escapeTableCell(formatDate(event))} ")
                     append("| ${typeLabel(event.optString("type"))} ")
                     append("| ${countModeLabel(event.optString("countMode"))} ")
