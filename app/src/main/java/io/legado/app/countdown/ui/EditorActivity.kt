@@ -1028,6 +1028,7 @@ class EditorActivity : BaseActivity() {
         val title = state.getString(STATE_TITLE)
             ?: EditorDraftStore.read(this, state.getString(STATE_TITLE_FILE))
         title?.let(::setEditorTitle)
+        if (state.containsKey(STATE_SUBTITLE)) subtitleInput.setText(state.getString(STATE_SUBTITLE).orEmpty())
         if (title == null && state.containsKey(STATE_TITLE_FILE)) {
             Toast.makeText(this, R.string.data_error_title, Toast.LENGTH_LONG).show()
         }
@@ -1239,6 +1240,7 @@ class EditorActivity : BaseActivity() {
         private const val STATE_TITLE_FILE = "editor_title_file"
         private const val STATE_TITLE_SELECTION_START = "editor_title_selection_start"
         private const val STATE_TITLE_SELECTION_END = "editor_title_selection_end"
+        private const val STATE_SUBTITLE = "editor_subtitle"
         private const val STATE_DATE = "editor_date"
         private const val STATE_TIME = "editor_time"
         private const val STATE_TIME_ZONE = "editor_time_zone"
