@@ -140,7 +140,7 @@ object CountdownMarkdownCodec {
             val id = activeId ?: return
             val eventIndex = eventIndexes[id] ?: return
             val event = events.optJSONObject(eventIndex) ?: return
-            val value = body.toString().removeSuffix("\\n").removeSuffix("\\n")
+            val value = body.toString().removeSuffix("\n").removeSuffix("\n")
             event.put("body", value)
         }
         for (line in lines.drop(section + 1)) {
