@@ -56,6 +56,18 @@ class CountdownMarkdownBodyTest {
     }
 
     @Test
+    fun legacyBirthdayMetadataIsIgnoredAndNotWrittenBack() {
+        val root = JSONObject(CountdownStorageCodec.encodeSnapshot(CountdownSnapshot(listOf(event()))))
+        root.put("birthday", JSONObject().put("birthAt", "2004-07-25T00:00:00").put("updatedAt", createdAt.toString()))
+
+        val restored = CountdownStorageCodec.decodeSnapshot(root.toString())
+        val rewritten = CountdownStorageCodec.encodeSnapshot(restored)
+
+        assertTrue(!rewritten.contains("birthday"))
+        assertEquals(1, restored.events.size)
+    }
+
+    @Test
     fun legacySchemaTenLoadsWithoutBody() {
         val current = JSONObject(CountdownStorageCodec.encodeSnapshot(CountdownSnapshot(listOf(event("new body")))))
         current.put("schemaVersion", CountdownStorageSchema.SYNC_VERSION)
