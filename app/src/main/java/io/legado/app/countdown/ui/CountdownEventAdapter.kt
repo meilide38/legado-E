@@ -89,20 +89,24 @@ class CountdownEventAdapter(
             val row = list.getChildAt(index) as? HomeEventRow ?: continue
             val text = timeText(event, now)
             val detail = row.findViewById<TextView>(R.id.eventTimeDetail)
-            if (detail.text.toString() != text) {
-                detail.text = text
-                val statusView = row.findViewById<TextView>(R.id.eventStatus)
-                val days = timeDaysText(event, now)
-                if (statusView.text.toString() != days) statusView.text = days
-                row.findViewById<TextView>(R.id.eventCalendarSpan).text =
-                    HomeEventText.calendarSpan(context, TimedEventResolver.resolve(event, now)?.occurrenceDate ?: event.date, now.toLocalDate())
-                statusView.setTextColor(statusColor(event, now))
-                statusView.contentDescription = days
-                val title = EventTransport.preview(event.title)
-                val meta = row.findViewById<TextView>(R.id.eventMeta).text
-                val status = row.findViewById<TextView>(R.id.eventStatus).contentDescription
-                row.contentDescription = listOf(title, meta, timeAccessibilityText(event, now), status).joinToString(", ")
-            }
+            if (detail.text.toString() != text) detail.text = text
+            val statusView = row.findViewById<TextView>(R.id.eventStatus)
+            val days = timeDaysText(event, now)
+            if (statusView.text.toString() != days) statusView.text = days
+            statusView.setTextColor(statusColor(event, now))
+            statusView.contentDescription = days
+            val calendarSpan = row.findViewById<TextView>(R.id.eventCalendarSpan)
+            val spanText = HomeEventText.calendarSpan(
+                context,
+                TimedEventResolver.resolve(event, now)?.occurrenceDate ?: event.date,
+                now.toLocalDate(),
+            )
+            if (calendarSpan.text.toString() != spanText) calendarSpan.text = spanText
+            val title = EventTransport.preview(event.title)
+            val meta = row.findViewById<TextView>(R.id.eventMeta).text
+            val status = statusView.contentDescription
+            row.contentDescription = listOf(title, meta, timeAccessibilityText(event, now), status, spanText)
+                .joinToString(", ")
         }
     }
 
