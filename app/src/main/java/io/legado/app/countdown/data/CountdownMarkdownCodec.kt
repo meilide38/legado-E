@@ -24,6 +24,14 @@ object CountdownMarkdownCodec {
         }
         val events = root.optJSONArray(KEY_EVENTS)
             ?: throw CountdownDataException(CountdownDataProblem.CORRUPT)
+        // Keep the machine-readable block compact; long notes live in the readable
+        // Markdown section below and are restored by decode().
+        val embeddedRoot = JSONObject(snapshotPayload)
+        val embeddedEvents = embeddedRoot.optJSONArray(KEY_EVENTS)
+            ?: throw CountdownDataException(CountdownDataProblem.CORRUPT)
+        for (index in 0 until embeddedEvents.length()) {
+            embeddedEvents.optJSONObject(index)?.remove("body")
+        }
 
         return buildString {
             appendLine(TITLE)
@@ -57,7 +65,7 @@ object CountdownMarkdownCodec {
             appendLine("> 导入时会读取下面 `countaway-json` 代码块中的完整数据，请保持代码块完整。")
             appendLine()
             appendLine(FENCE_OPEN)
-            appendLine(root.toString(2))
+            appendLine(embeddedRoot.toString(2))
             appendLine(FENCE_CLOSE)
             appendLine()
             appendLine("## 正文")
