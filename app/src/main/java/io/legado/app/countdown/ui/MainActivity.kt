@@ -264,12 +264,12 @@ class MainActivity : BaseActivity() {
 
     private fun copyBackupToClipboard() {
         if (backupFlow.stage != BackupFlow.Stage.IDLE) return
-        findViewById<View>(R.id.homeExportButton).isEnabled = false
+        setHomeBackupActionsEnabled(false)
         CountdownIo.submit(
             task = { CountdownMarkdownCodec.encode(repository.exportPayload()) },
             onComplete = { result ->
                 if (isFinishing || isDestroyed) return@submit
-                findViewById<View>(R.id.homeExportButton).isEnabled = backupFlow.stage == BackupFlow.Stage.IDLE
+                setHomeBackupActionsEnabled(true)
                 result.onSuccess { document ->
                     val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
                     clipboard.setPrimaryClip(ClipData.newPlainText("CountAway Markdown backup", document))
