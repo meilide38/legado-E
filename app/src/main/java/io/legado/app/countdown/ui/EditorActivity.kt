@@ -69,6 +69,7 @@ class EditorActivity : BaseActivity() {
     private lateinit var editorRoot: View
     private lateinit var titleInput: EditText
     private lateinit var bodyInput: EditText
+    private lateinit var subtitleInput: EditText
     private lateinit var oversizedTitleNotice: TextView
     private lateinit var replaceOversizedTitleButton: Button
     private var preservedLargeTitle: String? = null
@@ -128,6 +129,7 @@ class EditorActivity : BaseActivity() {
         session.operation.onChanged = { consumeOperation() }
         titleInput = findViewById(R.id.titleInput)
         bodyInput = findViewById(R.id.bodyInput)
+        subtitleInput = findViewById(R.id.subtitleInput)
         oversizedTitleNotice = findViewById(R.id.oversizedTitleNotice)
         replaceOversizedTitleButton = findViewById(R.id.replaceOversizedTitleButton)
         replaceOversizedTitleButton.setOnClickListener {
@@ -247,6 +249,7 @@ class EditorActivity : BaseActivity() {
         autoSuggestedTitle = null
         (existingEvent ?: copy)?.let { event ->
             setEditorTitle(event.title)
+            subtitleInput.setText(event.subtitle)
             bodyInput.setText(event.body)
             selectedDate = event.date
             selectedTime = event.eventTime
@@ -266,6 +269,7 @@ class EditorActivity : BaseActivity() {
         }
         savedInstanceState?.let(::restoreEditorState)
         titleInput.filters = titleInput.filters + InputFilter.LengthFilter(CountdownValidation.MAX_TITLE_LENGTH)
+        subtitleInput.filters = subtitleInput.filters + InputFilter.LengthFilter(80)
 
         renderTypeGrid()
         renderIconControl()
@@ -977,6 +981,7 @@ class EditorActivity : BaseActivity() {
             countMode = selectedCountMode,
             eventTime = selectedTime,
             eventZone = selectedTimeZone,
+            subtitle = subtitleInput.text.toString().trim(),
             body = body,
         )
         val previous = existingEvent
@@ -1194,17 +1199,17 @@ class EditorActivity : BaseActivity() {
     private fun currentDraft(): EditorDraft = EditorDraft(
         title = fullEditorTitle(), date = selectedDate, type = selectedType, icon = selectedIcon,
         repeatRule = selectedRepeatRule, reminder = selectedReminder, countMode = selectedCountMode,
-        time = selectedTime, zone = selectedTimeZone,
+        time = selectedTime, zone = selectedTimeZone, subtitle = subtitleInput.text.toString().trim(),
     )
 
     private data class EditorDraft(
         val title: String, val date: LocalDate, val type: EventType, val icon: EventIcon,
         val repeatRule: RepeatRule, val reminder: ReminderOption, val countMode: CountMode,
-        val time: LocalTime?, val zone: ZoneId?,
+        val time: LocalTime?, val zone: ZoneId?, val subtitle: String,
     ) {
         fun revision(): String = EventRevision.ofFields(title, date.toString(), type.name,
             icon.name, repeatRule.name, reminder.name, countMode.name,
-            time?.toString() ?: "", zone?.id ?: "")
+            time?.toString() ?: "", zone?.id ?: "", subtitle)
     }
 
     private class EditorSession(state: Bundle?) {
