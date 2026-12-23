@@ -155,6 +155,7 @@ class CountdownEventAdapter(
         val event = getItem(position)
         val timed = TimedEventResolver.resolve(event, currentTime)
         view.bindTimedCompact(timed != null)
+        view.bindCompactRows(compactRows)
         val original = EventCountResolver.resolve(event, today)
         val value = when {
             timed == null -> original
@@ -189,7 +190,7 @@ class CountdownEventAdapter(
             val title = EventTransport.preview(event.title)
             val subtitle = event.subtitle.trim()
             val display = SpannableStringBuilder(title)
-            if (subtitle.isNotEmpty()) {
+            if (subtitle.isNotEmpty() && !compactRows) {
                 display.append('\n')
                 val start = display.length
                 display.append(subtitle)
