@@ -13,7 +13,7 @@ import java.time.ZoneId
 object CountdownValidation {
     const val MAX_TITLE_LENGTH = 256
     const val MAX_EVENTS = 10_000
-    const val MAX_PAYLOAD_BYTES = 5 * 1024 * 1024
+    const val MAX_BODY_BYTES = 500 * 1024
 
     /** Reject a nonexistent user-selected anchor; later recurring DST gaps normalize separately. */
     fun isSelectableTimedOccurrence(date: LocalDate, time: LocalTime, zone: ZoneId): Boolean =
@@ -28,6 +28,7 @@ object CountdownValidation {
                 event.id.isBlank() ||
                 event.title.isBlank() ||
                 event.title.length > MAX_TITLE_LENGTH ||
+                event.body.toByteArray(Charsets.UTF_8).size > MAX_BODY_BYTES ||
                 !CountdownDateDomain.contains(event.date) ||
                 !ids.add(event.id) ||
                 ((event.eventTime == null) != (event.eventZone == null)) ||
@@ -46,17 +47,10 @@ object CountdownValidation {
     }
 
     fun validateImportedEvents(events: List<CountdownEvent>) {
-        // A CountAway backup can legitimately contain historical fields that predate current
-        // editor limits. The file-size/event-count limits remain the abuse boundary, while
-        // semantic storage validation preserves self-backup round trips without truncation.
+        // Preserve all historical metadata while enforcing the per-note UTF-8 byte limit.
         validateStoredEvents(events)
     }
 
-    fun validatePayloadSize(payload: String) {
-        if (payload.toByteArray(Charsets.UTF_8).size > MAX_PAYLOAD_BYTES) {
-            throw corruptData()
-        }
-    }
 
     fun isTitleWithinLimit(title: String): Boolean = title.length <= MAX_TITLE_LENGTH
 
