@@ -2,6 +2,9 @@
 <resources>
     <!--App-->
     <string name="app_name">Legado</string>
+    <string name="field_body">正文 / 备注（最多 500 KB）</string>
+    <string name="field_body_hint">可以粘贴长篇文字或小说内容；正文只在编辑页面加载，避免主页卡顿。</string>
+    <string name="field_body_too_long">正文超过 500 KB，请缩短后再保存。</string>
     <string name="app_name_a">Legado·A</string>
     <string name="app_name_s" translatable="false">LegadoPlus</string>
     <string name="receiving_shared_label">Legado·search</string>
@@ -1343,4 +1346,34 @@
     <string name="click_image_way">点击图片方式</string>
     <string name="auto_update_summary">每天自动检查软件是否更新</string>
     <string name="shibboleth">口令</string>
+    <string name="countdown_webdav_upload">WebDAV upload</string>
+    <string name="countdown_webdav_restore">WebDAV restore</string>
+    <string name="countdown_backup_times_empty">Upload: never · Restore: never</string>
+    <string name="countdown_backup_never_uploaded">never</string>
+    <string name="countdown_backup_never_restored">never</string>
+    <string name="countdown_backup_times">%1$s · %2$s</string>
+    <string name="countdown_backup_uploaded">Upload %1$s</string>
+    <string name="countdown_backup_restored">Restore %1$s</string>
+    <string name="countdown_backup_working">Backup operation in progress…</string>
+    <string name="countdown_backup_upload_done">WebDAV backup uploaded and verified.</string>
+    <string name="countdown_backup_restore_confirm_title">Restore WebDAV backup?</string>
+    <string name="countdown_backup_restore_confirm_message">The remote backup contains %1$d events. Restoring replaces the countdowns on this device. Make sure you have a local backup first.</string>
+    <string name="countdown_backup_restore_done">WebDAV backup restored.</string>
+    <string name="countdown_backup_long_press">Long press to open Reader WebDAV settings</string>
+    <string name="countdown_feature_title">Countdowns</string>
+    <string name="countdown_feature_desc">Count down · count up · reminders · widgets</string>
+    <string name="field_subtitle">Subheading (optional)</string>
+    <string name="field_subtitle_hint">Add a short heading to separate this note</string>
+    <string name="backup_clipboard">Clipboard</string>
+    <string name="backup_markdown_file">Markdown file</string>
+    <string name="backup_choose_export">Export backup</string>
+    <string name="backup_choose_import">Import backup</string>
+    <string name="backup_clipboard_empty">No backup text found in the clipboard.</string>
+    <string name="backup_clipboard_copied">Markdown backup copied to clipboard.</string>
+    <string name="countdown_layout_compact">Show each event in one line</string>
+    <string name="countdown_layout_expand">Expand event details</string>
+    <string name="countdown_confirm_upload_title">Confirm upload?</string>
+    <string name="countdown_confirm_upload_message">Upload the current countdown data to WebDAV?</string>
+    <string name="countdown_confirm_download_title">Confirm download?</string>
+    <string name="countdown_confirm_download_message">Download the WebDAV backup? You will see the event count and confirm again before replacing local data.</string>
 </resources>

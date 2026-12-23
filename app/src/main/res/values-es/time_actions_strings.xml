@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_timed_due_format">%1$s · Evento: %2$s</string>
+    <string name="schedule_reminder_rule_timed">Recordatorio: %1$s · Evento a las %2$s (%3$s)</string>
+    <string name="share_timed_now">Ahora</string>
+    <string name="share_timed_less_than_minute">menos de 1 min</string>
+</resources>
