@@ -106,7 +106,7 @@ class BackupFlow(context: Context, state: Bundle? = null) {
                 context.contentResolver.openInputStream(uri)?.use {
                     CountdownStorageCodec.readUtf8Payload(
                         it,
-                        maxBytes = CountdownMarkdownCodec.MAX_DOCUMENT_BYTES,
+                        maxBytes = Int.MAX_VALUE,
                     )
                 } ?: error("Unable to open backup")
             },
