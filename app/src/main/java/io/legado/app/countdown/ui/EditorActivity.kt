@@ -68,6 +68,7 @@ class EditorActivity : BaseActivity() {
     private lateinit var repository: CountdownRepository
     private lateinit var editorRoot: View
     private lateinit var titleInput: EditText
+    private lateinit var bodyInput: EditText
     private lateinit var oversizedTitleNotice: TextView
     private lateinit var replaceOversizedTitleButton: Button
     private var preservedLargeTitle: String? = null
@@ -126,6 +127,7 @@ class EditorActivity : BaseActivity() {
         session = lastNonConfigurationInstance as? EditorSession ?: EditorSession(savedInstanceState)
         session.operation.onChanged = { consumeOperation() }
         titleInput = findViewById(R.id.titleInput)
+        bodyInput = findViewById(R.id.bodyInput)
         oversizedTitleNotice = findViewById(R.id.oversizedTitleNotice)
         replaceOversizedTitleButton = findViewById(R.id.replaceOversizedTitleButton)
         replaceOversizedTitleButton.setOnClickListener {
@@ -245,6 +247,7 @@ class EditorActivity : BaseActivity() {
         autoSuggestedTitle = null
         (existingEvent ?: copy)?.let { event ->
             setEditorTitle(event.title)
+            bodyInput.setText(event.body)
             selectedDate = event.date
             selectedTime = event.eventTime
             selectedTimeZone = event.eventZone
@@ -946,6 +949,11 @@ class EditorActivity : BaseActivity() {
             titleInput.error = getString(R.string.title_too_long, CountdownValidation.MAX_TITLE_LENGTH)
             return
         }
+        val body = bodyInput.text.toString()
+        if (body.toByteArray(Charsets.UTF_8).size > CountdownValidation.MAX_BODY_BYTES) {
+            bodyInput.error = getString(R.string.field_body_too_long)
+            return
+        }
         val chosenTime = selectedTime
         val chosenZone = selectedTimeZone
         if (chosenTime != null && chosenZone != null &&
@@ -969,6 +977,7 @@ class EditorActivity : BaseActivity() {
             countMode = selectedCountMode,
             eventTime = selectedTime,
             eventZone = selectedTimeZone,
+            body = body,
         )
         val previous = existingEvent
         val revision = session.originalRevision
