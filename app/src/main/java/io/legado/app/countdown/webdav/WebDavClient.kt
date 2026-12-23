@@ -217,7 +217,14 @@ internal class WebDavClient(private val config: WebDavStore.Config) {
             while (true) {
                 val count = input.read(buffer)
                 if (count < 0) break
-                if (count == 0) continue
+                if (count == 0) {
+                    val single = input.read()
+                    if (single < 0) break
+                    if (total == maxBytes) throw WebDavException(Failure.SERVER, 413)
+                    output.write(single)
+                    total++
+                    continue
+                }
                 if (total > maxBytes - count) {
                     throw WebDavException(Failure.SERVER, 413)
                 }
