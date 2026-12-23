@@ -84,6 +84,7 @@ class CountdownMarkdownBodyTest {
         val withSubtitle = event("正文").copy(subtitle = "阶段目标")
         val encoded = CountdownStorageCodec.encodeSnapshot(CountdownSnapshot(listOf(withSubtitle)))
         assertEquals("阶段目标", CountdownStorageCodec.decodeSnapshot(encoded).events.single().subtitle)
+        assertTrue(CountdownMarkdownCodec.encode(encoded).contains("阶段目标"))
 
         val legacy = JSONObject(encoded)
         legacy.getJSONArray("events").getJSONObject(0).remove("subtitle")
