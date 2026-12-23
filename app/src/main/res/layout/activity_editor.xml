@@ -89,6 +89,31 @@
             android:visibility="gone" />
 
         <TextView
+            android:id="@+id/subtitleLabel"
+            style="@style/Widget.CountAway.EditorLabel"
+            android:labelFor="@id/subtitleInput"
+            android:text="@string/field_subtitle" />
+
+        <EditText
+            android:id="@+id/subtitleInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/control_surface"
+            android:gravity="center_vertical"
+            android:importantForAutofill="no"
+            android:inputType="textCapSentences"
+            android:maxLines="1"
+            android:maxLength="80"
+            android:minHeight="48dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:textColor="@color/foreground"
+            android:textColorHint="@color/secondary_text"
+            android:textSize="14sp"
+            android:hint="@string/field_subtitle_hint" />
+
+        <TextView
             android:id="@+id/bodyLabel"
             style="@style/Widget.CountAway.EditorLabel"
             android:labelFor="@id/bodyInput"
