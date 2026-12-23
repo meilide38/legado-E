@@ -111,6 +111,11 @@ class BackupFlow(context: Context, state: Bundle? = null) {
                 count to current
             },
             onComplete = { result ->
+                if (abandoned) {
+                    stage = Stage.IDLE
+                    clearSnapshot()
+                    return@submit
+                }
                 result.onSuccess { (count, current) ->
                     incomingCount = count
                     currentCount = current
