@@ -81,6 +81,20 @@
         android:background="@drawable/home_count_tile"
         android:importantForAccessibility="no" />
 
+    <TextView
+        android:id="@+id/eventCalendarSpan"
+        android:layout_width="112dp"
+        android:layout_height="60dp"
+        android:background="@drawable/home_count_span_tile"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:maxLines="2"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp"
+        android:textColor="@color/accent_text"
+        android:textSize="11sp"
+        android:textStyle="medium" />
+
     <ImageView
         android:id="@+id/eventArrival"
         android:layout_width="18dp"
