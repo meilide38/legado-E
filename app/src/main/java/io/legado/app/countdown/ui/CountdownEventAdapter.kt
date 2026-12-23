@@ -3,6 +3,11 @@ package io.legado.app.countdown.ui
 import android.content.Context
 import android.graphics.Typeface
 import android.text.TextUtils
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -182,10 +187,20 @@ class CountdownEventAdapter(
         }
         view.findViewById<TextView>(R.id.eventTitle).apply {
             val title = EventTransport.preview(event.title)
-            text = title
+            val subtitle = event.subtitle.trim()
+            val display = SpannableStringBuilder(title)
+            if (subtitle.isNotEmpty()) {
+                display.append('\n')
+                val start = display.length
+                display.append(subtitle)
+                display.setSpan(RelativeSizeSpan(0.78f), start, display.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                display.setSpan(ForegroundColorSpan(context.getColor(R.color.secondary_text)), start, display.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                display.setSpan(StyleSpan(Typeface.NORMAL), start, display.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            text = display
             maxLines = when { compactRows -> 1; timed != null -> 2; else -> Int.MAX_VALUE }
             ellipsize = if (compactRows || timed != null) TextUtils.TruncateAt.END else null
-            contentDescription = title
+            contentDescription = if (subtitle.isEmpty()) title else "$title, $subtitle"
         }
         val eventType = context.getString(EventTypePresentation.labelRes(event.type))
         val dateText = value.displayDate.format(dateFormatter)
@@ -209,8 +224,7 @@ class CountdownEventAdapter(
                 context.getString(repeatLabelRes(event.repeatRule)))
         }
         view.findViewById<TextView>(R.id.eventMeta).apply {
-            val subtitle = event.subtitle.trim()
-            text = if (subtitle.isEmpty()) meta else "$subtitle  ·  $meta"
+            text = meta
             maxLines = if (compactRows) 1 else Int.MAX_VALUE
             ellipsize = if (compactRows) TextUtils.TruncateAt.END else null
         }
@@ -239,7 +253,7 @@ class CountdownEventAdapter(
         ArrivalIllustration.bindHome(context, view.findViewById(R.id.eventArrival),
             ArrivalStage.from(value.countdownStatus))
         val sectionDescription = bindSectionHeader(view, position, event)
-        view.contentDescription = listOfNotNull(sectionDescription, EventTransport.preview(event.title), meta,
+        view.contentDescription = listOfNotNull(sectionDescription, EventTransport.preview(event.title), event.subtitle.takeIf(String::isNotBlank), meta,
             if (timed != null) timeAccessibilityText(event, currentTime) else null, statusView.contentDescription,
             view.findViewById<TextView>(R.id.eventCalendarSpan).text)
             .joinToString(", ")
