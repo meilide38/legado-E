@@ -113,7 +113,9 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
         // into three lines at 200% font size.
         measureText(title, textWidth)
         measureText(meta, textWidth)
-        timedMetaFullWidth = timedCompact &&
+        if (meta.visibility == View.VISIBLE) measureText(meta, textWidth)
+        else meta.measure(exact(0), exact(0))
+        timedMetaFullWidth = timedCompact && meta.visibility == View.VISIBLE &&
             resources.configuration.fontScale >= 1.6f &&
             (textWidth < dp(200) || (meta.layout?.lineCount ?: 0) > 2)
         if (timedMetaFullWidth) measureText(meta, inner)
@@ -132,8 +134,8 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
         val inlineDetailHeight =
             if (!timedDetailFullWidth && timeDetail.visibility == View.VISIBLE)
                 dp(3) + timeDetail.measuredHeight else 0
-        val textHeight = title.measuredHeight + dp(3) +
-            (if (timedMetaFullWidth) 0 else meta.measuredHeight) + inlineDetailHeight
+        val metaHeight = if (meta.visibility == View.VISIBLE && !timedMetaFullWidth) dp(3) + meta.measuredHeight else 0
+        val textHeight = title.measuredHeight + metaHeight + inlineDetailHeight
         leftHeight = if (stackedIcon) dp(48 + 8) + textHeight else max(dp(48), textHeight)
         upperHeight = if (wideText) leftHeight + dp(8) + tileHeight else max(leftHeight, tileHeight)
         metaBandHeight = if (timedMetaFullWidth) dp(3) + meta.measuredHeight else 0
@@ -161,13 +163,15 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
         val inlineDetailHeight =
             if (!timedDetailFullWidth && timeDetail.visibility == View.VISIBLE)
                 dp(3) + timeDetail.measuredHeight else 0
-        val textHeight = title.measuredHeight + dp(3) +
-            (if (timedMetaFullWidth) 0 else meta.measuredHeight) + inlineDetailHeight
+        val metaHeight = if (meta.visibility == View.VISIBLE && !timedMetaFullWidth) dp(3) + meta.measuredHeight else 0
+        val textHeight = title.measuredHeight + metaHeight + inlineDetailHeight
         place(icon, 0, if (stackedIcon) leftY else leftY + (leftHeight - icon.measuredHeight) / 2)
         val textY = if (stackedIcon) leftY + dp(56) else leftY + (leftHeight - textHeight) / 2
         val textStart = if (stackedIcon) 0 else dp(60)
         place(title, textStart, textY)
-        if (timedMetaFullWidth) {
+        if (meta.visibility != View.VISIBLE) {
+            meta.layout(0, 0, 0, 0)
+        } else if (timedMetaFullWidth) {
             place(meta, 0, y + upperHeight + dp(3))
         } else {
             place(meta, textStart, textY + title.measuredHeight + dp(3))
