@@ -19,6 +19,8 @@ data class CountdownEvent(
     val eventZone: ZoneId? = null,
     /** 最近一次写入时间，用于多设备合并；老数据没有该字段时回退到 createdAt。 */
     val updatedAt: Instant = createdAt,
+    /** Optional short subheading shown above event details. */
+    val subtitle: String = "",
     /** Long-form note stored separately from the short title in the editor. */
     val body: String = "",
 )
