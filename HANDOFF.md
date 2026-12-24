@@ -290,3 +290,4 @@
   - `values/countdown_styles.xml` 与 `values-night/countdown_styles.xml`：`navigationBarColor` 对齐阅读侧 `@color/navigation_bar_bag`。
 - **验证**：XML 语法与全部倒数日资源引用校验通过（26 个相关 XML，0 个未解析引用，无别名循环）；沙箱无 Android SDK，编译与单测由正式 Release 工作流验证。
 - **未改动**：Markdown 备份、WebDAV 同步、存储 schema、事件计算、通知、桌面小组件业务与用户可选背景预设；唯一 Release 工作流与签名配置。
+- **发布结果（2026-12-25 01:25 GMT+8）**：用户明确授权后从 `main` 手动触发 `signed-release.yml`（Run `51632978566`，提交 `7991d20`），运行成功；Release Tag `3.202612250118`，资产 `legado_3.202612250118.apk`（26,155,481 bytes），SHA-256 `ff4d92cad2465c24290c42fc5c5f474c8c51eca8ef22b6e0a232dc6f4f40223c`。安装包已交付用户；真机视觉与交互仍待用户确认。
