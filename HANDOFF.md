@@ -276,3 +276,17 @@
 - 视觉方向：米白纸面、深墨文字、浅棕细线、少量陶土色；避免渐变、毛玻璃、大面积彩色和通用仪表盘卡片堆叠。
 - 当前尚未完成：完整 diff 审查、资源引用/布局检查、PR 创建、Gradle 编译与单测。**未运行构建，未触发 Release，未修改唯一工作流或签名配置。**
 - 下一步：核对分支实际差异与资源引用，确保只改主页；创建单独 UI PR。保持仓库唯一工作流规则，不为日常 PR 新增 workflow。
+
+## 20. 2026-12-25 倒数日视觉统一到阅读侧基准（已获授权发布）
+
+- **用户明确要求**：以阅读侧为主基准统一倒数日功能风格与组件语言；不动数据与业务；完成后直接跑 GitHub Actions 正式 Release 并交付安装包。
+- **状态校准**：`main` 在 2026-12-23 已由 `75ed0b9c`（`Squash all downstream changes into one commit`）压平历史；PR #23（Stringers 设计参考）、#24（倒数日同步与 WebDAV 数据安全加固）、#25（纸感账本主页）均已合并；最新 Release 为 `3.202612240044`。第 2、18、19 节中的旧基线与进行中记录以本节及实际 GitHub 状态为准。
+- **实现方式（纯资源层，未改 Kotlin 业务逻辑、未改 View ID、未改书架/阅读页）**：
+  - `values/countdown_colors.xml` 与 `values-night/countdown_colors.xml`：全部语义色改为别名引用阅读侧全局色（`background`、`background_card`、`background_menu`、`primaryText`、`secondaryText`、`primary`、`primaryDark`、`bg_divider_line`、`error`、`success`、`launcher_background`、`btn_bg_press` 等），桌面小组件强调色同步改为阅读蓝。
+  - `values/home_countdown_colors.xml` 与 `values-night/home_countdown_colors.xml`：保留 `home_*` 名称作别名映射到 `countdown_colors.xml` 语义色，使纸感主页颜色与倒数日其余页面及阅读侧一致，避免大规模改代码引用。
+  - 9 个 `home_paper_*` drawable：改为阅读/倒数日通用组件语言（16dp/14dp/12dp 圆角、`@color/surface` / `@color/surface_secondary` / `@color/accent_soft` 填充、`@color/outline` 细边、`@color/btn_bg_press` 波纹、主按钮 `@color/countdown_accent`）。
+  - 其余倒数日 drawable（`button_primary/secondary/destructive`、`surface_card_clickable`、`icon_button`、`language_chip_*`、`calendar_day`）的硬编码绿/青波纹统一改为 `@color/btn_bg_press`。
+  - `countdown_activity_main.xml`、`item_countdown.xml`：去掉 serif 与 sans-serif-condensed 等纸感专用字体，标题 32sp→20sp、副标题 9sp→12sp、分组标签 8sp→11sp，对齐阅读侧字号层级。
+  - `values/countdown_styles.xml` 与 `values-night/countdown_styles.xml`：`navigationBarColor` 对齐阅读侧 `@color/navigation_bar_bag`。
+- **验证**：XML 语法与全部倒数日资源引用校验通过（26 个相关 XML，0 个未解析引用，无别名循环）；沙箱无 Android SDK，编译与单测由正式 Release 工作流验证。
+- **未改动**：Markdown 备份、WebDAV 同步、存储 schema、事件计算、通知、桌面小组件业务与用户可选背景预设；唯一 Release 工作流与签名配置。

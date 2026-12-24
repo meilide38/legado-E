@@ -28,22 +28,20 @@
                 android:id="@+id/homeResumeTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:fontFamily="serif"
                 android:includeFontPadding="false"
                 android:text="@string/home_resume_title"
                 android:textColor="@color/home_ink"
-                android:textSize="32sp"
+                android:textSize="20sp"
                 android:textStyle="normal" />
 
             <TextView
                 android:id="@+id/homeResumeSubtitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:letterSpacing="0.04"
+                android:layout_marginTop="2dp"
                 android:text="@string/home_resume_subtitle"
                 android:textColor="@color/home_pencil"
-                android:textSize="9sp" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <Button
@@ -166,7 +164,7 @@
         android:maxLines="1"
         android:text="@string/countdown_backup_times_empty"
         android:textColor="@color/home_pencil"
-        android:textSize="10sp" />
+        android:textSize="12sp" />
 
     <EditText
         android:id="@+id/homeSearchInput"
@@ -236,7 +234,7 @@
                     android:gravity="center"
                     android:text="@string/empty_title"
                     android:textColor="@color/home_ink"
-                    android:textSize="21sp"
+                    android:textSize="18sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -247,7 +245,7 @@
                     android:gravity="center"
                     android:text="@string/empty_description"
                     android:textColor="@color/home_pencil"
-                    android:textSize="15sp" />
+                    android:textSize="14sp" />
             </LinearLayout>
         </ScrollView>
     </FrameLayout>
