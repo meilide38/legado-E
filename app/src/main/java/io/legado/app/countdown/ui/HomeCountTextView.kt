@@ -45,7 +45,7 @@ class HomeCountTextView @JvmOverloads constructor(context: Context, attrs: Attri
                 // accessibility copy and selection retain their original identity.
                 return SpannableString(String(chars)).apply {
                     if (isEmpty()) return@apply
-                    setSpan(AbsoluteSizeSpan(sp(10f).roundToInt()), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    setSpan(AbsoluteSizeSpan(sp(13f).roundToInt()), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     setSpan(StyleSpan(Typeface.NORMAL), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     val start = number?.range?.first ?: 0
                     val end = number?.range?.last?.plus(1) ?: length
@@ -106,7 +106,7 @@ class HomeCountTextView @JvmOverloads constructor(context: Context, attrs: Attri
         }
         val labelLines = if (compactTimedTile) 1 else 2
         return maxOf((60f * resources.displayMetrics.density).roundToInt(),
-            (lineHeight(24f) + labelLines * lineHeight(10f) +
+            (lineHeight(24f) + labelLines * lineHeight(13f) +
                 8f * resources.displayMetrics.density).roundToInt())
     }
 

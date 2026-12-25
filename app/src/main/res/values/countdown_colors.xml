@@ -5,7 +5,8 @@
     <color name="surface">@color/background_card</color>
     <color name="surface_secondary">@color/background_menu</color>
     <color name="foreground">@color/primaryText</color>
-    <color name="secondary_text">@color/tv_text_summary</color>
+    <!-- 次要文字比阅读列表摘要更深一档，仍低于 primaryText，亮色下更接近正文 -->
+    <color name="secondary_text">#C2000000</color>
     <color name="countdown_accent">@color/primary</color>
     <color name="accent_text">@color/primaryDark</color>
     <color name="countdown_accent_text">@color/primaryDark</color>

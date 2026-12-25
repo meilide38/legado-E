@@ -5,7 +5,8 @@
     <color name="surface">@color/background_card</color>
     <color name="surface_secondary">@color/background_menu</color>
     <color name="foreground">@color/primaryText</color>
-    <color name="secondary_text">@color/secondaryText</color>
+    <!-- 夜间次要文字贴近阅读正文白，仍略浅于 primaryText -->
+    <color name="secondary_text">#E6FFFFFF</color>
     <color name="countdown_accent">@color/primary</color>
     <color name="accent_text">@color/md_blue_grey_300</color>
     <color name="countdown_accent_text">@color/md_blue_grey_300</color>

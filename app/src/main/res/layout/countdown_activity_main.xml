@@ -28,10 +28,11 @@
                 android:id="@+id/homeResumeTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
                 android:includeFontPadding="false"
                 android:text="@string/home_resume_title"
                 android:textColor="@color/home_ink"
-                android:textSize="20sp"
+                android:textSize="22sp"
                 android:textStyle="normal" />
 
             <TextView
@@ -41,7 +42,7 @@
                 android:layout_marginTop="2dp"
                 android:text="@string/home_resume_subtitle"
                 android:textColor="@color/home_pencil"
-                android:textSize="12sp" />
+                android:textSize="14sp" />
         </LinearLayout>
 
         <Button
@@ -164,7 +165,7 @@
         android:maxLines="1"
         android:text="@string/countdown_backup_times_empty"
         android:textColor="@color/home_pencil"
-        android:textSize="12sp" />
+        android:textSize="13sp" />
 
     <EditText
         android:id="@+id/homeSearchInput"
@@ -245,7 +246,7 @@
                     android:gravity="center"
                     android:text="@string/empty_description"
                     android:textColor="@color/home_pencil"
-                    android:textSize="14sp" />
+                    android:textSize="15sp" />
             </LinearLayout>
         </ScrollView>
     </FrameLayout>
