@@ -22,7 +22,7 @@
             android:gravity="center"
             android:contentDescription="@string/webdav_back"
             android:text="‹"
-            android:textSize="28sp"
+            android:textSize="33sp"
             android:textColor="@color/foreground" />
 
         <TextView
@@ -31,7 +31,7 @@
             android:layout_marginTop="12dp"
             android:fontFamily="sans-serif-medium"
             android:text="@string/webdav_title"
-            android:textSize="23sp"
+            android:textSize="28sp"
             android:textColor="@color/foreground" />
 
         <TextView
@@ -39,7 +39,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:text="@string/webdav_description"
-            android:textSize="14sp"
+            android:textSize="19sp"
             android:textColor="@color/secondary_text" />
 
         <TextView
@@ -49,7 +49,7 @@
             android:fontFamily="sans-serif-medium"
             android:text="@string/webdav_provider_label"
             android:textColor="@color/foreground"
-            android:textSize="16sp" />
+            android:textSize="21sp" />
 
         <Spinner
             android:id="@+id/webdavProvider"
@@ -66,7 +66,7 @@
             android:layout_marginTop="5dp"
             android:text="@string/webdav_provider_note"
             android:textColor="@color/secondary_text"
-            android:textSize="12sp" />
+            android:textSize="17sp" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -82,7 +82,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
                 android:text="@string/webdav_not_configured"
-                android:textSize="19sp"
+                android:textSize="24sp"
                 android:textColor="@color/foreground" />
 
             <TextView
@@ -91,7 +91,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:text="@string/webdav_never"
-                android:textSize="13sp"
+                android:textSize="18sp"
                 android:textColor="@color/secondary_text" />
 
             <TextView
@@ -100,7 +100,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/webdav_restore_never"
-                android:textSize="13sp"
+                android:textSize="18sp"
                 android:textColor="@color/secondary_text" />
 
             <TextView
@@ -109,7 +109,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:accessibilityLiveRegion="polite"
-                android:textSize="13sp"
+                android:textSize="18sp"
                 android:textColor="@color/danger"
                 android:visibility="gone" />
 
@@ -121,7 +121,7 @@
                 android:accessibilityLiveRegion="polite"
                 android:text="@string/webdav_busy"
                 android:textColor="@color/accent_text"
-                android:textSize="13sp"
+                android:textSize="18sp"
                 android:visibility="gone" />
         </LinearLayout>
 
@@ -132,7 +132,7 @@
             android:fontFamily="sans-serif-medium"
             android:text="@string/webdav_url_label"
             android:textColor="@color/foreground"
-            android:textSize="16sp" />
+            android:textSize="21sp" />
 
         <EditText
             android:id="@+id/webdavUrl"
@@ -151,7 +151,7 @@
             android:saveEnabled="false"
             android:textColor="@color/foreground"
             android:textColorHint="@color/secondary_text"
-            android:textSize="14sp" />
+            android:textSize="19sp" />
 
         <TextView
             android:layout_width="match_parent"
@@ -159,7 +159,7 @@
             android:layout_marginTop="6dp"
             android:text="@string/webdav_url_note"
             android:textColor="@color/secondary_text"
-            android:textSize="12sp" />
+            android:textSize="17sp" />
 
         <TextView
             android:layout_width="match_parent"
@@ -168,7 +168,7 @@
             android:fontFamily="sans-serif-medium"
             android:text="@string/webdav_user_label"
             android:textColor="@color/foreground"
-            android:textSize="16sp" />
+            android:textSize="21sp" />
 
         <EditText
             android:id="@+id/webdavUser"
@@ -186,7 +186,7 @@
             android:saveEnabled="false"
             android:textColor="@color/foreground"
             android:textColorHint="@color/secondary_text"
-            android:textSize="14sp" />
+            android:textSize="19sp" />
 
         <TextView
             android:layout_width="match_parent"
@@ -195,7 +195,7 @@
             android:fontFamily="sans-serif-medium"
             android:text="@string/webdav_password_label"
             android:textColor="@color/foreground"
-            android:textSize="16sp" />
+            android:textSize="21sp" />
 
         <EditText
             android:id="@+id/webdavPassword"
@@ -213,7 +213,7 @@
             android:saveEnabled="false"
             android:textColor="@color/foreground"
             android:textColorHint="@color/secondary_text"
-            android:textSize="14sp" />
+            android:textSize="19sp" />
 
         <CheckBox
             android:id="@+id/webdavAuto"
@@ -223,7 +223,7 @@
             android:minHeight="48dp"
             android:text="@string/webdav_auto"
             android:textColor="@color/foreground"
-            android:textSize="14sp" />
+            android:textSize="19sp" />
 
         <Button
             android:id="@+id/webdavSave"
@@ -275,7 +275,7 @@
                 android:layout_weight="1"
                 android:text="@string/webdav_privacy"
                 android:textColor="@color/secondary_text"
-                android:textSize="12sp" />
+                android:textSize="17sp" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

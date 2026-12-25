@@ -194,7 +194,7 @@ class CountdownEventAdapter(
                 display.append('\n')
                 val start = display.length
                 display.append(subtitle)
-                display.setSpan(RelativeSizeSpan(0.88f), start, display.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                display.setSpan(RelativeSizeSpan(0.92f), start, display.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 display.setSpan(ForegroundColorSpan(context.getColor(R.color.home_pencil)), start, display.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 display.setSpan(StyleSpan(Typeface.NORMAL), start, display.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }

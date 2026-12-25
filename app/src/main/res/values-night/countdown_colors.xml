@@ -1,18 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 夜间倒数日颜色统一引用阅读侧全局主题 -->
-    <color name="countdown_background">@color/background</color>
-    <color name="surface">@color/background_card</color>
-    <color name="surface_secondary">@color/background_menu</color>
-    <color name="foreground">@color/primaryText</color>
-    <!-- 夜间次要文字贴近阅读正文白，仍略浅于 primaryText -->
-    <color name="secondary_text">#E6FFFFFF</color>
-    <color name="countdown_accent">@color/primary</color>
-    <color name="accent_text">@color/md_blue_grey_300</color>
-    <color name="countdown_accent_text">@color/md_blue_grey_300</color>
-    <color name="accent_soft">@color/md_blue_grey_800</color>
-    <color name="on_accent">@android:color/white</color>
-    <color name="outline">@color/bg_divider_line</color>
+    <!-- 夜间倒数日整页提亮：不再用发灰的深底和灰蓝字 -->
+    <color name="countdown_background">#3C4A63</color>
+    <color name="surface">#4E5E7A</color>
+    <color name="surface_secondary">#5C6E8E</color>
+    <color name="foreground">#FFFFFF</color>
+    <color name="secondary_text">#FFFFFF</color>
+    <color name="countdown_accent">#9AD4FF</color>
+    <color name="accent_text">#E7F5FF</color>
+    <color name="countdown_accent_text">#E7F5FF</color>
+    <color name="accent_soft">#2C5F8A</color>
+    <color name="on_accent">#082033</color>
+    <color name="outline">#D5E4F5</color>
     <color name="danger">@color/error</color>
     <color name="backup_success">@color/success</color>
     <color name="backup_success_soft">@color/md_green_900</color>

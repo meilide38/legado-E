@@ -16,7 +16,7 @@ internal class EditorChoiceLayout(private val grid: GridLayout) {
 
     private val context get() = grid.context
     private val probe = TextView(context).apply {
-        textSize = 12f
+        textSize = 18f
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     }
 
@@ -55,7 +55,7 @@ internal class EditorChoiceLayout(private val grid: GridLayout) {
         val cardMinimum = maxOf(dp(78), labelHeight + dp(46))
         choices.forEachIndexed { index, choice ->
             val view = grid.getChildAt(index) as TextView
-            view.textSize = if (columns == 3) 12f else 14f
+            view.textSize = if (columns == 3) 16f else 18f
             view.gravity = if (columns == 3) Gravity.CENTER else Gravity.START or Gravity.CENTER_VERTICAL
             view.setPaddingRelative(dp(if (columns == 3) 4 else 12), dp(8),
                 dp(if (columns == 3) 4 else 12), dp(8))

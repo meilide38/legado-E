@@ -19,7 +19,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-medium"
             android:textColor="@color/foreground"
-            android:textSize="28sp" />
+            android:textSize="36sp" />
 
         <TextView
             android:id="@+id/typeLabel"
@@ -40,7 +40,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:textColor="@color/secondary_text"
-            android:textSize="13sp"
+            android:textSize="18sp"
             android:visibility="gone" />
 
         <TextView
@@ -60,14 +60,14 @@
             android:saveEnabled="false"
             android:inputType="textCapSentences|textMultiLine"
             android:maxLines="2"
-            android:minHeight="52dp"
+            android:minHeight="64dp"
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
             android:paddingTop="10dp"
             android:paddingBottom="10dp"
             android:textColor="@color/foreground"
             android:textColorHint="@color/secondary_text"
-            android:textSize="16sp" />
+            android:textSize="22sp" />
 
         <TextView
             android:id="@+id/oversizedTitleNotice"
@@ -76,7 +76,7 @@
             android:layout_marginTop="8dp"
             android:text="@string/oversized_title_notice"
             android:textColor="@color/secondary_text"
-            android:textSize="13sp"
+            android:textSize="18sp"
             android:visibility="gone" />
 
         <Button
@@ -105,12 +105,12 @@
             android:inputType="textCapSentences"
             android:maxLines="1"
             android:maxLength="80"
-            android:minHeight="48dp"
+            android:minHeight="56dp"
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
             android:textColor="@color/foreground"
             android:textColorHint="@color/secondary_text"
-            android:textSize="14sp"
+            android:textSize="20sp"
             android:hint="@string/field_subtitle_hint" />
 
         <TextView
@@ -135,7 +135,7 @@
             android:scrollbars="vertical"
             android:textColor="@color/foreground"
             android:textColorHint="@color/secondary_text"
-            android:textSize="14sp"
+            android:textSize="20sp"
             android:hint="@string/field_body_hint" />
 
         <TextView
@@ -204,7 +204,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:minHeight="52dp"
+                android:minHeight="64dp"
                 android:background="@drawable/control_surface"
                 android:foreground="?android:attr/selectableItemBackground"
                 android:popupBackground="@color/surface"
@@ -227,7 +227,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:minHeight="52dp"
+                android:minHeight="64dp"
                 android:background="@drawable/control_surface"
                 android:foreground="?android:attr/selectableItemBackground"
                 android:popupBackground="@color/surface"
@@ -240,7 +240,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:textColor="@color/secondary_text"
-            android:textSize="13sp"
+            android:textSize="18sp"
             android:visibility="gone" />
 
         <LinearLayout

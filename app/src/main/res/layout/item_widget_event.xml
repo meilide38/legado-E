@@ -12,4 +12,4 @@
     android:paddingEnd="16dp"
     android:paddingBottom="12dp"
     android:textColor="@color/foreground"
-    android:textSize="15sp" />
+    android:textSize="20sp" />

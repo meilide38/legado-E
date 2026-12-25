@@ -118,7 +118,7 @@ class CalendarActivity : BaseActivity() {
                 text = label
                 gravity = Gravity.CENTER
                 setTextColor(getColor(R.color.secondary_text))
-                textSize = 12f
+                textSize = 16f
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
             weekdayRow.addView(view)
@@ -126,7 +126,7 @@ class CalendarActivity : BaseActivity() {
     }
 
     private fun spacer(): View = View(this).apply {
-        layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f)
+        layoutParams = LinearLayout.LayoutParams(0, dp(68), 1f)
     }
 
     private fun dayCell(date: LocalDate, today: LocalDate): View {
@@ -134,7 +134,7 @@ class CalendarActivity : BaseActivity() {
         val cell = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f)
+            layoutParams = LinearLayout.LayoutParams(0, dp(68), 1f)
             background = getDrawable(R.drawable.calendar_day)
             isClickable = true
             isFocusable = true
@@ -143,7 +143,7 @@ class CalendarActivity : BaseActivity() {
         val number = TextView(this).apply {
             text = date.dayOfMonth.toString()
             gravity = Gravity.CENTER
-            textSize = 15f
+            textSize = 22f
             setTextColor(getColor(if (date == today) R.color.accent_text else R.color.foreground))
             if (date == today) setTypeface(typeface, android.graphics.Typeface.BOLD)
         }
