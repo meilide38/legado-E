@@ -39,6 +39,9 @@ import kotlin.math.min
 val Book.isAudio: Boolean
     get() = isType(BookType.audio)
 
+val Book.isVideo: Boolean
+    get() = isType(BookType.video)
+
 val Book.isImage: Boolean
     get() = isType(BookType.image)
 
@@ -222,7 +225,7 @@ fun Book.clearType() {
 fun Book.isType(@BookType.Type bookType: Int): Boolean = type and bookType > 0
 
 fun Book.upType() {
-    if (type < 8) {
+    if (type < 4) {
         type = when (type) {
             BookSourceType.image -> BookType.image
             BookSourceType.audio -> BookType.audio
@@ -243,7 +246,11 @@ fun Book.sync(oldBook: Book) {
         durChapterIndex = curBook.durChapterIndex
         val replaceRules = ContentProcessor.get(this).getTitleReplaceRules()
         appDb.bookChapterDao.getChapter(bookUrl, durChapterIndex)?.let {
-            durChapterTitle = it.getDisplayTitle(replaceRules, getUseReplaceRule())
+            durChapterTitle = it.getDisplayTitle(
+                replaceRules,
+                getUseReplaceRule(),
+                replaceBook = toReplaceBook()
+            )
         }
     }
     canUpdate = curBook.canUpdate

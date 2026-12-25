@@ -32,7 +32,7 @@ import io.legado.app.ui.book.read.page.entities.TextChapter
 import io.legado.app.ui.book.read.page.entities.TextLine
 import io.legado.app.ui.book.read.page.entities.TextPage
 import io.legado.app.ui.book.read.page.entities.TextPos
-import io.legado.app.ui.book.read.page.entities.column.TextColumn
+import io.legado.app.ui.book.read.page.entities.column.TextBaseColumn
 import io.legado.app.ui.book.read.page.provider.ChapterProvider
 import io.legado.app.ui.book.read.page.provider.LayoutProgressListener
 import io.legado.app.ui.book.read.page.provider.TextPageFactory
@@ -98,6 +98,7 @@ class ReadView(context: Context, attrs: AttributeSet) :
     private val slopSquare by lazy { ViewConfiguration.get(context).scaledTouchSlop }
     private var pageSlopSquare: Int = slopSquare
     var pageSlopSquare2: Int = pageSlopSquare * pageSlopSquare
+    private var pageTouchClick: Int = 0
     private val tlRect = RectF()
     private val tcRect = RectF()
     private val trRect = RectF()
@@ -113,30 +114,31 @@ class ReadView(context: Context, attrs: AttributeSet) :
     val isAutoPage get() = autoPager.isRunning
 
     init {
-        addView(nextPage)
-        addView(curPage)
-        addView(prevPage)
-        prevPage.invisible()
-        nextPage.invisible()
-        curPage.markAsMainView()
         if (!isInEditMode) {
             upBg()
             setWillNotDraw(false)
             upPageAnim()
             upPageSlopSquare()
         }
+        addView(nextPage)
+        addView(curPage)
+        addView(prevPage)
+        prevPage.invisible()
+        nextPage.invisible()
+        curPage.markAsMainView()
+        upPageTouchClick()
     }
 
     private fun setRect9x() {
-        tlRect.set(0f, 0f, width * 0.33f, height * 0.33f)
+        tlRect.set(0f + pageTouchClick, 0f, width * 0.33f, height * 0.33f)
         tcRect.set(width * 0.33f, 0f, width * 0.66f, height * 0.33f)
-        trRect.set(width * 0.36f, 0f, width.toFloat(), height * 0.33f)
-        mlRect.set(0f, height * 0.33f, width * 0.33f, height * 0.66f)
+        trRect.set(width * 0.36f, 0f, width.toFloat() - pageTouchClick, height * 0.33f)
+        mlRect.set(0f + pageTouchClick, height * 0.33f, width * 0.33f, height * 0.66f)
         mcRect.set(width * 0.33f, height * 0.33f, width * 0.66f, height * 0.66f)
-        mrRect.set(width * 0.66f, height * 0.33f, width.toFloat(), height * 0.66f)
-        blRect.set(0f, height * 0.66f, width * 0.33f, height.toFloat())
+        mrRect.set(width * 0.66f, height * 0.33f, width.toFloat() - pageTouchClick, height * 0.66f)
+        blRect.set(0f + pageTouchClick, height * 0.66f, width * 0.33f, height.toFloat())
         bcRect.set(width * 0.33f, height * 0.66f, width * 0.66f, height.toFloat())
-        brRect.set(width * 0.66f, height * 0.66f, width.toFloat(), height.toFloat())
+        brRect.set(width * 0.66f, height * 0.66f, width.toFloat() - pageTouchClick, height.toFloat())
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -371,7 +373,7 @@ class ReadView(context: Context, attrs: AttributeSet) :
                                 return@run
                             }
                             val column = textLine.getColumn(j)
-                            if (column is TextColumn) {
+                            if (column is TextBaseColumn) {
                                 ci += column.charData.length
                             } else {
                                 ci++
@@ -600,6 +602,14 @@ class ReadView(context: Context, attrs: AttributeSet) :
     }
 
     /**
+     * 更新边缘点击阈值
+     */
+    fun upPageTouchClick() {
+        this.pageTouchClick = AppConfig.pageTouchClick
+        setRect9x()
+    }
+
+    /**
      * 更新样式
      */
     fun upStyle() {
@@ -607,6 +617,9 @@ class ReadView(context: Context, attrs: AttributeSet) :
         curPage.upStyle()
         prevPage.upStyle()
         nextPage.upStyle()
+        if (ReadBookConfig.isNineBgImg) {
+            upBg()
+        }
     }
 
     /**

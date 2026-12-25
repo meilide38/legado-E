@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="time_widget_name">Live hours · CountAway</string>
+    <string name="time_widget_description">Live counts for timed events, with days for distant dates.</string>
+    <string name="time_widget_config_title">Live hours widget</string>
+    <string name="time_widget_config_description">Choose a timed event. Nearby dates show total hours; distant dates show days and a live clock when space allows.</string>
+    <string name="time_widget_no_events">Add a time to an event to select it here.</string>
+    <string name="time_widget_create_event_with_time">Create event (set a time)</string>
+    <string name="time_widget_choose_event">Choose a timed event</string>
+    <string name="time_widget_live_timer">LIVE TIMER</string>
+    <string name="time_widget_long_days">%1$s days</string>
+    <string name="time_widget_expand_details">Expand for hours</string>
+    <string name="time_widget_far_target">Open the event for its exact count</string>
+    <string name="time_widget_preview_title">Next concert</string>
+    <string name="time_widget_preview_target">18 Oct · 16:30</string>
+</resources>

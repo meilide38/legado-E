@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 主页颜色别名：保持 View ID 与代码引用不变，视觉与阅读侧全局主题统一 -->
+    <color name="home_paper_background">@color/countdown_background</color>
+    <color name="home_paper_surface">@color/surface</color>
+    <color name="home_paper_surface_secondary">@color/surface_secondary</color>
+    <color name="home_ink">@color/foreground</color>
+    <color name="home_pencil">@color/secondary_text</color>
+    <color name="home_clay">@color/countdown_accent</color>
+    <color name="home_grid">@color/outline</color>
+    <color name="home_paper_accent_soft">@color/accent_soft</color>
+    <color name="home_paper_on_ink">@color/on_accent</color>
+</resources>

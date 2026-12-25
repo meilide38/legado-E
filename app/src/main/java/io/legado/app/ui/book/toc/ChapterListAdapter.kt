@@ -75,6 +75,7 @@ class ChapterListAdapter(context: Context, val callback: Callback) :
         upDisplayTileJob = Coroutine.async(callback.scope) {
             val book = callback.book ?: return@async
             val replaceRules = ContentProcessor.get(book.name, book.origin).getTitleReplaceRules()
+            val replaceBook = book.toReplaceBook()
             val useReplace = AppConfig.tocUiUseReplace && book.getUseReplaceRule()
             val items = getItems()
             launch {
@@ -82,7 +83,7 @@ class ChapterListAdapter(context: Context, val callback: Callback) :
                     val item = items[i]
                     if (displayTitleMap[item.title] == null) {
                         ensureActive()
-                        val displayTitle = item.getDisplayTitle(replaceRules, useReplace)
+                        val displayTitle = item.getDisplayTitle(replaceRules, useReplace, replaceBook = replaceBook)
                         ensureActive()
                         displayTitleMap[item.title] = displayTitle
                         handler.post {
@@ -96,7 +97,7 @@ class ChapterListAdapter(context: Context, val callback: Callback) :
                     val item = items[i]
                     if (displayTitleMap[item.title] == null) {
                         ensureActive()
-                        val displayTitle = item.getDisplayTitle(replaceRules, useReplace)
+                        val displayTitle = item.getDisplayTitle(replaceRules, useReplace, replaceBook = replaceBook)
                         ensureActive()
                         displayTitleMap[item.title] = displayTitle
                         handler.post {
@@ -143,8 +144,8 @@ class ChapterListAdapter(context: Context, val callback: Callback) :
                         ThemeUtils.resolveDrawable(context, android.R.attr.selectableItemBackground)
                 }
 
-                //卷名不显示
-                if (!item.tag.isNullOrEmpty() && !item.isVolume) {
+                //卷名不显示 去掉了 !item.isVolume，让卷名也显示
+                if (!item.tag.isNullOrEmpty()) {
                     //更新时间规则
                     tvTag.text = item.tag
                     tvTag.visible()

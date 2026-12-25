@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="time_widget_name">实时小时 · CountAway</string>
+    <string name="time_widget_description">为带时间的事件显示实时计数，较远的日期则显示天数。</string>
+    <string name="time_widget_config_title">实时小时小组件</string>
+    <string name="time_widget_config_description">选择一个带时间的事件。临近的日期显示总小时数；较远的日期在空间允许时显示天数和实时时钟。</string>
+    <string name="time_widget_no_events">为事件添加时间后，才能在这里选择。</string>
+    <string name="time_widget_create_event_with_time">创建事件（设定时间）</string>
+    <string name="time_widget_choose_event">选择带时间的事件</string>
+    <string name="time_widget_live_timer">实时计时</string>
+    <string name="time_widget_long_days">%1$s 天</string>
+    <string name="time_widget_expand_details">展开查看小时</string>
+    <string name="time_widget_far_target">打开事件查看精确计数</string>
+    <string name="time_widget_preview_title">下一场演出</string>
+    <string name="time_widget_preview_target">10 月 18 日 · 16:30</string>
+</resources>

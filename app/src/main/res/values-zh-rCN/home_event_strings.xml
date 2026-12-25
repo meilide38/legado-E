@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="home_days"><item quantity="other">%1$s 天后</item></plurals>
+    <plurals name="home_days_arrival"><item quantity="other">%1$s 天</item></plurals>
+    <plurals name="home_days_ago"><item quantity="other">%1$s 天前</item></plurals>
+    <plurals name="home_days_since"><item quantity="other">+%1$s 天</item></plurals>
+    <plurals name="home_days_until_start"><item quantity="other">%1$s 天后</item></plurals>
+    <string name="home_start_date">%1$s 开始</string>
+    <string name="home_since_date">自 %1$s</string>
+    <string name="home_section_upcoming">即将到来 ↓</string>
+    <string name="home_section_count_up">正数 ↑</string>
+    <string name="home_section_past">已过去 ↓</string>
+    <string name="home_section_upcoming_accessibility">即将到来的倒数事件</string>
+    <string name="home_section_count_up_accessibility">正数事件</string>
+    <string name="home_section_past_accessibility">已过去的倒数事件</string>
+</resources>

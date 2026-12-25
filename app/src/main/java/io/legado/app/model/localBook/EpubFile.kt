@@ -5,9 +5,11 @@ import android.graphics.BitmapFactory
 import android.os.ParcelFileDescriptor
 import android.text.TextUtils
 import io.legado.app.constant.AppLog
+import io.legado.app.data.appDb
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
 import io.legado.app.help.book.BookHelp
+import io.legado.app.help.config.AppConfig
 import io.legado.app.utils.FileUtils
 import io.legado.app.utils.HtmlFormatter
 import io.legado.app.utils.encodeURI
@@ -20,6 +22,7 @@ import me.ag2s.epublib.epub.EpubReader
 import me.ag2s.epublib.util.zip.AndroidZipFile
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
+import org.jsoup.nodes.TextNode
 import org.jsoup.parser.Parser
 import org.jsoup.select.Elements
 import java.io.File
@@ -173,7 +176,29 @@ class EpubFile(var book: Book) {
         }
         val tag = Book.rubyTag
         if (book.getDelTag(tag)) {
-            elements.select("rp, rt").remove()
+              // merge ruby node with adjacent textNodes to avoid unwanted whitespace
+            elements.select("ruby").forEach { ruby ->
+                ruby.select("rp, rt").remove()
+                val textNode = TextNode(ruby.text())
+                ruby.replaceWith(textNode)
+                val prev = textNode.previousSibling()
+                val next = textNode.nextSibling()
+                when {
+                    prev is TextNode && next is TextNode -> {
+                        prev.text(prev.text() + textNode.text() + next.text())
+                        textNode.remove()
+                        next.remove()
+                    }
+                    prev is TextNode -> {
+                        prev.text(prev.text() + textNode.text())
+                        textNode.remove()
+                    }
+                    next is TextNode -> {
+                        textNode.text(textNode.text() + next.text())
+                        next.remove()
+                    }
+                }
+            }
         }
         val html = elements.outerHtml()
         return HtmlFormatter.formatKeepImg(html)
@@ -352,6 +377,7 @@ class EpubFile(var book: Book) {
                 }
             }
         }
+        getWordCount(chapterList, book)
         return chapterList
     }
 
@@ -433,6 +459,22 @@ class EpubFile(var book: Book) {
 
     protected fun finalize() {
         fileDescriptor?.close()
+    }
+
+    private fun getWordCount(list: ArrayList<BookChapter>, book: Book) {
+        if (!AppConfig.tocCountWords) {
+            return
+        }
+        val chapterList = appDb.bookChapterDao.getChapterList(book.bookUrl)
+        if (chapterList.isNotEmpty()) {
+            val map = chapterList.associateBy({ it.getFileName() }, { it.wordCount })
+            for (bookChapter in list) {
+                val wordCount = map[bookChapter.getFileName()]
+                if (wordCount != null) {
+                    bookChapter.wordCount = wordCount
+                }
+            }
+        }
     }
 
 }

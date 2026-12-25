@@ -39,9 +39,14 @@ import java.io.File
  */
 object AppWebDav {
     private const val defaultWebDavUrl = "https://dav.jianguoyun.com/dav/"
+    private const val COUNTDOWN_FILE_NAME = "countaways.md"
+    private const val LEGACY_COUNTDOWN_FILE_NAME = "countaways.json"
     private val bookProgressUrl get() = "${rootWebDavUrl}bookProgress/"
     private val exportsWebDavUrl get() = "${rootWebDavUrl}books/"
     private val bgWebDavUrl get() = "${rootWebDavUrl}background/"
+    private val countdownUrl get() = "${rootWebDavUrl}countdown/"
+    /** Shared backup folder for CountAway, using the reader app WebDAV account. */
+    val countdownBackupBaseUrl: String get() = countdownUrl
 
     var authorization: Authorization? = null
         private set
@@ -84,11 +89,33 @@ object AppWebDav {
                 WebDav(bookProgressUrl, mAuthorization).makeAsDir()
                 WebDav(exportsWebDavUrl, mAuthorization).makeAsDir()
                 WebDav(bgWebDavUrl, mAuthorization).makeAsDir()
+                WebDav(countdownUrl, mAuthorization).makeAsDir()
                 val rootBooksUrl = "${rootWebDavUrl}books/"
                 defaultBookWebDav = RemoteBookWebDav(rootBooksUrl, mAuthorization)
                 authorization = mAuthorization
             }
         }
+    }
+
+    /** 倒数日数据与阅读共用同一套 WebDAV 账号，使用 Markdown 文件。 */
+    @Throws(Exception::class)
+    suspend fun uploadCountdown(payload: String) {
+        val auth = authorization ?: throw NoStackTraceException("webDav没有配置")
+        WebDav(countdownUrl, auth).makeAsDir()
+        WebDav(countdownUrl + COUNTDOWN_FILE_NAME, auth).upload(payload.toByteArray(Charsets.UTF_8))
+    }
+
+
+
+    /** 优先读取 Markdown；若不存在则读取旧 JSON，让同步流程自动迁移。 */
+    @Throws(Exception::class)
+    suspend fun downloadCountdown(): String? {
+        val auth = authorization ?: throw NoStackTraceException("webDav没有配置")
+        val markdown = WebDav(countdownUrl + COUNTDOWN_FILE_NAME, auth)
+        if (markdown.exists()) return String(markdown.download(), Charsets.UTF_8)
+        val legacyJson = WebDav(countdownUrl + LEGACY_COUNTDOWN_FILE_NAME, auth)
+        if (!legacyJson.exists()) return null
+        return String(legacyJson.download(), Charsets.UTF_8)
     }
 
     @Throws(WebDavException::class)
@@ -313,11 +340,10 @@ object AppWebDav {
         }
         appDb.bookDao.all.forEach { book ->
             val progressFileName = getProgressFileName(book.name, book.author)
-            val webDavFile = map[progressFileName]
-            webDavFile ?: return
+            val webDavFile = map[progressFileName] ?: return@forEach
             if (webDavFile.lastModify <= book.syncTime) {
                 //本地同步时间大于上传时间不用同步
-                return
+                return@forEach
             }
             getBookProgress(book)?.let { bookProgress ->
                 if (bookProgress.durChapterIndex > book.durChapterIndex

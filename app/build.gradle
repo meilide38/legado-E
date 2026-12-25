@@ -1,3 +1,7 @@
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+
 plugins {
 //    id "com.android.application"
 //    id 'org.jetbrains.kotlin.android'
@@ -16,12 +20,34 @@ plugins {
 apply from: 'download.gradle'
 
 static def releaseTime() {
-    return new Date().format("yy.MMddHH", TimeZone.getTimeZone("GMT+8"))
+    return new Date().format("yyyyMMddHHmm", TimeZone.getTimeZone("Asia/Shanghai"))
 }
 
 def name = "legado"
-def version = "3." + releaseTime()
-def gitCommits = Integer.parseInt('git rev-list HEAD --count'.execute().text.trim())
+def version = project.findProperty("appVersion") ?: ("3." + releaseTime())
+def versionMatch = version =~ /^3\.(\d{12})$/
+if (!versionMatch.matches()) {
+    throw new GradleException("Invalid app version: ${version}; expected 3.YYYYMMDDHHmm in China time")
+}
+
+// Use a monotonic minute counter with a 1-billion offset: it stays below Android's
+// 2.1-billion versionCode limit and above the repository's legacy 9-digit version codes.
+def versionStamp = versionMatch[0][1]
+def releaseDateTime
+try {
+    releaseDateTime = LocalDateTime.parse(versionStamp, DateTimeFormatter.ofPattern("yyyyMMddHHmm"))
+} catch (Exception ignored) {
+    throw new GradleException("Invalid China-time release date: ${version}")
+}
+if (releaseDateTime.format(DateTimeFormatter.ofPattern("yyyyMMddHHmm")) != versionStamp) {
+    throw new GradleException("Invalid China-time release date: ${version}")
+}
+def versionCodeLong = 1_000_000_000L + ChronoUnit.MINUTES.between(
+        LocalDateTime.of(2000, 1, 1, 0, 0), releaseDateTime)
+if (versionCodeLong <= 0 || versionCodeLong > 2_100_000_000L) {
+    throw new GradleException("Android versionCode is outside the supported range: ${versionCodeLong}")
+}
+def versionCodeFromName = versionCodeLong.toInteger()
 
 android {
     compileSdk = compile_sdk_version
@@ -48,9 +74,10 @@ android {
     }
     defaultConfig {
         applicationId "io.legado.app"
-        minSdk 21
+        // 倒数日模块依赖 Android 8.0 的通知渠道与闹钟行为，故最低版本提升到 26
+        minSdk 26
         targetSdk 36
-        versionCode 10000 + gitCommits
+        versionCode versionCodeFromName.toInteger()
         versionName version
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         project.ext.set("archivesBaseName", name + "_" + version)
@@ -80,6 +107,8 @@ android {
             applicationIdSuffix '.release'
             if (getApplicationIdSuffix() == '.releaseA') {
                 manifestPlaceholders.put("app_name", "@string/app_name_a")
+            } else if (getApplicationIdSuffix() == '.releaseS') {
+                manifestPlaceholders.put("app_name", "@string/app_name_s")
             } else {
                 manifestPlaceholders.put("app_name", "@string/app_name")
             }
@@ -111,8 +140,8 @@ android {
 
     android.applicationVariants.configureEach { variant ->
         variant.outputs.configureEach {
-            def flavor = variant.productFlavors[0].name
-            outputFileName = "${name}_${flavor}_${defaultConfig.versionName}.apk"
+            // APK filename carries the exact version used by the Tag and Release.
+            outputFileName = "${name}_${defaultConfig.versionName}.apk"
         }
     }
 
@@ -138,6 +167,7 @@ android {
     }
     packaging {
         resources.excludes.add('META-INF/*')
+        jniLibs.excludes.add('lib/*/librtmp-jni.so')
     }
 
     sourceSets {
@@ -152,6 +182,9 @@ android {
             //options.compilerArgs << "-Xlint:unchecked"
         }
     }
+    lint { //忽略string翻译缺失，后面需要翻译时去掉，todo
+        disable 'MissingTranslation'
+    }
 }
 
 dependencies {
@@ -160,6 +193,8 @@ dependencies {
     //coreLibraryDesugaring('com.android.tools:desugar_jdk_libs_nio:2.0.4')
     coreLibraryDesugaring(libs.desugar)
     testImplementation(libs.junit)
+    // Local JVM unit tests need a real org.json implementation; android.jar stubs throw "Stub!".
+    testImplementation("org.json:json:20240303")
     androidTestImplementation(libs.bundles.androidTest)
     //kotlin
     //noinspection GradleDependency,DifferentStdlibGradleVersion
@@ -203,10 +238,18 @@ dependencies {
     implementation(libs.media.media)
     // For media playback using ExoPlayer
     implementation(libs.media3.exoplayer)
+    //implementation(libs.media3.exoplayer.hls)
+    //implementation(libs.media3.ui)
     // For loading data using the OkHttp network stack
     implementation(libs.media3.datasource.okhttp)
     // For exposing and controlling media sessions
     //implementation "androidx.media3:media3-session:$media3_version"
+
+    //videoPlayer
+    implementation(libs.gsyVideoPlayer.java)
+    implementation(libs.gsyVideoPlayer.exo2)
+    //弹幕
+    implementation (libs.danmakuFlameMaster)
 
     //Splitties
     implementation(libs.splitties.appctx)
@@ -289,4 +332,10 @@ dependencies {
 
     //com.github.AmrDeveloper:CodeView代码编辑已集成到应用内
     //epubLib集成到应用内
+    // 椒盐歌词
+    implementation(libs.lyricViewx)
+    // sora-editor代码编辑器,更丰富的编辑功能
+    implementation(platform(libs.soraEditor.bom))
+    implementation(libs.soraEditor.core)
+    implementation(libs.soraEditor.language.textmate)
 }
