@@ -456,7 +456,7 @@ class WidgetPinSetupActivity : BaseActivity() {
                     text = label
                     gravity = Gravity.CENTER
                     setTextColor(getColor(R.color.foreground))
-                    textSize = 12f
+                    textSize = 16f
                     maxLines = 3
                 },
                 LinearLayout.LayoutParams(

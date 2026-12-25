@@ -332,5 +332,16 @@
 - **验证**：763 个 XML 语法解析通过、783 处 `@color/` 引用校验通过（仅剩上游既有 `layout/activity_code_edit.xml` 的 `@color/selector_btn_text_color` 未定义，与本次改动无关）、无别名循环；日夜最终色值已逐项核对。沙箱无 Android SDK，**未编译、未跑单测、未构建 APK、未触发 Release**。
 - **下一步**：真机确认日/夜视觉与对比度；需要发布时由用户明确授权后手动触发唯一工作流 `signed-release.yml`。
 
+## 24. 2026-12-25 倒数日字体再放大一档
+
+- **用户要求**：「字体搞大一点，再大一点」。在第 22 节大字号基础上继续整体上调约 20%，保持第 23 节统一后的阅读侧色板不变。
+- **字号映射（统一档位）**：10→14、12→16、13→17、14→18、16→20、18→22、20→24、22→27、24→29、28→34、30→36、32→38、33→39、36→42sp 等。
+  - 主页标题 32→38sp、副标题 20→24sp、搜索 20→24sp、事件标题 24→29sp、事件说明 20→24sp、天数数字 36→44sp、天数旁文字 18→22sp；编辑页标题 36→42sp；日历标题 32→38sp、日期数字 22→27sp；弹窗/按钮 18→22sp、20→24sp。
+  - 覆盖 13 个 App 界面布局 + `countdown_styles.xml` / `editor_styles.xml` + 5 个 Kotlin 动态字号处（`HomeCountTextView`、`HomeEventRow` 配套高度、`CalendarActivity`、`EditorChoiceLayout`、`WidgetPinSetupActivity`）。
+- **配套容器同步放大**：主页图标按钮 48→54dp、搜索框 56→62dp；事件行 minHeight 112→128dp、日历块 112→128dp、分组头 20→28dp（对应 `home_paper_card_clickable_sectioned.xml` top 20→28dp）；日历格 68→80dp；弹窗操作行 50→60dp；编辑/备份输入框 minHeight 上调 8dp；`HomeCountTextView.preferredTileWidth` 104→122dp；`EditorChoiceLayout` 卡片和图标同步放大。
+- **未改动**：阅读侧书架/阅读页资源、桌面小组件实际布局（`widget_countdown_*` / `widget_time_*`，受 Launcher 尺寸约束）、阅读侧色板与第 23 节颜色别名、事件计算、存储、通知、WebDAV、唯一 Release 工作流。
+- **验证**：763 个 XML 语法与 783 处颜色引用校验通过（仅剩上游既有 `activity_code_edit.xml` 的一处未定义引用，与本次无关）；Kotlin 仅修改数值常量，无新增 API 或依赖。沙箱无 Android SDK，**未编译、未跑单测、未构建 APK、未触发 Release**。
+- **下一步**：真机确认大字后主页/事件行/日历/编辑页是否仍有裁切或换行拥挤；需要发布时由用户明确授权后手动触发 `signed-release.yml`。
+
 
 

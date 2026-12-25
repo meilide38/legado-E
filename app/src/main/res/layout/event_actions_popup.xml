@@ -6,7 +6,7 @@
     <LinearLayout
         android:id="@+id/eventActionsPopup" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:orientation="vertical" android:padding="10dp">
-    <LinearLayout android:id="@+id/eventActionsPopupHeader" android:layout_width="match_parent" android:layout_height="54dp"
+    <LinearLayout android:id="@+id/eventActionsPopupHeader" android:layout_width="match_parent" android:layout_height="62dp"
         android:gravity="center_vertical" android:importantForAccessibility="no" android:orientation="horizontal"
         android:paddingStart="6dp" android:paddingEnd="6dp">
         <ImageView android:id="@+id/eventActionsPopupIcon" android:layout_width="36dp" android:layout_height="36dp"
@@ -15,15 +15,15 @@
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="10dp"
             android:layout_weight="1" android:orientation="vertical">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:text="@string/event_actions_label" android:textColor="@color/secondary_text" android:textSize="16sp" />
+                android:text="@string/event_actions_label" android:textColor="@color/secondary_text" android:textSize="20sp" />
             <TextView android:id="@+id/eventActionsPopupTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:ellipsize="end" android:maxLines="1" android:textColor="@color/foreground" android:textSize="20sp"
+                android:ellipsize="end" android:maxLines="1" android:textColor="@color/foreground" android:textSize="24sp"
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
     <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginStart="6dp"
         android:layout_marginEnd="6dp" android:layout_marginBottom="4dp" android:background="@color/outline" />
-    <LinearLayout android:id="@+id/home_event_widget" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp"
+    <LinearLayout android:id="@+id/home_event_widget" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="60dp"
         android:background="@drawable/event_action_row" android:clickable="true" android:contentDescription="@string/event_action_widget"
         android:focusable="true" android:gravity="center_vertical" android:orientation="horizontal"
         android:paddingStart="8dp" android:paddingEnd="10dp"
@@ -31,9 +31,9 @@
         <ImageView android:layout_width="32dp" android:layout_height="32dp" android:background="@drawable/icon_container"
             android:contentDescription="@null" android:padding="7dp" android:src="@drawable/ic_action_widget" />
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="10dp"
-            android:text="@string/event_action_widget" android:textColor="@color/foreground" android:textSize="20sp" />
+            android:text="@string/event_action_widget" android:textColor="@color/foreground" android:textSize="24sp" />
     </LinearLayout>
-    <LinearLayout android:id="@+id/home_event_edit" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp"
+    <LinearLayout android:id="@+id/home_event_edit" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="60dp"
         android:background="@drawable/event_action_row" android:clickable="true" android:contentDescription="@string/event_action_edit"
         android:focusable="true" android:gravity="center_vertical" android:orientation="horizontal"
         android:paddingStart="8dp" android:paddingEnd="10dp"
@@ -41,9 +41,9 @@
         <ImageView android:layout_width="32dp" android:layout_height="32dp" android:background="@drawable/icon_container"
             android:contentDescription="@null" android:padding="7dp" android:src="@drawable/ic_action_edit" />
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="10dp"
-            android:text="@string/event_action_edit" android:textColor="@color/foreground" android:textSize="20sp" />
+            android:text="@string/event_action_edit" android:textColor="@color/foreground" android:textSize="24sp" />
     </LinearLayout>
-    <LinearLayout android:id="@+id/home_event_reset_today" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp"
+    <LinearLayout android:id="@+id/home_event_reset_today" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="60dp"
         android:background="@drawable/event_action_row" android:clickable="true" android:contentDescription="@string/event_action_reset_today"
         android:focusable="true" android:gravity="center_vertical" android:orientation="horizontal" android:visibility="gone"
         android:paddingStart="8dp" android:paddingEnd="10dp"
@@ -51,9 +51,9 @@
         <ImageView android:layout_width="32dp" android:layout_height="32dp" android:background="@drawable/icon_container"
             android:contentDescription="@null" android:padding="7dp" android:src="@drawable/ic_action_reset_today" />
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="10dp"
-            android:text="@string/event_action_reset_today" android:textColor="@color/foreground" android:textSize="20sp" />
+            android:text="@string/event_action_reset_today" android:textColor="@color/foreground" android:textSize="24sp" />
     </LinearLayout>
-    <LinearLayout android:id="@+id/home_event_duplicate" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp"
+    <LinearLayout android:id="@+id/home_event_duplicate" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="60dp"
         android:background="@drawable/event_action_row" android:clickable="true" android:contentDescription="@string/event_action_duplicate"
         android:focusable="true" android:gravity="center_vertical" android:orientation="horizontal"
         android:paddingStart="8dp" android:paddingEnd="10dp"
@@ -61,10 +61,10 @@
         <ImageView android:layout_width="32dp" android:layout_height="32dp" android:background="@drawable/icon_container"
             android:contentDescription="@null" android:padding="7dp" android:src="@drawable/ic_action_duplicate" />
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="10dp"
-            android:text="@string/event_action_duplicate" android:textColor="@color/foreground" android:textSize="20sp" />
+            android:text="@string/event_action_duplicate" android:textColor="@color/foreground" android:textSize="24sp" />
     </LinearLayout>
 
-    <LinearLayout android:id="@+id/home_event_share" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp"
+    <LinearLayout android:id="@+id/home_event_share" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="60dp"
         android:background="@drawable/event_action_row" android:clickable="true" android:contentDescription="@string/action_share"
         android:focusable="true" android:gravity="center_vertical" android:orientation="horizontal"
         android:paddingStart="8dp" android:paddingEnd="10dp"
@@ -72,12 +72,12 @@
         <ImageView android:layout_width="32dp" android:layout_height="32dp" android:background="@drawable/icon_container"
             android:contentDescription="@null" android:padding="7dp" android:src="@drawable/ic_action_share" />
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="10dp"
-            android:text="@string/action_share" android:textColor="@color/foreground" android:textSize="20sp" />
+            android:text="@string/action_share" android:textColor="@color/foreground" android:textSize="24sp" />
     </LinearLayout>
     <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginStart="6dp"
         android:layout_marginTop="4dp" android:layout_marginEnd="6dp" android:layout_marginBottom="4dp"
         android:background="@color/outline" />
-    <LinearLayout android:id="@+id/home_event_delete" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp"
+    <LinearLayout android:id="@+id/home_event_delete" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="60dp"
         android:background="@drawable/event_action_row_danger" android:clickable="true" android:contentDescription="@string/action_delete"
         android:focusable="true" android:gravity="center_vertical" android:orientation="horizontal"
         android:paddingStart="8dp" android:paddingEnd="10dp"
@@ -85,7 +85,7 @@
         <ImageView android:layout_width="32dp" android:layout_height="32dp" android:background="@drawable/event_action_icon_danger"
             android:contentDescription="@null" android:padding="7dp" android:src="@drawable/ic_action_delete" />
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="10dp"
-            android:text="@string/action_delete" android:textColor="@color/danger" android:textSize="20sp" />
+            android:text="@string/action_delete" android:textColor="@color/danger" android:textSize="24sp" />
     </LinearLayout>
     </LinearLayout>
 </ScrollView>

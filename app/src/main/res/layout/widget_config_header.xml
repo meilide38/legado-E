@@ -8,7 +8,7 @@
             android:fontFamily="sans-serif-medium"
             android:text="@string/widget_config_title"
             android:textColor="@color/foreground"
-            android:textSize="28sp" />
+            android:textSize="34sp" />
 
         <TextView
             android:layout_width="match_parent"
@@ -16,7 +16,7 @@
             android:layout_marginTop="8dp"
             android:text="@string/widget_config_description"
             android:textColor="@color/secondary_text"
-            android:textSize="14sp" />
+            android:textSize="18sp" />
 
         <TextView
             android:id="@+id/widgetEmptyState"
@@ -27,7 +27,7 @@
             android:padding="18dp"
             android:text="@string/widget_config_empty"
             android:textColor="@color/secondary_text"
-            android:textSize="15sp"
+            android:textSize="19sp"
             android:visibility="gone" />
 
 </LinearLayout>

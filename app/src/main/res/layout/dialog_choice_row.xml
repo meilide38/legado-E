@@ -3,7 +3,7 @@
     android:id="@android:id/text1"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:minHeight="64dp"
+    android:minHeight="72dp"
     android:gravity="center_vertical"
     android:paddingStart="24dp"
     android:paddingEnd="20dp"
@@ -14,4 +14,4 @@
     android:background="?android:attr/selectableItemBackground"
     android:fontFamily="sans-serif"
     android:textColor="@color/foreground"
-    android:textSize="20sp" />
+    android:textSize="24sp" />

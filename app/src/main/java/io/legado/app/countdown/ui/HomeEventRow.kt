@@ -72,7 +72,7 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
         if (visible != hasSectionHeader) {
             hasSectionHeader = visible
             setBackgroundResource(if (visible) R.drawable.home_paper_card_clickable_sectioned else R.drawable.home_paper_card_clickable)
-            setPaddingRelative(dp(14), dp(if (visible) 30 else 10), dp(14), dp(10))
+            setPaddingRelative(dp(14), dp(if (visible) 38 else 10), dp(14), dp(10))
         }
         requestLayout()
     }
@@ -100,7 +100,7 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
         val tileWidth = status.preferredTileWidth().coerceAtMost(inner)
         val tileHeight = status.preferredTileHeight()
         tile.measure(exact(tileWidth), exact(tileHeight))
-        calendarSpan.measure(exact(dp(112)), exact(tileHeight))
+        calendarSpan.measure(exact(dp(128)), exact(tileHeight))
         showArrival = arrival.visibility == View.VISIBLE && (arrival.tag as? Int ?: 0) != 0
         status.prepareForWidth(tileWidth)
         status.forceLayout()
@@ -150,7 +150,7 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
             if (timedDetailFullWidth && timeDetail.visibility == View.VISIBLE)
                 dp(3) + timeDetail.measuredHeight else 0
         contentHeight = upperHeight + metaBandHeight + timedBandHeight
-        val minimumHeight = suggestedMinimumHeight + if (hasSectionHeader) dp(20) else 0
+        val minimumHeight = suggestedMinimumHeight + if (hasSectionHeader) dp(28) else 0
         setMeasuredDimension(resolveSize(width, widthMeasureSpec),
             resolveSize(max(minimumHeight, contentHeight + paddingTop + paddingBottom), heightMeasureSpec))
     }
@@ -217,7 +217,7 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
             sectionLine.layout(0, 0, 0, 0)
             return
         }
-        val headerHeight = dp(20)
+        val headerHeight = dp(28)
         val edge = dp(8)
         val gap = dp(8)
         val labelTop = ((headerHeight - sectionLabel.measuredHeight) / 2).coerceAtLeast(0)

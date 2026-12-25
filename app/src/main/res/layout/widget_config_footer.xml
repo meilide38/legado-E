@@ -17,7 +17,7 @@
             android:text="@string/widget_appearance_label"
             android:labelFor="@id/widgetAppearanceSpinner"
             android:textColor="@color/secondary_text"
-            android:textSize="13sp" />
+            android:textSize="17sp" />
 
         <FrameLayout
             android:layout_width="match_parent"
@@ -42,7 +42,7 @@
             android:text="@string/widget_background_label"
             android:labelFor="@id/widgetBackgroundSpinner"
             android:textColor="@color/secondary_text"
-            android:textSize="13sp" />
+            android:textSize="17sp" />
 
         <FrameLayout
             android:layout_width="match_parent"
@@ -66,7 +66,7 @@
             android:layout_marginTop="18dp"
             android:text="@string/widget_preview_label"
             android:textColor="@color/secondary_text"
-            android:textSize="13sp" />
+            android:textSize="17sp" />
 
         <TextView
             android:id="@+id/widgetStyleSummary"
@@ -75,7 +75,7 @@
             android:layout_marginTop="4dp"
             android:gravity="center"
             android:textColor="@color/secondary_text"
-            android:textSize="12sp" />
+            android:textSize="16sp" />
 
         <FrameLayout
             android:id="@+id/widgetPreviewContainer"

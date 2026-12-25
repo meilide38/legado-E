@@ -4,7 +4,7 @@
     android:layout_height="wrap_content"
     android:background="@drawable/home_paper_card_clickable"
     android:clipToPadding="false"
-    android:minHeight="112dp"
+    android:minHeight="128dp"
     android:paddingStart="16dp"
     android:paddingEnd="16dp"
     android:paddingTop="10dp"
@@ -18,7 +18,7 @@
         android:includeFontPadding="false"
         android:importantForAccessibility="no"
         android:textColor="@color/home_pencil"
-        android:textSize="18sp"
+        android:textSize="22sp"
         android:visibility="gone" />
 
     <View
@@ -46,7 +46,7 @@
         android:breakStrategy="simple"
         android:hyphenationFrequency="none"
         android:textColor="@color/home_ink"
-        android:textSize="24sp"
+        android:textSize="29sp"
         android:textStyle="bold" />
 
     <TextView
@@ -56,7 +56,7 @@
         android:breakStrategy="simple"
         android:hyphenationFrequency="none"
         android:textColor="@color/home_pencil"
-        android:textSize="20sp" />
+        android:textSize="24sp" />
 
     <TextView
         android:id="@+id/eventTimeDetail"
@@ -65,7 +65,7 @@
         android:textColor="@color/home_pencil"
         android:fontFeatureSettings="tnum"
         android:includeFontPadding="false"
-        android:textSize="18sp"
+        android:textSize="22sp"
         android:maxLines="1"
         android:ellipsize="end"
         android:visibility="gone" />
@@ -79,7 +79,7 @@
 
     <TextView
         android:id="@+id/eventCalendarSpan"
-        android:layout_width="112dp"
+        android:layout_width="128dp"
         android:layout_height="60dp"
         android:background="@drawable/home_paper_count_span_tile"
         android:gravity="center"
@@ -88,7 +88,7 @@
         android:paddingStart="4dp"
         android:paddingEnd="4dp"
         android:textColor="@color/home_clay"
-        android:textSize="18sp"
+        android:textSize="22sp"
         android:fontFamily="sans-serif-medium" />
 
     <ImageView
@@ -114,7 +114,7 @@
         android:breakStrategy="simple"
         android:hyphenationFrequency="none"
         android:textColor="@color/home_clay"
-        android:textSize="20sp" />
+        android:textSize="24sp" />
 
     <ImageButton
         android:id="@+id/eventActions"

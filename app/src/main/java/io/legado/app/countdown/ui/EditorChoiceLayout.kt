@@ -16,7 +16,7 @@ internal class EditorChoiceLayout(private val grid: GridLayout) {
 
     private val context get() = grid.context
     private val probe = TextView(context).apply {
-        textSize = 18f
+        textSize = 22f
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     }
 
@@ -52,22 +52,22 @@ internal class EditorChoiceLayout(private val grid: GridLayout) {
             StaticLayout.Builder.obtain(it.label, 0, it.label.length, probe.paint, columnTextWidth)
                 .setIncludePad(true).build().height
         } ?: 0
-        val cardMinimum = maxOf(dp(78), labelHeight + dp(46))
+        val cardMinimum = maxOf(dp(90), labelHeight + dp(52))
         choices.forEachIndexed { index, choice ->
             val view = grid.getChildAt(index) as TextView
-            view.textSize = if (columns == 3) 16f else 18f
+            view.textSize = if (columns == 3) 20f else 22f
             view.gravity = if (columns == 3) Gravity.CENTER else Gravity.START or Gravity.CENTER_VERTICAL
             view.setPaddingRelative(dp(if (columns == 3) 4 else 12), dp(8),
                 dp(if (columns == 3) 4 else 12), dp(8))
             val glyph = context.getDrawable(choice.glyphRes)!!.mutate().apply {
-                setBounds(0, 0, dp(24), dp(24))
+                setBounds(0, 0, dp(28), dp(28))
                 // Tint each replacement drawable, not only the TextView's previously assigned set.
                 setTint(context.getColor(R.color.accent_text))
             }
             if (columns == 3) view.setCompoundDrawablesRelative(null, glyph, null, null)
             else view.setCompoundDrawablesRelative(glyph, null, null, null)
             view.compoundDrawablePadding = dp(if (columns == 3) 6 else 12)
-            view.minHeight = if (columns == 3) cardMinimum else dp(52)
+            view.minHeight = if (columns == 3) cardMinimum else dp(62)
             view.isEnabled = enabled
             view.isSelected = choice.key == selectedKey
             val params = GridLayout.LayoutParams(
