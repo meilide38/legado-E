@@ -3,6 +3,7 @@ package io.legado.app.countdown.ui
 import android.app.Activity
 import android.content.Context
 import android.content.res.Configuration
+import io.legado.app.help.config.AppConfig
 
 object ThemeManager {
     enum class AppTheme {
@@ -29,7 +30,9 @@ object ThemeManager {
     fun currentTheme(context: Context): AppTheme {
         val stored = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getString(KEY_THEME, null)
-        return AppTheme.entries.firstOrNull { it.name == stored } ?: AppTheme.SYSTEM
+        // 默认跟随阅读侧主题模式（暗色主题 / 亮色主题 / E-Ink），仍允许倒数日内单独覆盖
+        return stored?.let { name -> AppTheme.entries.firstOrNull { it.name == name } }
+            ?: if (AppConfig.isNightTheme) AppTheme.DARK else AppTheme.LIGHT
     }
 
     fun setTheme(activity: Activity, theme: AppTheme) {

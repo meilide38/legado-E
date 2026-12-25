@@ -24,5 +24,5 @@
     <color name="widget_light_accent">@color/md_light_blue_600</color>
     <color name="widget_dark_text">#E7F1EC</color>
     <color name="widget_dark_secondary_text">#A7B8AF</color>
-    <color name="widget_dark_accent">@color/md_light_blue_300</color>
+    <color name="widget_dark_accent">@color/md_deep_orange_300</color>
 </resources>

@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 夜间同样跟随阅读侧全局色板，强调蓝取阅读侧蓝阶保证高对比 -->
+    <!-- 夜间采用阅读侧暗色主题配色：近黑底、深灰卡片、橙红强调色 -->
     <color name="countdown_background">@color/background</color>
     <color name="surface">@color/background_card</color>
     <color name="surface_secondary">@color/background_menu</color>
     <color name="foreground">@color/primaryText</color>
     <color name="secondary_text">@color/primaryText</color>
-    <color name="countdown_accent">@color/md_light_blue_300</color>
-    <color name="accent_text">@color/md_light_blue_300</color>
-    <color name="countdown_accent_text">@color/md_light_blue_300</color>
-    <color name="accent_soft">@color/md_blue_grey_800</color>
-    <color name="on_accent">@color/tv_text_button_nor</color>
+    <color name="countdown_accent">@color/accent</color>
+    <color name="accent_text">@color/md_deep_orange_300</color>
+    <color name="countdown_accent_text">@color/md_deep_orange_300</color>
+    <color name="accent_soft">@color/md_brown_900</color>
+    <color name="on_accent">@android:color/white</color>
     <color name="outline">@color/bg_divider_line</color>
     <color name="danger">@color/error</color>
     <color name="backup_success">@color/success</color>

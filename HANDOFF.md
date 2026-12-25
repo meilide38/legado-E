@@ -343,5 +343,17 @@
 - **验证**：763 个 XML 语法与 783 处颜色引用校验通过（仅剩上游既有 `activity_code_edit.xml` 的一处未定义引用，与本次无关）；Kotlin 仅修改数值常量，无新增 API 或依赖。沙箱无 Android SDK，**未编译、未跑单测、未构建 APK、未触发 Release**。
 - **下一步**：真机确认大字后主页/事件行/日历/编辑页是否仍有裁切或换行拥挤；需要发布时由用户明确授权后手动触发 `signed-release.yml`。
 
+## 25. 2026-12-25 倒数日暗色主题对齐阅读侧橙红配色
+
+- **用户要求**：用户当前使用阅读侧「暗色主题」（提供截图：近黑页面、深灰弹窗、橙红强调色、白色文字），希望倒数日也用这套。
+- **取色依据**：阅读侧 `ThemeConfig.applyTheme()` 暗色分支与 `values-night/colors.xml`：背景 `@color/background` (`md_grey_900` `#212121`)、卡片/底栏 `@color/background_card` (`md_grey_850` `#303030`)、强调色 `@color/accent` (`md_deep_orange_800` `#D84315`)。此前倒数日夜间强调色为蓝阶 `#4FC3F7`，与截图不符。
+- **改动**：
+  - `values-night/countdown_colors.xml`：`countdown_accent` → `@color/accent` (`#D84315`)、`accent_text`/`countdown_accent_text` → `@color/md_deep_orange_300` (`#FF8A65`)、`accent_soft` → `@color/md_brown_900` (`#3E2723`)、`on_accent` → `@android:color/white`；背景/卡片/次级块/正文/描边保持阅读侧暗色基准。
+  - `values/countdown_colors.xml`：深色桌面小组件强调色 `widget_dark_accent` → `@color/md_deep_orange_300`，与暗色界面一致（浅色小组件仍为阅读蓝）。
+  - `ui/ThemeManager.kt`：`currentTheme()` 在未手动设置倒数日主题时，默认跟随阅读侧 `AppConfig.isNightTheme`（阅读侧暗色主题 → 倒数日暗色；亮色/E-Ink → 倒数日亮色）；倒数日主题菜单的手动选择仍优先。
+- **边界**：强调色使用阅读侧 `@color/accent` 资源默认值，不会动态读取用户在阅读侧「主题设置」中另行自定义的任意强调色；如需实时跟随自定义色需另做运行时换色。
+- **验证**：763 个 XML 语法与 783 处颜色引用校验通过（仅剩上游既有 `activity_code_edit.xml` 的一处未定义引用，与本次无关），日夜最终色值已逐项核对；`ThemeManager` 仅改默认回退分支，无新增依赖。沙箱无 Android SDK，**未编译、未跑单测、未构建 APK、未触发 Release**。
+- **下一步**：真机确认暗色倒数日与阅读侧橙红观感一致；需要发布时由用户明确授权后手动触发 `signed-release.yml`。
+
 
 
