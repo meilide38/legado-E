@@ -314,5 +314,22 @@
   - 夜间：底 `#3C4A63`，卡片 `#4E5E7A`，字纯白，强调 `#9AD4FF`，按钮字用深色 `#082033`。
 - **未改动**：事件计算、存储、通知、小组件布局、唯一 Release 工作流。
 
+## 23. 2026-12-25 倒数日色彩与组件语言统一回阅读侧基准
+
+- **用户要求**：把倒数日功能和阅读的风格保持统一。
+- **设计取舍**：以阅读侧全局色板为主基准收回第 22 节自造的蓝灰画板；**保留第 22 节明确要求的大字号与高对比文字**，不回退到小字号或 54% 灰的次要文字，兼顾「同一 App 风格」与「老年人也能看清」。
+- **改动（仅 2 个颜色资源文件，纯资源层）**：
+  - `values/countdown_colors.xml`、`values-night/countdown_colors.xml` 中倒数日语义色全部改为阅读侧已有色名的别名：
+    - 背景/卡片/次级块 → `@color/background`、`@color/background_card`、`@color/background_menu`（日 `#FAFAFA`/`#F5F5F5`/`#EEEEEE`，夜 `#212121`/`#303030`/`#424242`）；
+    - 正文与次要文字 → `@color/primaryText`（日 `#de000000`、夜 `#ffffffff`，保持最高对比）；
+    - 强调色 → 日 `@color/primary`（`#039BE5`）、夜 `@color/md_light_blue_300`（`#4FC3F7`，与阅读侧夜间小组件强调色及 `widget_dark_accent` 一致）；强调文字 → 日 `@color/primaryDark`、夜 `@color/md_light_blue_300`；按钮反色 → 日 `@android:color/white`、夜 `@color/tv_text_button_nor`（`#303030`）；
+    - 强调浅底 → 日 `@color/md_light_blue_50`、夜 `@color/md_blue_grey_800`；
+    - 描边/分隔 → `@color/bg_divider_line`（日 `#8fe0e0e0`、夜 `#363636`），去掉原先深蓝/亮白蓝的线框感；
+    - 状态与启动色继续沿用 `@color/error`、`@color/success`、`@color/launcher_background`。
+  - `home_countdown_colors.xml` 原已是别名层，自动跟随；56 个引用倒数日语义色的 drawable/layout/color 资源同步生效；波纹 `@color/btn_bg_press`、16dp 圆角、导航条 `@color/navigation_bar_bag` 本已与阅读侧一致，未改。
+- **未改动**：Kotlin 业务代码、View ID、布局字号与结构、书架/阅读页资源、桌面小组件独立文字色、事件计算、存储、通知、WebDAV、唯一 Release 工作流与签名配置。
+- **验证**：763 个 XML 语法解析通过、783 处 `@color/` 引用校验通过（仅剩上游既有 `layout/activity_code_edit.xml` 的 `@color/selector_btn_text_color` 未定义，与本次改动无关）、无别名循环；日夜最终色值已逐项核对。沙箱无 Android SDK，**未编译、未跑单测、未构建 APK、未触发 Release**。
+- **下一步**：真机确认日/夜视觉与对比度；需要发布时由用户明确授权后手动触发唯一工作流 `signed-release.yml`。
+
 
 

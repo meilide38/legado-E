@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 倒数日单独提亮：白底、实心近黑字、更亮的蓝，方便看不清的人 -->
-    <color name="countdown_background">#F4F8FF</color>
-    <color name="surface">#FFFFFF</color>
-    <color name="surface_secondary">#E3EEFF</color>
-    <color name="foreground">#111111</color>
-    <color name="secondary_text">#1A1A1A</color>
-    <color name="countdown_accent">#0A5FCB</color>
-    <color name="accent_text">#084EAA</color>
-    <color name="countdown_accent_text">#084EAA</color>
-    <color name="accent_soft">#D4E6FF</color>
+    <!-- 倒数日语义色统一引用阅读侧全局色板，保持大字号与高对比文字 -->
+    <color name="countdown_background">@color/background</color>
+    <color name="surface">@color/background_card</color>
+    <color name="surface_secondary">@color/background_menu</color>
+    <color name="foreground">@color/primaryText</color>
+    <color name="secondary_text">@color/primaryText</color>
+    <color name="countdown_accent">@color/primary</color>
+    <color name="accent_text">@color/primaryDark</color>
+    <color name="countdown_accent_text">@color/primaryDark</color>
+    <color name="accent_soft">@color/md_light_blue_50</color>
     <color name="on_accent">@android:color/white</color>
-    <color name="outline">#5E7594</color>
+    <color name="outline">@color/bg_divider_line</color>
     <color name="danger">@color/error</color>
     <color name="backup_success">@color/success</color>
     <color name="backup_success_soft">@color/md_green_50</color>
