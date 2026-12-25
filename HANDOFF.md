@@ -355,5 +355,16 @@
 - **验证**：763 个 XML 语法与 783 处颜色引用校验通过（仅剩上游既有 `activity_code_edit.xml` 的一处未定义引用，与本次无关），日夜最终色值已逐项核对；`ThemeManager` 仅改默认回退分支，无新增依赖。沙箱无 Android SDK，**未编译、未跑单测、未构建 APK、未触发 Release**。
 - **下一步**：真机确认暗色倒数日与阅读侧橙红观感一致；需要发布时由用户明确授权后手动触发 `signed-release.yml`。
 
+## 26. 2026-12-25 合并确认与正式 Release 发布
+
+- **用户要求**：「确认合并，apk 发布到 release 上」（明确授权发布）。
+- **合并状态确认**：无开放 PR；第 22–25 节对应 4 个提交（`2432e50`、`6a130e0`、`eb6f33a`、`b88dc50`）已全部在 `main`，本地与 `origin/main` 一致于 `b88dc5077577df46e19e84a8ed02f452937e523c`。
+- **发布结果**：从 `main` 手动触发唯一工作流 `signed-release.yml`（Run `51780346552`，耗时 10m44s，全部步骤成功，包含签名/zipalign/包名/versionCode/基线证书校验及发布后回读校验）。
+  - Release Tag：`3.202612251949`，链接：<https://github.com/meilide38/legado-E/releases/tag/3.202612251949>
+  - APK：`legado_3.202612251949.apk`，26,155,505 bytes，SHA-256 `254f477ce2847e793856285d389535a04bd49066f0c7c6bd2d61f0bdadb898ad`
+  - Android versionCode：`1014192389`；包名 `io.legado.app.release`；签名证书 SHA-256 `0193065916df2d235d27f312075d113b9fcc54df4441a73e4d65143687b5cd96`（与基线一致，可覆盖安装旧正式版）。
+  - APK 已下载到 `/workspace/legado_3.202612251949.apk` 交付用户；Gradle 编译与单测由该工作流实际验证通过。
+- **下一步**：真机确认放大字号、阅读侧暗色橙红配色与主页/日历/编辑页排版；如需调整强调色动态跟随用户自定义主题色，作为新需求处理。
+
 
 
