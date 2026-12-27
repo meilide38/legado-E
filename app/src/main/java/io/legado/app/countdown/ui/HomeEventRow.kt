@@ -21,6 +21,7 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
     private val title: TextView get() = findViewById(R.id.eventTitle)
     private val meta: TextView get() = findViewById(R.id.eventMeta)
     private val timeDetail: TextView get() = findViewById(R.id.eventTimeDetail)
+    private val bodyPreview: TextView get() = findViewById(R.id.eventBodyPreview)
     private var timedCompact = false
     private var compactRows = false
     private var timedMetaFullWidth = false
@@ -149,7 +150,10 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
         val timedBandHeight =
             if (timedDetailFullWidth && timeDetail.visibility == View.VISIBLE)
                 dp(3) + timeDetail.measuredHeight else 0
-        contentHeight = upperHeight + metaBandHeight + timedBandHeight
+        val showBody = bodyPreview.visibility == View.VISIBLE && bodyPreview.text.isNotEmpty()
+        if (showBody) measureText(bodyPreview, inner) else bodyPreview.measure(exact(0), exact(0))
+        val bodyHeight = if (showBody) dp(6) + bodyPreview.measuredHeight else 0
+        contentHeight = upperHeight + metaBandHeight + timedBandHeight + bodyHeight
         val minimumHeight = suggestedMinimumHeight + if (hasSectionHeader) dp(28) else 0
         setMeasuredDimension(resolveSize(width, widthMeasureSpec),
             resolveSize(max(minimumHeight, contentHeight + paddingTop + paddingBottom), heightMeasureSpec))
@@ -202,6 +206,9 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
             arrival.layout(0, 0, 0, 0)
             place(status, tileStart, tileY)
         }
+        if (bodyPreview.visibility == View.VISIBLE && bodyPreview.text.isNotEmpty()) {
+            place(bodyPreview, 0, y + upperHeight + metaBandHeight + timedBandHeight + dp(6))
+        } else bodyPreview.layout(0, 0, 0, 0)
         if (actions.visibility != View.GONE) {
             val x = if (layoutDirection == View.LAYOUT_DIRECTION_RTL) 0 else width - actions.measuredWidth
             val actionY = tileY + (tile.measuredHeight - actions.measuredHeight) / 2

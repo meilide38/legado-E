@@ -113,11 +113,28 @@
             android:textSize="24sp"
             android:hint="@string/field_subtitle_hint" />
 
-        <TextView
-            android:id="@+id/bodyLabel"
-            style="@style/Widget.CountAway.EditorLabel"
-            android:labelFor="@id/bodyInput"
-            android:text="@string/field_body" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/bodyLabel"
+                style="@style/Widget.CountAway.EditorLabel"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:labelFor="@id/bodyInput"
+                android:text="@string/field_body" />
+
+            <Button
+                android:id="@+id/bodyPreviewButton"
+                style="@style/Widget.CountAway.Button.Secondary"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/action_markdown_preview" />
+        </LinearLayout>
 
         <EditText
             android:id="@+id/bodyInput"

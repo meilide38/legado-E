@@ -189,11 +189,13 @@ class CountdownEventAdapter(
         view.findViewById<TextView>(R.id.eventTitle).apply {
             val title = EventTransport.preview(event.title)
             val subtitle = event.subtitle.trim()
-            val display = SpannableStringBuilder(title)
+            val display = SpannableStringBuilder(
+                MarkdownText.renderInline(context, title, context.getColor(R.color.home_ink), 29f))
             if (subtitle.isNotEmpty() && !compactRows) {
                 display.append('\n')
                 val start = display.length
-                display.append(subtitle)
+                display.append(
+                    MarkdownText.renderInline(context, subtitle, context.getColor(R.color.home_pencil), 24f))
                 display.setSpan(RelativeSizeSpan(0.92f), start, display.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 display.setSpan(ForegroundColorSpan(context.getColor(R.color.home_pencil)), start, display.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 display.setSpan(StyleSpan(Typeface.NORMAL), start, display.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -229,6 +231,18 @@ class CountdownEventAdapter(
             text = if (compactRows) "" else meta
             maxLines = Int.MAX_VALUE
             ellipsize = null
+        }
+        val bodyPreview = event.body.trim()
+        view.findViewById<TextView>(R.id.eventBodyPreview).apply {
+            if (compactRows || bodyPreview.isEmpty()) {
+                visibility = View.GONE
+                text = ""
+            } else {
+                val lines = bodyPreview.replace("\r\n", "\n").split('\n').take(6)
+                visibility = View.VISIBLE
+                text = MarkdownText.render(context, lines.joinToString("\n"),
+                    context.getColor(R.color.home_pencil), 22f)
+            }
         }
         val calendarDate = timed?.occurrenceDate ?: value.displayDate
         view.findViewById<TextView>(R.id.eventCalendarSpan).apply {

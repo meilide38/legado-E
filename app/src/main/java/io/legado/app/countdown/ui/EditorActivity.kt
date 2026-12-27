@@ -15,6 +15,7 @@ import android.provider.Settings
 import android.text.Editable
 import android.text.InputFilter
 import android.text.TextWatcher
+import android.text.method.LinkMovementMethod
 import android.view.View
 import android.view.ViewGroup
 import android.window.OnBackInvokedCallback
@@ -24,6 +25,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.GridLayout
 import android.widget.Spinner
+import android.widget.ScrollView
 import android.widget.TimePicker
 import android.widget.TextView
 import android.widget.Toast
@@ -60,6 +62,7 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.UUID
+import kotlin.math.roundToInt
 
 class EditorActivity : BaseActivity() {
     private val eventTypes = EventType.entries.toList()
@@ -69,6 +72,7 @@ class EditorActivity : BaseActivity() {
     private lateinit var editorRoot: View
     private lateinit var titleInput: EditText
     private lateinit var bodyInput: EditText
+    private lateinit var mBodyPreviewButton: Button
     private lateinit var subtitleInput: EditText
     private lateinit var oversizedTitleNotice: TextView
     private lateinit var replaceOversizedTitleButton: Button
@@ -129,6 +133,8 @@ class EditorActivity : BaseActivity() {
         session.operation.onChanged = { consumeOperation() }
         titleInput = findViewById(R.id.titleInput)
         bodyInput = findViewById(R.id.bodyInput)
+        mBodyPreviewButton = findViewById(R.id.bodyPreviewButton)
+        mBodyPreviewButton.setOnClickListener { showBodyPreview() }
         subtitleInput = findViewById(R.id.subtitleInput)
         oversizedTitleNotice = findViewById(R.id.oversizedTitleNotice)
         replaceOversizedTitleButton = findViewById(R.id.replaceOversizedTitleButton)
@@ -1223,6 +1229,27 @@ class EditorActivity : BaseActivity() {
         repeatRule = selectedRepeatRule, reminder = selectedReminder, countMode = selectedCountMode,
         time = selectedTime, zone = selectedTimeZone, subtitle = subtitleInput.text.toString().trim(),
     )
+
+    private fun showBodyPreview() {
+        val pad = (20 * resources.displayMetrics.density).roundToInt()
+        val preview = TextView(this).apply {
+            text = MarkdownText.render(
+                this@EditorActivity,
+                bodyInput.text.toString(),
+                getColor(R.color.foreground),
+                22f,
+            )
+            textSize = 22f
+            setPadding(pad, pad, pad, pad)
+            movementMethod = LinkMovementMethod.getInstance()
+        }
+        val scroll = ScrollView(this).apply { addView(preview) }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.action_markdown_preview)
+            .setView(scroll)
+            .setPositiveButton(R.string.action_back, null)
+            .show()
+    }
 
     private data class EditorDraft(
         val title: String, val date: LocalDate, val type: EventType, val icon: EventIcon,

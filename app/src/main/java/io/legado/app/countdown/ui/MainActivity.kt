@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.res.Configuration
+import android.graphics.Typeface
 import android.os.Bundle
 import android.os.SystemClock
 import android.os.Handler
@@ -73,6 +74,10 @@ class MainActivity : BaseActivity() {
     private var backupConfirmation: AlertDialog? = null
     private var activityResumed = false
     private var lastBackPressedAt = 0L
+    private lateinit var mHomePager: HomePager
+    private lateinit var mTabCountdown: TextView
+    private lateinit var mTabTodo: TextView
+    private lateinit var mTodoPanel: TodoPanel
 
     private data class RetainedState(
         val eventActionsSession: HomeEventActions.Session,
@@ -177,6 +182,24 @@ class MainActivity : BaseActivity() {
         upload.contentDescription = getString(R.string.countdown_webdav_upload) + "，" + getString(R.string.countdown_backup_long_press)
         restore.contentDescription = getString(R.string.countdown_webdav_restore) + "，" + getString(R.string.countdown_backup_long_press)
         renderHomeBackupTimes()
+        mHomePager = findViewById(R.id.homePager)
+        mTabCountdown = findViewById(R.id.tabCountdown)
+        mTabTodo = findViewById(R.id.tabTodo)
+        mTodoPanel = TodoPanel(this, findViewById(R.id.todoPage))
+        mHomePager.onPageChanged = ::renderActiveTab
+        mTabCountdown.setOnClickListener { mHomePager.setPage(0) }
+        mTabTodo.setOnClickListener { mHomePager.setPage(1) }
+        val savedPage = savedInstanceState?.getInt(STATE_ACTIVE_PAGE, 0) ?: 0
+        mHomePager.post { mHomePager.setPage(savedPage, animate = false) }
+        renderActiveTab(savedPage)
+    }
+
+    private fun renderActiveTab(page: Int) {
+        mTabCountdown.setTextColor(getColor(if (page == 0) R.color.home_clay else R.color.home_ink))
+        mTabTodo.setTextColor(getColor(if (page == 1) R.color.home_clay else R.color.home_ink))
+        mTabCountdown.setTypeface(Typeface.DEFAULT, if (page == 0) Typeface.BOLD else Typeface.NORMAL)
+        mTabTodo.setTypeface(Typeface.DEFAULT, if (page == 1) Typeface.BOLD else Typeface.NORMAL)
+        if (page == 1) mTodoPanel.refresh()
     }
 
     override fun onRetainNonConfigurationInstance(): Any = RetainedState(eventActions.session, backupFlow)
@@ -215,6 +238,7 @@ class MainActivity : BaseActivity() {
         backupFlow.saveState(outState)
         outState.putBoolean(STATE_LANGUAGE_FOCUS, languageButton.hasFocus())
         outState.putBoolean(STATE_LANGUAGE_ACCESSIBILITY_FOCUS, languageButton.isAccessibilityFocused)
+        outState.putInt(STATE_ACTIVE_PAGE, mHomePager.currentPage())
         super.onSaveInstanceState(outState)
     }
 
@@ -672,6 +696,10 @@ class MainActivity : BaseActivity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
+        if (mHomePager.currentPage() == 1) {
+            mHomePager.setPage(0)
+            return
+        }
         val now = SystemClock.elapsedRealtime()
         if (lastBackPressedAt != 0L && now - lastBackPressedAt <= BACK_EXIT_WINDOW_MS) {
             lastBackPressedAt = 0L
@@ -689,5 +717,6 @@ class MainActivity : BaseActivity() {
         const val SYNC_POLL_INTERVAL_MS = 60L
         const val STATE_LANGUAGE_FOCUS = "language_focus"
         const val STATE_LANGUAGE_ACCESSIBILITY_FOCUS = "language_accessibility_focus"
+        const val STATE_ACTIVE_PAGE = "active_page"
     }
 }
