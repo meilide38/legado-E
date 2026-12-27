@@ -393,7 +393,11 @@
   - 已移除早期独立实现（`todo/TodoItem.kt`、`TodoRepository.kt`、`TodoAdapter.kt`、`ui/TodoPanel.kt` 与 3 个独立 To Do 布局），避免双套数据维护。
 - **验证状态**：XML 语法、资源引用、字符串对齐、Kotlin 括号平衡与新增行宽检查通过。**沙箱无 Android SDK，未编译、未跑单测、未构建 APK、未触发 Release**；编译与单测由正式 Release 工作流验证。
 - **首次 Release 失败与修复**：Run `52054039567`（提交 `cce3902`）在 `:app:compileAppReleaseKotlin` 报 `HomeEventRow.kt:210 Unresolved reference 'timedBandHeight'`（Markdown 正文预览改造时 `onLayout` 引用了 `onMeasure` 的局部变量）；已在 `onLayout` 中补算同名局部变量修复，其余步骤（版本/重复发布/签名/单工作流检查）均通过。
-- **下一步**：重新触发唯一工作流 `signed-release.yml`（用户已明确授权发布到 Release），验证 Release 与 APK；真机确认滑动、底部标签、Markdown 渲染与大字排版。
+- **发布结果（2026-12-27 12:15 GMT+8）**：用户明确授权后从 `main` 提交 `ddbd0ca` 重新触发唯一工作流 `signed-release.yml`（Run `52054508067`，约 5 分钟，全部步骤成功，含正式签名、包名/版本/证书/zipalign 校验与发布后回读校验）。
+  - Release Tag：`3.202612271206`，链接：<https://github.com/meilide38/legado-E/releases/tag/3.202612271206>
+  - APK：`legado_3.202612271206.apk`，26,161,333 bytes，SHA-256 `6ac38e77b83463de1ee8f1105c9251b10aa0a86dced6f7d3b528a83b3006a9a8`
+  - APK 已下载到 `/workspace/legado_3.202612271206.apk` 交付用户；Gradle 编译与单测由该工作流实际验证通过。
+- **下一步**：真机确认左右滑动、底部双标签、两页各自的搜索/新增/编辑、Markdown 渲染与大字排版；如需调整 To Do 页文案或交互，作为新需求处理。
 
 
 
