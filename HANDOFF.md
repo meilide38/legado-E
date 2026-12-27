@@ -425,6 +425,9 @@
 - **顶栏（`countdown_activity_main.xml`）**：移除单独的语言/主题按钮行，将 `languageButton`、`themeButton` 移入工具按钮所在的 `HorizontalScrollView` 行，7 个图标排成一排，省去一整行高度；所有 View ID 保持不变。
 - **卡片（`HomeEventRow.kt`）**：`eventCalendarSpan` 改为按内容自适应高度（最低 52dp、宽 128dp），与 `eventCountTile`/`eventStatus` 上下堆叠，右边缘对齐、间距 6dp；`rightPanelWidth` 由两者相加改为取最大值，左侧标题/正文横向空间增加约 128dp；`upperHeight`、`onLayout`、`actions` 定位同步按数值列总高计算。
 - **验证**：XML 语法、资源引用、顶栏 ID 完整性、Kotlin 括号平衡与新增行宽检查通过；编译与单测由 Release 工作流验证。
+- **发布结果（2026-12-28 01:12 GMT+8）**：提交 `4f0a32d` 触发唯一工作流 `signed-release.yml`（Run `52141927088`，全部成功）。
+  - Release Tag：`3.202612280103`，链接：<https://github.com/meilide38/legado-E/releases/tag/3.202612280103>
+  - APK：`legado_3.202612280103.apk`，26,143,049 bytes，SHA-256 `81a56d6bd208a8e30ac6eab0fcbf9da6bcf9dd4e64c8fe83f68b217ddd2a3ae4`，已下载到 `/workspace/legado_3.202612280103.apk` 交付用户。
 
 
 
