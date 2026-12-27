@@ -11,17 +11,12 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.os.Handler
 import android.os.Looper
-import android.text.Editable
-import android.text.TextWatcher
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
-import android.widget.EditText
 import android.widget.Button
-import android.widget.ListView
 import android.widget.TextView
 import io.legado.app.R
 import io.legado.app.countdown.data.BackupFlow
-import io.legado.app.countdown.countdown.CountdownEventOrder
 import io.legado.app.countdown.countdown.CountdownTime
 import io.legado.app.countdown.countdown.CountdownTimeSnapshot
 import io.legado.app.countdown.data.CountdownDataProblem
@@ -49,24 +44,21 @@ import android.widget.Toast
 
 class MainActivity : BaseActivity() {
     private lateinit var repository: CountdownRepository
-    private lateinit var adapter: CountdownEventAdapter
     private lateinit var eventActions: HomeEventActions
-    private lateinit var countdownList: ListView
-    private lateinit var emptyState: View
-    private lateinit var emptyStateIcon: View
-    private lateinit var emptyTitle: TextView
-    private lateinit var emptyDescription: TextView
-    private lateinit var addCountdownButton: Button
     private lateinit var languageButton: Button
     private lateinit var languageChooser: LanguageChooser
+    private lateinit var resumeTitle: TextView
+    private lateinit var resumeSubtitle: TextView
     private lateinit var renderedLanguage: String
     private var restoreLanguageFocus = false
     private var restoreLanguageAccessibilityFocus = false
     private lateinit var temporalInvalidationController: TemporalInvalidationController
-    private lateinit var searchInput: EditText
+    private lateinit var mPages: List<HomePageController>
+    private var mCountdownQuery = ""
+    private var mTodoQuery = ""
+    private var mActivePage = 0
     private var allEvents: List<CountdownEvent> = emptyList()
     private var renderedToday: LocalDate = LocalDate.now()
-    private var searchQuery: String = ""
     private var webDavActionBusy = false
     private var compactRows = false
     private lateinit var layoutToggle: TextView
@@ -77,7 +69,6 @@ class MainActivity : BaseActivity() {
     private lateinit var mHomePager: HomePager
     private lateinit var mTabCountdown: TextView
     private lateinit var mTabTodo: TextView
-    private lateinit var mTodoPanel: TodoPanel
 
     private data class RetainedState(
         val eventActionsSession: HomeEventActions.Session,
@@ -89,8 +80,9 @@ class MainActivity : BaseActivity() {
     private val clockTick = object : Runnable {
         override fun run() {
             if (!clockVisible || isFinishing || isDestroyed) return
-            if (adapter.hasTimedEvents()) {
-                adapter.tickVisible(countdownList, CountdownTime.snapshot().now)
+            if (mPages.any { it.hasTimedEvents() }) {
+                val now = CountdownTime.snapshot().now
+                mPages.forEach { it.tick(now) }
                 clockHandler.postDelayed(this, 1_000L)
             }
         }
@@ -114,7 +106,7 @@ class MainActivity : BaseActivity() {
 
     private fun scheduleClockTick() {
         clockHandler.removeCallbacks(clockTick)
-        if (clockVisible && adapter.hasTimedEvents()) {
+        if (clockVisible && mPages.any { it.hasTimedEvents() }) {
             clockHandler.postDelayed(clockTick, 1_000L)
         }
     }
@@ -132,15 +124,20 @@ class MainActivity : BaseActivity() {
             retained?.eventActionsSession ?: HomeEventActions.Session(),
             ::openEditor, ::openWidgetPinSetup,
         ) { refreshTemporalState(CountdownTime.snapshot()) }
-        adapter = CountdownEventAdapter(this, ::openWidgetPinSetup, ::openEditor, eventActions::show)
+        resumeTitle = findViewById(R.id.homeResumeTitle)
+        resumeSubtitle = findViewById(R.id.homeResumeSubtitle)
         compactRows = getSharedPreferences("countaway_ui", MODE_PRIVATE).getBoolean("compact_rows", false)
-        adapter.setCompactRows(compactRows)
-        countdownList = findViewById(R.id.countdownList)
-        emptyState = findViewById(R.id.emptyState)
-        emptyStateIcon = findViewById(R.id.emptyStateIcon)
-        emptyTitle = findViewById(R.id.emptyTitle)
-        emptyDescription = findViewById(R.id.emptyDescription)
-        addCountdownButton = findViewById(R.id.addCountdownButton)
+        mPages = listOf(
+            createPageController(findViewById(R.id.countdownPage), CountdownEvent.SPACE_COUNTDOWN) {
+                mCountdownQuery = it
+                applyView()
+            },
+            createPageController(findViewById(R.id.todoPage), CountdownEvent.SPACE_TODO) {
+                mTodoQuery = it
+                applyView()
+            },
+        )
+        mPages.forEach { it.setCompactRows(compactRows) }
         languageButton = findViewById(R.id.languageButton)
         languageChooser = LanguageChooser(this, languageButton)
         renderedLanguage = LanguageManager.currentLanguageTag(this)
@@ -148,25 +145,6 @@ class MainActivity : BaseActivity() {
         restoreLanguageAccessibilityFocus = savedInstanceState?.getBoolean(STATE_LANGUAGE_ACCESSIBILITY_FOCUS) ?: false
         temporalInvalidationController = TemporalInvalidationController(this, ::refreshTemporalState)
 
-        searchInput = findViewById(R.id.homeSearchInput)
-        searchInput.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) = Unit
-            override fun afterTextChanged(text: Editable?) {
-                searchQuery = text?.toString().orEmpty()
-                applyView()
-            }
-        })
-        countdownList.adapter = adapter
-        countdownList.emptyView = emptyState
-        countdownList.setOnItemClickListener { _, _, position, _ -> openEditor(adapter.getItem(position)) }
-        countdownList.setOnItemLongClickListener { _, _, position, _ ->
-            openWidgetPinSetup(adapter.getItem(position))
-            true
-        }
-        addCountdownButton.setOnClickListener {
-            startActivity(Intent(this, EditorActivity::class.java))
-        }
         findViewById<View>(R.id.themeButton).setOnClickListener { showThemePicker() }
         findViewById<View>(R.id.homeExportButton).setOnClickListener { showLocalBackupOptions(export = true) }
         findViewById<View>(R.id.homeImportButton).setOnClickListener { showLocalBackupOptions(export = false) }
@@ -185,7 +163,6 @@ class MainActivity : BaseActivity() {
         mHomePager = findViewById(R.id.homePager)
         mTabCountdown = findViewById(R.id.tabCountdown)
         mTabTodo = findViewById(R.id.tabTodo)
-        mTodoPanel = TodoPanel(this, findViewById(R.id.todoPage))
         mHomePager.onPageChanged = ::renderActiveTab
         mTabCountdown.setOnClickListener { mHomePager.setPage(0) }
         mTabTodo.setOnClickListener { mHomePager.setPage(1) }
@@ -194,12 +171,30 @@ class MainActivity : BaseActivity() {
         renderActiveTab(savedPage)
     }
 
+    private fun createPageController(
+        root: View,
+        space: String,
+        onQueryChanged: (String) -> Unit,
+    ): HomePageController = HomePageController(
+        context = this,
+        root = root,
+        space = space,
+        onOpenEvent = ::openEditor,
+        onAddWidget = ::openWidgetPinSetup,
+        onEventActions = eventActions::show,
+        onAdd = ::openNewEditor,
+        onQueryChanged = onQueryChanged,
+    )
+
     private fun renderActiveTab(page: Int) {
-        mTabCountdown.setTextColor(getColor(if (page == 0) R.color.home_clay else R.color.home_ink))
-        mTabTodo.setTextColor(getColor(if (page == 1) R.color.home_clay else R.color.home_ink))
-        mTabCountdown.setTypeface(Typeface.DEFAULT, if (page == 0) Typeface.BOLD else Typeface.NORMAL)
-        mTabTodo.setTypeface(Typeface.DEFAULT, if (page == 1) Typeface.BOLD else Typeface.NORMAL)
-        if (page == 1) mTodoPanel.refresh()
+        mActivePage = page
+        val isTodo = page == 1
+        resumeTitle.setText(if (isTodo) R.string.todo_page_title else R.string.home_resume_title)
+        resumeSubtitle.setText(if (isTodo) R.string.todo_page_subtitle else R.string.home_resume_subtitle)
+        mTabCountdown.setTextColor(getColor(if (!isTodo) R.color.home_clay else R.color.home_ink))
+        mTabTodo.setTextColor(getColor(if (isTodo) R.color.home_clay else R.color.home_ink))
+        mTabCountdown.setTypeface(Typeface.DEFAULT, if (!isTodo) Typeface.BOLD else Typeface.NORMAL)
+        mTabTodo.setTypeface(Typeface.DEFAULT, if (isTodo) Typeface.BOLD else Typeface.NORMAL)
     }
 
     override fun onRetainNonConfigurationInstance(): Any = RetainedState(eventActions.session, backupFlow)
@@ -322,7 +317,7 @@ class MainActivity : BaseActivity() {
         compactRows = !compactRows
         getSharedPreferences("countaway_ui", MODE_PRIVATE).edit()
             .putBoolean("compact_rows", compactRows).apply()
-        adapter.setCompactRows(compactRows)
+        mPages.forEach { it.setCompactRows(compactRows) }
         renderLayoutToggle()
     }
 
@@ -400,7 +395,6 @@ class MainActivity : BaseActivity() {
     private fun refreshTemporalState(snapshot: CountdownTimeSnapshot) {
         val generation = ++loadGeneration
         setAddEnabled(false)
-        countdownList.isEnabled = false
         val context = applicationContext
 
         CountdownIo.submit(
@@ -436,52 +430,37 @@ class MainActivity : BaseActivity() {
                 eventActions.reconcileUndo(result.events)
                 allEvents = result.events
                 renderedToday = today
-                countdownList.isEnabled = true
+                mPages.forEach { it.setEnabled(true) }
                 setAddEnabled(true)
                 applyView()
             }
             is CountdownLoadResult.Failure -> {
                 allEvents = emptyList()
                 renderedToday = today
-                adapter.submit(emptyList(), today)
                 clockHandler.removeCallbacks(clockTick)
-                emptyStateIcon.visibility = View.GONE
-                if (result.problem == CountdownDataProblem.UNSUPPORTED_SCHEMA) {
-                    emptyTitle.setText(R.string.data_newer_version_title)
-                    emptyDescription.setText(R.string.data_newer_version_description)
-                } else {
-                    emptyTitle.setText(R.string.data_error_title)
-                    emptyDescription.setText(R.string.data_error_description)
-                }
-                countdownList.isEnabled = false
+                mPages.forEach { it.showError(result.problem) }
+                mPages.forEach { it.setEnabled(false) }
                 setAddEnabled(false)
             }
         }
     }
 
-    /** Re-applies the active search text to the loaded events. */
+    /** Re-applies each page's search text to the loaded events. */
     private fun applyView() {
-        val needle = searchQuery.trim()
-        val visible = allEvents.filter { event ->
-            needle.isEmpty() || event.title.contains(needle, ignoreCase = true) || event.subtitle.contains(needle, ignoreCase = true)
-        }
-        adapter.submit(CountdownEventOrder.sortedForDisplay(visible, renderedToday), renderedToday)
-        if (allEvents.isNotEmpty()) {
-            if (visible.isEmpty() && needle.isNotEmpty()) {
-                emptyStateIcon.visibility = View.GONE
-                emptyTitle.setText(R.string.home_no_match_title)
-                emptyDescription.setText(R.string.home_no_match_description)
-            } else {
-                emptyStateIcon.visibility = View.VISIBLE
-                emptyTitle.setText(R.string.empty_title)
-                emptyDescription.setText(R.string.empty_description)
-            }
+        val now = CountdownTime.snapshot().now
+        mPages.forEach { page ->
+            val query = if (page.space == CountdownEvent.SPACE_TODO) mTodoQuery else mCountdownQuery
+            page.submit(allEvents, renderedToday, now, query)
         }
         scheduleClockTick()
     }
 
     private fun openEditor(event: CountdownEvent) {
         startActivity(Intent(this, EditorActivity::class.java).putExtra(EditorActivity.EXTRA_EVENT_ID, EventTransport.wireId(event.id)))
+    }
+
+    private fun openNewEditor(space: String) {
+        startActivity(Intent(this, EditorActivity::class.java).putExtra(EditorActivity.EXTRA_SPACE, space))
     }
 
     private fun openWidgetPinSetup(event: CountdownEvent) {
@@ -642,8 +621,7 @@ class MainActivity : BaseActivity() {
     }
 
     private fun setAddEnabled(enabled: Boolean) {
-        addCountdownButton.isEnabled = enabled
-        addCountdownButton.alpha = if (enabled) 1f else 0.45f
+        mPages.forEach { it.setEnabled(enabled) }
     }
 
     private fun showThemePicker() {

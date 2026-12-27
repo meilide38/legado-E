@@ -326,6 +326,7 @@ object CountdownStorageCodec {
             updatedAt = updatedAt,
             subtitle = json.optString(KEY_SUBTITLE),
             body = json.optString(KEY_BODY),
+            space = CountdownEvent.normalizeSpace(json.optString(KEY_SPACE)),
         )
     }
 
@@ -342,6 +343,7 @@ object CountdownStorageCodec {
         .put(KEY_UPDATED_AT, event.updatedAt.toString())
         .put(KEY_SUBTITLE, event.subtitle)
         .put(KEY_BODY, event.body)
+        .put(KEY_SPACE, event.space)
         .apply {
             if (event.eventTime != null && event.eventZone != null) {
                 put(KEY_EVENT_TIME, event.eventTime.toString())
@@ -355,6 +357,7 @@ object CountdownStorageCodec {
     private const val KEY_TITLE = "title"
     private const val KEY_BODY = "body"
     private const val KEY_SUBTITLE = "subtitle"
+    private const val KEY_SPACE = "space"
     private const val KEY_DATE = "date"
     private const val KEY_TYPE = "type"
     private const val KEY_ICON = "iconKey"

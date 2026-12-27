@@ -373,23 +373,26 @@
 - **结果**：GitHub Release 仅剩 `3.202612251949`（`legado_3.202612251949.apk`）；18 个 Git Tag 全部保留，最新 Tag 仍为 `3.202612251949`，不影响 `signed-release.yml` 的版本递增与重复发布校验。
 - **未改动**：代码、`signed-release.yml`、签名配置、本地交付的 APK。
 
-## 28. 2026-12-27 倒数日增加 To Do 界面与 Markdown 渲染
+## 28. 2026-12-27 倒数日增加 To Do 界面与 Markdown 渲染（一体双空间）
 
-- **用户要求**：倒数日为第一个界面，增加 To Do 作为第二个界面；左右滑动切换，底部固定「倒数日」「To Do」两个标签，点击也可切换；倒数日条目支持 Markdown 渲染（`.md` 的 md 语法显示效果）。
+- **用户要求**：倒数日为第一个界面，增加 To Do 作为第二个界面；左右滑动或点底部「倒数日」「To Do」标签切换；倒数日条目支持 Markdown 渲染。用户最终明确：**To Do 不是另起一套独立系统，而是在倒数日基础上加一个功能，把倒数日这一个界面整体放到另一边并叫 To Do；两边是一体的，存储、WebDAV 同步合并、Markdown 备份等机制完全沿用**。
 - **基线校准**：`main` HEAD `38527e4`（`docs: record historical release cleanup in handoff`），无开放 PR；采用匿名克隆，未使用用户提供的 GitHub 凭证。
 - **Markdown 渲染（纯 Kotlin Spannable，无新依赖）**：
   - 新增 `ui/MarkdownText.kt`：支持行内粗体/斜体/删除线/行内代码/白名单链接，以及块级标题、列表、任务列表、引用、分割线、代码块；链接仅着色加下划线，不抢列表行点击。
-  - `CountdownEventAdapter`：倒数日标题/小标题用 `renderInline` 渲染；`event.body` 在列表卡片中以 Markdown 预览显示（前 6 行、最多 4 行可见）。
+  - `CountdownEventAdapter`：标题/小标题用 `renderInline` 渲染；`event.body` 在列表卡片中以 Markdown 预览显示（前 6 行、最多 4 行可见）。
   - `item_countdown.xml` / `HomeEventRow.kt`：新增 `eventBodyPreview`，纳入自定义测量与布局，保留全部既有 View ID。
   - `EditorActivity` / `activity_editor.xml`：正文标签旁新增「预览 Markdown」按钮，弹窗内渲染并允许点击链接。
-- **To Do 界面与双页切换**：
-  - 新增 `todo/TodoItem.kt`、`todo/TodoRepository.kt`、`todo/TodoAdapter.kt`、`ui/TodoPanel.kt`，以及 `countdown_todo_page.xml`、`item_countdown_todo.xml`、`countdown_todo_editor.xml`。
-  - To Do 独立存放于 SharedPreferences `countaway_todo`，不改动倒数日存储 schema `10`、Markdown 备份、WebDAV 同步与小组件，避免数据兼容风险。
-  - 支持添加、勾选完成、编辑（标题/重要/截止日期）、确认删除、筛选（全部/未完成/已完成）、清除已完成；待办标题同样支持 Markdown 渲染。
-  - 新增 `ui/HomePager.kt`：双页横向滑动容器，按方向拦截手势、跟随拖动、按阈值或速度切换；`countdown_activity_main.xml` 包入 `HomePager` 并新增底部 `homeTabBar`，点击标签与滑动双向同步，当前页保存到 `onSaveInstanceState`。MainActivity 返回键在 To Do 页先返回倒数日页。
-  - 中英文字符串同步维护 `values/countdown_strings.xml` 与 `values-zh-rCN/countdown_strings.xml`（新增 26 条）。
-- **验证状态**：8 个改动 XML 语法解析通过；全部新增资源引用校验通过（0 缺失）；新增 Kotlin 行宽 ≤120、花括号平衡。**沙箱无 Android SDK，未编译、未跑单测、未构建 APK、未触发 Release**。
-- **下一步**：在具备 Android SDK 的环境运行 `:app:testAppDebugUnitTest :app:assembleAppDebug`；真机确认左右滑动、底部标签、Markdown 渲染与大字排版；需要发布时由用户明确授权后手动触发唯一工作流 `signed-release.yml`。
+- **一体双空间（最终实现）**：
+  - `model/CountdownEvent.kt`：新增 `space` 字段（`SPACE_COUNTDOWN = "countdown"` 默认、`SPACE_TODO = "todo"`）与 `normalizeSpace()`；`data/CountdownStorageCodec.kt` 读写可选 `space` 字段，**存储 schema 保持 10**，旧数据/旧备份默认归入倒数日，WebDAV 与 `.md` 备份无损兼容。
+  - `ui/EditorActivity.kt`：新增 `EXTRA_SPACE`，新建事件按当前页写入 `space`，编辑既有事件保留原归属；`ui/HomeEventActions.kt` 复制事件时沿用原 `space`。
+  - `res/layout/countdown_home_list_page.xml`：抽出可复用的搜索/列表/空状态/新增按钮布局；`countdown_activity_main.xml` 顶部工具栏与备份/撤销条共享，`HomePager` 内两页 include 同一布局；新增 `ui/HomePageController.kt` 分别绑定两页（各自搜索词、过滤、空状态文案、新增按钮，共用 `CountdownEventAdapter`）。
+  - `ui/MainActivity.kt`：顶部标题/副标题随页切换，按 `space` 过滤事件并渲染两页，新增按钮传对应 `space`，`HomeEventActions` 撤销后聚焦当前页新增按钮。
+  - `ui/HomePager.kt`：双页横向滑动容器，按方向拦截手势、跟随拖动、阈值/速度切页；底部双标签点击与滑动双向同步，当前页保存到 `onSaveInstanceState`；返回键在 To Do 页先回倒数日页。
+  - **同步与合并零新增代码**：两页共用同一个 `CountdownRepository`、同一份 `countaways.md` 与 `CountdownSync`/`CountdownMerge`/`WebDavBackupEngine` 备份链路，因此 `updatedAt` 合并、删除 tombstone、WebDAV 近实时同步、手动 `.md` 备份、WebDAV 版本备份、通知与小组件全部天然沿用。
+  - 中英文字符串同步维护 `values/countdown_strings.xml` 与 `values-zh-rCN/countdown_strings.xml`（保留 `tab_*`、`todo_page_*` 等 9 条）。
+  - 已移除早期独立实现（`todo/TodoItem.kt`、`TodoRepository.kt`、`TodoAdapter.kt`、`ui/TodoPanel.kt` 与 3 个独立 To Do 布局），避免双套数据维护。
+- **验证状态**：XML 语法、资源引用、字符串对齐、Kotlin 括号平衡与新增行宽检查通过。**沙箱无 Android SDK，未编译、未跑单测、未构建 APK、未触发 Release**；编译与单测由正式 Release 工作流验证。
+- **下一步**：触发唯一工作流 `signed-release.yml`（用户已明确授权发布到 Release），验证 Release 与 APK；真机确认滑动、底部标签、Markdown 渲染与大字排版。
 
 
 

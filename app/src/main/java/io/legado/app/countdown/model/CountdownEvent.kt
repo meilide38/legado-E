@@ -23,4 +23,14 @@ data class CountdownEvent(
     val body: String = "",
     /** Optional short subheading shown above event details. */
     val subtitle: String = "",
-)
+    /** 归属的页面空间，缺省为倒数日。 */
+    val space: String = SPACE_COUNTDOWN,
+) {
+    companion object {
+        const val SPACE_COUNTDOWN = "countdown"
+        const val SPACE_TODO = "todo"
+
+        fun normalizeSpace(raw: String?): String =
+            if (raw == SPACE_TODO) SPACE_TODO else SPACE_COUNTDOWN
+    }
+}

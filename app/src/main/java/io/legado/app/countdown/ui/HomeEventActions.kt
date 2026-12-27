@@ -63,9 +63,15 @@ internal class HomeEventActions(
             if (!session.dateChange.running) {
                 session.undoableReset = null
                 renderUndo()
-                activity.findViewById<View>(R.id.addCountdownButton).requestFocus()
+                focusAddButton()
             }
         }
+    }
+
+    private fun focusAddButton() {
+        val pager = activity.findViewById<View>(R.id.homePager) as? HomePager ?: return
+        val page = pager.getChildAt(pager.currentPage()) ?: return
+        page.findViewById<View>(R.id.addCountdownButton)?.requestFocus()
     }
 
     fun show(event: CountdownEvent, anchor: View) {
@@ -107,7 +113,8 @@ internal class HomeEventActions(
             activity.startActivity(
                 Intent(activity, EditorActivity::class.java)
                     .putExtra(EditorActivity.EXTRA_DUPLICATE_EVENT_ID, EventTransport.wireId(event.id))
-                    .putExtra(EditorActivity.EXTRA_SOURCE_REVISION, EventRevision.of(event)),
+                    .putExtra(EditorActivity.EXTRA_SOURCE_REVISION, EventRevision.of(event))
+                    .putExtra(EditorActivity.EXTRA_SPACE, event.space),
             )
         }
         action(R.id.home_event_share) {

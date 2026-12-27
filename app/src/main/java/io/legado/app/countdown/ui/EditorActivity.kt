@@ -989,6 +989,8 @@ class EditorActivity : BaseActivity() {
             eventZone = selectedTimeZone,
             subtitle = subtitleInput.text.toString().trim(),
             body = body,
+            space = existingEvent?.space
+                ?: CountdownEvent.normalizeSpace(intent.getStringExtra(EXTRA_SPACE)),
         )
         val previous = existingEvent
         val revision = session.originalRevision
@@ -1283,6 +1285,7 @@ class EditorActivity : BaseActivity() {
         const val EXTRA_EVENT_ID = "event_id"
         const val EXTRA_DUPLICATE_EVENT_ID = "duplicate_event_id"
         const val EXTRA_SOURCE_REVISION = "source_revision"
+        const val EXTRA_SPACE = "event_space"
         private const val REQUEST_NOTIFICATIONS = 2401
         private const val STATE_TITLE = "editor_title"
         private const val STATE_TITLE_FILE = "editor_title_file"
