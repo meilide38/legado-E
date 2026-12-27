@@ -7,24 +7,24 @@
     <EditText
         android:id="@+id/homeSearchInput"
         android:layout_width="match_parent"
-        android:layout_height="62dp"
-        android:layout_marginTop="12dp"
+        android:layout_height="40dp"
+        android:layout_marginTop="6dp"
         android:background="@drawable/home_paper_search"
         android:hint="@string/home_search_hint"
         android:imeOptions="actionSearch"
         android:importantForAutofill="no"
         android:inputType="text"
         android:maxLines="1"
-        android:paddingStart="14dp"
-        android:paddingEnd="14dp"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp"
         android:textColor="@color/home_ink"
         android:textColorHint="@color/home_pencil"
-        android:textSize="24sp" />
+        android:textSize="16sp" />
 
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="8dp"
         android:layout_weight="1">
 
         <ListView
@@ -92,9 +92,13 @@
         android:id="@+id/addCountdownButton"
         style="@style/Widget.CountAway.Button.Primary"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_height="40dp"
+        android:layout_marginTop="6dp"
         android:background="@drawable/home_paper_primary_button"
+        android:minHeight="40dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp"
         android:text="@string/action_add_countdown"
-        android:textColor="@color/home_paper_on_ink" />
+        android:textColor="@color/home_paper_on_ink"
+        android:textSize="16sp" />
 </LinearLayout>

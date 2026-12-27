@@ -399,5 +399,12 @@
   - APK 已下载到 `/workspace/legado_3.202612271206.apk` 交付用户；Gradle 编译与单测由该工作流实际验证通过。
 - **下一步**：真机确认左右滑动、底部双标签、两页各自的搜索/新增/编辑、Markdown 渲染与大字排版；如需调整 To Do 页文案或交互，作为新需求处理。
 
+## 29. 2026-12-28 首页与 To Do 页精简与大字适配
+
+- **用户要求**：按截图红圈删除、黄圈缩小；To Do 界面同样处理。两页共用顶部栏、工具栏、搜索框、分组标题、添加按钮和底部标签，因此改动同时作用于两页。
+- **删除（红圈）**：`countdown_activity_main.xml` 移除 `homeResumeTitle` / `homeResumeSubtitle`（含 To Do 页的「To Do / 待办清单 · 支持 Markdown」）与 `homeBackupTimes`（「上传 … · 恢复 …」同步状态行）；`MainActivity.kt` 同步移除对应字段、`renderHomeBackupTimes()` 及调用点、无用 import。
+- **缩小（黄圈）**：语言/主题按钮 54dp→36dp；工具按钮行高度 58dp→40dp、按钮 54dp→36dp、图标字号相应缩小；搜索框 62dp→40dp、24sp→16sp；分组标题「即将到来 ↓」22sp→15sp；「添加事件 / 添加 To Do」按钮 minHeight 60dp→40dp、24sp→16sp；底部双标签 62dp→40dp、24sp→16sp；外层与撤销条边距同步收紧。
+- **验证**：XML 语法、资源引用、已删除 ID 残留引用、Kotlin 括号平衡与新增行宽检查通过；未编译（由 Release 工作流验证）。
+
 
 

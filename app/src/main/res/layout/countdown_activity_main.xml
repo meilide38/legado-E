@@ -6,78 +6,49 @@
     android:background="@color/home_paper_background"
     android:clipToPadding="false"
     android:orientation="vertical"
-    android:paddingStart="20dp"
-    android:paddingTop="8dp"
-    android:paddingEnd="20dp"
-    android:paddingBottom="12dp">
+    android:paddingStart="14dp"
+    android:paddingTop="4dp"
+    android:paddingEnd="14dp"
+    android:paddingBottom="8dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:minHeight="64dp"
+        android:gravity="end|center_vertical"
         android:orientation="horizontal">
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/homeResumeTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
-                android:includeFontPadding="false"
-                android:text="@string/home_resume_title"
-                android:textColor="@color/home_ink"
-                android:textSize="38sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/homeResumeSubtitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/home_resume_subtitle"
-                android:textColor="@color/home_pencil"
-                android:textSize="24sp" />
-        </LinearLayout>
 
         <Button
             android:id="@+id/languageButton"
             style="@style/Widget.CountAway.Button.Secondary"
-            android:layout_width="54dp"
-            android:layout_height="54dp"
-            android:layout_marginStart="8dp"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
             android:background="@drawable/home_paper_icon_button"
             android:contentDescription="@string/language_choose"
             android:gravity="center"
-            android:minWidth="54dp"
-            android:minHeight="54dp"
+            android:minWidth="36dp"
+            android:minHeight="36dp"
             android:padding="0dp"
             android:textAllCaps="false"
-            android:textSize="22sp" />
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/themeButton"
-            android:layout_width="54dp"
-            android:layout_height="54dp"
-            android:layout_marginStart="6dp"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="4dp"
             android:background="@drawable/home_paper_icon_button"
             android:contentDescription="@string/theme_switch_to_light"
             android:focusable="true"
             android:gravity="center"
             android:text="☼"
             android:textColor="@color/home_ink"
-            android:textSize="34sp" />
+            android:textSize="22sp" />
     </LinearLayout>
 
     <HorizontalScrollView
         android:layout_width="match_parent"
-        android:layout_height="58dp"
-        android:layout_marginTop="12dp"
+        android:layout_height="40dp"
+        android:layout_marginTop="6dp"
         android:clipToPadding="false"
         android:fillViewport="false"
         android:overScrollMode="never"
@@ -91,81 +62,69 @@
 
             <TextView
                 android:id="@+id/homeExportButton"
-                android:layout_width="54dp"
-                android:layout_height="54dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
                 android:background="@drawable/home_paper_icon_button"
                 android:contentDescription="@string/backup_export"
                 android:focusable="true"
                 android:gravity="center"
                 android:text="↥"
                 android:textColor="@color/home_ink"
-                android:textSize="34sp" />
+                android:textSize="20sp" />
 
             <TextView
                 android:id="@+id/homeImportButton"
-                android:layout_width="54dp"
-                android:layout_height="54dp"
-                android:layout_marginStart="8dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="4dp"
                 android:background="@drawable/home_paper_icon_button"
                 android:contentDescription="@string/backup_import"
                 android:focusable="true"
                 android:gravity="center"
                 android:text="↧"
                 android:textColor="@color/home_ink"
-                android:textSize="34sp" />
+                android:textSize="20sp" />
 
             <TextView
                 android:id="@+id/homeWebDavUploadButton"
-                android:layout_width="54dp"
-                android:layout_height="54dp"
-                android:layout_marginStart="8dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="4dp"
                 android:background="@drawable/home_paper_icon_button"
                 android:contentDescription="@string/countdown_webdav_upload"
                 android:focusable="true"
                 android:gravity="center"
                 android:text="☁↑"
                 android:textColor="@color/home_ink"
-                android:textSize="22sp" />
+                android:textSize="14sp" />
 
             <TextView
                 android:id="@+id/homeWebDavRestoreButton"
-                android:layout_width="54dp"
-                android:layout_height="54dp"
-                android:layout_marginStart="8dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="4dp"
                 android:background="@drawable/home_paper_icon_button"
                 android:contentDescription="@string/countdown_webdav_restore"
                 android:focusable="true"
                 android:gravity="center"
                 android:text="☁↓"
                 android:textColor="@color/home_ink"
-                android:textSize="22sp" />
+                android:textSize="14sp" />
 
             <TextView
                 android:id="@+id/homeLayoutToggle"
-                android:layout_width="54dp"
-                android:layout_height="54dp"
-                android:layout_marginStart="8dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="4dp"
                 android:background="@drawable/home_paper_icon_button"
                 android:contentDescription="@string/countdown_layout_compact"
                 android:focusable="true"
                 android:gravity="center"
                 android:text="≡"
                 android:textColor="@color/home_ink"
-                android:textSize="34sp" />
+                android:textSize="20sp" />
         </LinearLayout>
     </HorizontalScrollView>
-
-    <TextView
-        android:id="@+id/homeBackupTimes"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="1dp"
-        android:ellipsize="end"
-        android:gravity="start"
-        android:maxLines="1"
-        android:text="@string/countdown_backup_times_empty"
-        android:textColor="@color/home_pencil"
-        android:textSize="22sp" />
 
     <io.legado.app.countdown.ui.HomePager
         android:id="@+id/homePager"
@@ -190,15 +149,15 @@
         android:id="@+id/homeResetUndoBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="4dp"
         android:accessibilityLiveRegion="polite"
         android:background="@drawable/home_paper_card"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="12dp"
-        android:paddingTop="6dp"
-        android:paddingEnd="6dp"
-        android:paddingBottom="6dp"
+        android:paddingStart="8dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="4dp"
+        android:paddingBottom="4dp"
         android:visibility="gone">
 
         <TextView
@@ -207,41 +166,41 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:textColor="@color/home_ink"
-            android:textSize="22sp" />
+            android:textSize="16sp" />
 
         <Button
             android:id="@+id/homeResetUndoButton"
             style="@style/Widget.CountAway.SmallAction"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:minWidth="66dp"
+            android:layout_marginStart="4dp"
+            android:minWidth="56dp"
             android:text="@string/event_reset_undo_action" />
 
         <Button
             android:id="@+id/homeResetUndoDismiss"
             style="@style/Widget.CountAway.Dialog.Button"
-            android:layout_width="54dp"
-            android:layout_height="54dp"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
             android:layout_marginStart="2dp"
             android:contentDescription="@string/event_reset_dismiss"
-            android:minWidth="54dp"
+            android:minWidth="36dp"
             android:text="×"
             android:textColor="@color/home_pencil"
-            android:textSize="34sp" />
+            android:textSize="22sp" />
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/homeTabBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="4dp"
         android:orientation="horizontal">
 
         <TextView
             android:id="@+id/tabCountdown"
             android:layout_width="0dp"
-            android:layout_height="62dp"
+            android:layout_height="40dp"
             android:layout_weight="1"
             android:background="@drawable/home_paper_icon_button"
             android:contentDescription="@string/tab_countdown"
@@ -249,14 +208,14 @@
             android:gravity="center"
             android:text="@string/tab_countdown"
             android:textColor="@color/home_clay"
-            android:textSize="24sp"
+            android:textSize="16sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tabTodo"
             android:layout_width="0dp"
-            android:layout_height="62dp"
-            android:layout_marginStart="8dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="4dp"
             android:layout_weight="1"
             android:background="@drawable/home_paper_icon_button"
             android:contentDescription="@string/tab_todo"
@@ -264,6 +223,6 @@
             android:gravity="center"
             android:text="@string/tab_todo"
             android:textColor="@color/home_ink"
-            android:textSize="24sp" />
+            android:textSize="16sp" />
     </LinearLayout>
 </LinearLayout>

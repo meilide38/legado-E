@@ -37,9 +37,6 @@ import io.legado.app.countdown.widget.TimeWidgetProvider
 import io.legado.app.countdown.widget.WidgetPinSetupActivity
 import io.legado.app.countdown.widget.WidgetUpdateScheduler
 import java.time.LocalDate
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import android.widget.Toast
 
 class MainActivity : BaseActivity() {
@@ -47,8 +44,6 @@ class MainActivity : BaseActivity() {
     private lateinit var eventActions: HomeEventActions
     private lateinit var languageButton: Button
     private lateinit var languageChooser: LanguageChooser
-    private lateinit var resumeTitle: TextView
-    private lateinit var resumeSubtitle: TextView
     private lateinit var renderedLanguage: String
     private var restoreLanguageFocus = false
     private var restoreLanguageAccessibilityFocus = false
@@ -124,8 +119,6 @@ class MainActivity : BaseActivity() {
             retained?.eventActionsSession ?: HomeEventActions.Session(),
             ::openEditor, ::openWidgetPinSetup,
         ) { refreshTemporalState(CountdownTime.snapshot()) }
-        resumeTitle = findViewById(R.id.homeResumeTitle)
-        resumeSubtitle = findViewById(R.id.homeResumeSubtitle)
         compactRows = getSharedPreferences("countaway_ui", MODE_PRIVATE).getBoolean("compact_rows", false)
         mPages = listOf(
             createPageController(findViewById(R.id.countdownPage), CountdownEvent.SPACE_COUNTDOWN) {
@@ -159,7 +152,6 @@ class MainActivity : BaseActivity() {
         restore.setOnLongClickListener { openReaderWebDavSettings(); true }
         upload.contentDescription = getString(R.string.countdown_webdav_upload) + "，" + getString(R.string.countdown_backup_long_press)
         restore.contentDescription = getString(R.string.countdown_webdav_restore) + "，" + getString(R.string.countdown_backup_long_press)
-        renderHomeBackupTimes()
         mHomePager = findViewById(R.id.homePager)
         mTabCountdown = findViewById(R.id.tabCountdown)
         mTabTodo = findViewById(R.id.tabTodo)
@@ -189,8 +181,6 @@ class MainActivity : BaseActivity() {
     private fun renderActiveTab(page: Int) {
         mActivePage = page
         val isTodo = page == 1
-        resumeTitle.setText(if (isTodo) R.string.todo_page_title else R.string.home_resume_title)
-        resumeSubtitle.setText(if (isTodo) R.string.todo_page_subtitle else R.string.home_resume_subtitle)
         mTabCountdown.setTextColor(getColor(if (!isTodo) R.color.home_clay else R.color.home_ink))
         mTabTodo.setTextColor(getColor(if (isTodo) R.color.home_clay else R.color.home_ink))
         mTabCountdown.setTypeface(Typeface.DEFAULT, if (!isTodo) Typeface.BOLD else Typeface.NORMAL)
@@ -215,7 +205,6 @@ class MainActivity : BaseActivity() {
         languageChooser.render()
         renderThemeButton()
         // 每次回到倒数日页面静默拉取一次，保证换设备后立刻看到最新数据。
-        renderHomeBackupTimes()
         renderBackupFlow()
         clockHandler.removeCallbacks(syncPoll)
         clockHandler.post(syncPoll)
@@ -470,19 +459,6 @@ class MainActivity : BaseActivity() {
         )
     }
 
-    private fun renderHomeBackupTimes() {
-        val state = runCatching { WebDavStore.read(applicationContext) }.getOrNull()
-        val formatter = SimpleDateFormat("yyyy/MM/dd h:mm a", Locale.getDefault())
-        val uploadedTime = state?.lastUploadedAt?.takeIf { it > 0L }?.let { formatter.format(Date(it)) }
-            ?: getString(R.string.countdown_backup_never_uploaded)
-        val restoredTime = state?.lastRestored?.takeIf { it > 0L }?.let { formatter.format(Date(it)) }
-            ?: getString(R.string.countdown_backup_never_restored)
-        val uploaded = getString(R.string.countdown_backup_uploaded, uploadedTime)
-        val restored = getString(R.string.countdown_backup_restored, restoredTime)
-        findViewById<TextView>(R.id.homeBackupTimes).text =
-            getString(R.string.countdown_backup_times, uploaded, restored)
-    }
-
     private fun openReaderWebDavSettings() {
         runCatching {
             startActivity(
@@ -529,7 +505,6 @@ class MainActivity : BaseActivity() {
                 result.fold(
                     onSuccess = {
                         Toast.makeText(this, R.string.countdown_backup_upload_done, Toast.LENGTH_SHORT).show()
-                        renderHomeBackupTimes()
                     },
                     onFailure = {
                         Toast.makeText(this, it.localizedMessage ?: getString(R.string.webdav_error_failed), Toast.LENGTH_LONG).show()
@@ -582,7 +557,6 @@ class MainActivity : BaseActivity() {
                                             onSuccess = {
                                                 Toast.makeText(this, R.string.countdown_backup_restore_done, Toast.LENGTH_SHORT).show()
                                                 refreshTemporalState(CountdownTime.snapshot())
-                                                renderHomeBackupTimes()
                                             },
                                             onFailure = {
                                                 Toast.makeText(this, it.localizedMessage ?: getString(R.string.webdav_error_failed), Toast.LENGTH_LONG).show()
