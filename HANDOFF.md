@@ -415,6 +415,9 @@
 - **布局（`activity_editor.xml`）**：移除 `typeGrid`、`presetPreservedNotice`、`customIconSection`、`iconButton`、`subtitleLabel`/`subtitleInput`、`bodyLabel`/`bodyInput`/`bodyPreviewButton`、`repeatSection`/`repeatSpinner`、`reminderSection`/`reminderSpinner`；保留标题、计数模式、日期、时间、日程摘要、保存/分享/删除。`titleInput` 去掉 `maxLines="2"` 限制，字号 27sp→22sp，minHeight 72dp→56dp，`gravity="top|start"`，长标题可完整换行显示。
 - **代码（`EditorActivity.kt`）**：同步移除上述控件字段、类型网格/图标选择/重复与提醒微调/正文预览弹窗等逻辑，以及对应的权限请求与提醒调度提示；编辑既有事件时 `subtitle`、`body`、`type`、`icon`、`repeatRule`、`reminder` 原值保持读写不丢失，切换正计时时按原有规则重置重复与提醒；状态保存与恢复、大标题保护、日期/时间选择器、冲突检测、分享、删除与返回未保存提示均保留。
 - **验证**：XML 语法、资源存在性、已删除 ID 残留引用、Kotlin 括号平衡、行宽与未使用 import 检查通过；编译与单测由 Release 工作流验证。
+- **发布结果（2026-12-28 00:53 GMT+8）**：提交 `15ceac7` 触发唯一工作流 `signed-release.yml`（Run `52139803500`，全部成功）。
+  - Release Tag：`3.202612280045`，链接：<https://github.com/meilide38/legado-E/releases/tag/3.202612280045>
+  - APK：`legado_3.202612280045.apk`，26,143,040 bytes，SHA-256 `596989eb7877b9e152cb5e59b4d3073368632acbe7f36b85d3bd0698ef7269b0`，已下载到 `/workspace/legado_3.202612280045.apk` 交付用户。
 
 
 
