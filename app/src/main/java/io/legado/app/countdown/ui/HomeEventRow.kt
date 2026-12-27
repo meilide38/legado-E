@@ -176,6 +176,9 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
                 dp(3) + timeDetail.measuredHeight else 0
         val metaHeight = if (meta.visibility == View.VISIBLE && !timedMetaFullWidth) dp(3) + meta.measuredHeight else 0
         val textHeight = title.measuredHeight + metaHeight + inlineDetailHeight
+        val timedBandHeight =
+            if (timedDetailFullWidth && timeDetail.visibility == View.VISIBLE)
+                dp(3) + timeDetail.measuredHeight else 0
         place(icon, 0, if (stackedIcon) leftY else leftY + (leftHeight - icon.measuredHeight) / 2)
         val textY = if (stackedIcon) leftY + dp(56) else leftY + (leftHeight - textHeight) / 2
         val textStart = if (stackedIcon || compactRows) 0 else dp(60)

@@ -392,7 +392,8 @@
   - 中英文字符串同步维护 `values/countdown_strings.xml` 与 `values-zh-rCN/countdown_strings.xml`（保留 `tab_*`、`todo_page_*` 等 9 条）。
   - 已移除早期独立实现（`todo/TodoItem.kt`、`TodoRepository.kt`、`TodoAdapter.kt`、`ui/TodoPanel.kt` 与 3 个独立 To Do 布局），避免双套数据维护。
 - **验证状态**：XML 语法、资源引用、字符串对齐、Kotlin 括号平衡与新增行宽检查通过。**沙箱无 Android SDK，未编译、未跑单测、未构建 APK、未触发 Release**；编译与单测由正式 Release 工作流验证。
-- **下一步**：触发唯一工作流 `signed-release.yml`（用户已明确授权发布到 Release），验证 Release 与 APK；真机确认滑动、底部标签、Markdown 渲染与大字排版。
+- **首次 Release 失败与修复**：Run `52054039567`（提交 `cce3902`）在 `:app:compileAppReleaseKotlin` 报 `HomeEventRow.kt:210 Unresolved reference 'timedBandHeight'`（Markdown 正文预览改造时 `onLayout` 引用了 `onMeasure` 的局部变量）；已在 `onLayout` 中补算同名局部变量修复，其余步骤（版本/重复发布/签名/单工作流检查）均通过。
+- **下一步**：重新触发唯一工作流 `signed-release.yml`（用户已明确授权发布到 Release），验证 Release 与 APK；真机确认滑动、底部标签、Markdown 渲染与大字排版。
 
 
 
