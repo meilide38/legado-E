@@ -22,28 +22,6 @@
             android:textSize="42sp" />
 
         <TextView
-            android:id="@+id/typeLabel"
-            style="@style/Widget.CountAway.EditorLabel"
-            android:text="@string/field_type" />
-
-        <GridLayout
-            android:id="@+id/typeGrid"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:columnCount="3"
-            android:orientation="horizontal" />
-
-        <TextView
-            android:id="@+id/presetPreservedNotice"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:textColor="@color/secondary_text"
-            android:textSize="22sp"
-            android:visibility="gone" />
-
-        <TextView
             android:id="@+id/titleLabel"
             style="@style/Widget.CountAway.EditorLabel"
             android:labelFor="@id/titleInput"
@@ -55,19 +33,18 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:background="@drawable/control_surface"
-            android:gravity="center_vertical"
+            android:gravity="top|start"
             android:importantForAutofill="no"
             android:saveEnabled="false"
             android:inputType="textCapSentences|textMultiLine"
-            android:maxLines="2"
-            android:minHeight="72dp"
+            android:minHeight="56dp"
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
             android:paddingTop="10dp"
             android:paddingBottom="10dp"
             android:textColor="@color/foreground"
             android:textColorHint="@color/secondary_text"
-            android:textSize="27sp" />
+            android:textSize="22sp" />
 
         <TextView
             android:id="@+id/oversizedTitleNotice"
@@ -87,73 +64,6 @@
             android:layout_marginTop="8dp"
             android:text="@string/oversized_title_replace"
             android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/subtitleLabel"
-            style="@style/Widget.CountAway.EditorLabel"
-            android:labelFor="@id/subtitleInput"
-            android:text="@string/field_subtitle" />
-
-        <EditText
-            android:id="@+id/subtitleInput"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:background="@drawable/control_surface"
-            android:gravity="center_vertical"
-            android:importantForAutofill="no"
-            android:inputType="textCapSentences"
-            android:maxLines="1"
-            android:maxLength="80"
-            android:minHeight="72dp"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:textColor="@color/foreground"
-            android:textColorHint="@color/secondary_text"
-            android:textSize="24sp"
-            android:hint="@string/field_subtitle_hint" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/bodyLabel"
-                style="@style/Widget.CountAway.EditorLabel"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:labelFor="@id/bodyInput"
-                android:text="@string/field_body" />
-
-            <Button
-                android:id="@+id/bodyPreviewButton"
-                style="@style/Widget.CountAway.Button.Secondary"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/action_markdown_preview" />
-        </LinearLayout>
-
-        <EditText
-            android:id="@+id/bodyInput"
-            android:layout_width="match_parent"
-            android:layout_height="220dp"
-            android:layout_marginTop="4dp"
-            android:background="@drawable/control_surface"
-            android:gravity="top|start"
-            android:importantForAutofill="no"
-            android:inputType="textMultiLine|textCapSentences"
-            android:minLines="8"
-            android:maxLines="12"
-            android:overScrollMode="always"
-            android:padding="12dp"
-            android:scrollbars="vertical"
-            android:textColor="@color/foreground"
-            android:textColorHint="@color/secondary_text"
-            android:textSize="24sp"
-            android:hint="@string/field_body_hint" />
 
         <TextView
             android:id="@+id/modeLabel"
@@ -205,52 +115,6 @@
                 android:visibility="gone" />
         </LinearLayout>
 
-        <LinearLayout
-            android:id="@+id/repeatSection"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
-
-            <TextView
-                style="@style/Widget.CountAway.EditorLabel"
-                android:text="@string/field_repeat"
-                android:labelFor="@id/repeatSpinner" />
-
-            <Spinner
-                android:id="@+id/repeatSpinner"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:minHeight="72dp"
-                android:background="@drawable/control_surface"
-                android:foreground="?android:attr/selectableItemBackground"
-                android:popupBackground="@color/surface"
-                android:spinnerMode="dropdown" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/reminderSection"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
-
-            <TextView
-                style="@style/Widget.CountAway.EditorLabel"
-                android:text="@string/field_reminder"
-                android:labelFor="@id/reminderSpinner" />
-
-            <Spinner
-                android:id="@+id/reminderSpinner"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:minHeight="72dp"
-                android:background="@drawable/control_surface"
-                android:foreground="?android:attr/selectableItemBackground"
-                android:popupBackground="@color/surface"
-                android:spinnerMode="dropdown" />
-        </LinearLayout>
-
         <TextView
             android:id="@+id/editorScheduleSummary"
             android:layout_width="match_parent"
@@ -259,23 +123,6 @@
             android:textColor="@color/secondary_text"
             android:textSize="22sp"
             android:visibility="gone" />
-
-        <LinearLayout
-            android:id="@+id/customIconSection"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:visibility="gone">
-
-            <TextView
-                style="@style/Widget.CountAway.EditorLabel"
-                android:labelFor="@id/iconButton"
-                android:text="@string/field_icon" />
-
-            <Button
-                android:id="@+id/iconButton"
-                style="@style/Widget.CountAway.EditorControl" />
-        </LinearLayout>
 
         <Button
             android:id="@+id/saveButton"
