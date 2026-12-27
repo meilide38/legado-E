@@ -404,7 +404,10 @@
 - **用户要求**：按截图红圈删除、黄圈缩小；To Do 界面同样处理。两页共用顶部栏、工具栏、搜索框、分组标题、添加按钮和底部标签，因此改动同时作用于两页。
 - **删除（红圈）**：`countdown_activity_main.xml` 移除 `homeResumeTitle` / `homeResumeSubtitle`（含 To Do 页的「To Do / 待办清单 · 支持 Markdown」）与 `homeBackupTimes`（「上传 … · 恢复 …」同步状态行）；`MainActivity.kt` 同步移除对应字段、`renderHomeBackupTimes()` 及调用点、无用 import。
 - **缩小（黄圈）**：语言/主题按钮 54dp→36dp；工具按钮行高度 58dp→40dp、按钮 54dp→36dp、图标字号相应缩小；搜索框 62dp→40dp、24sp→16sp；分组标题「即将到来 ↓」22sp→15sp；「添加事件 / 添加 To Do」按钮 minHeight 60dp→40dp、24sp→16sp；底部双标签 62dp→40dp、24sp→16sp；外层与撤销条边距同步收紧。
-- **验证**：XML 语法、资源引用、已删除 ID 残留引用、Kotlin 括号平衡与新增行宽检查通过；未编译（由 Release 工作流验证）。
+- **验证**：XML 语法、资源引用、已删除 ID 残留引用、Kotlin 括号平衡与新增行宽检查通过；Gradle 编译与单测由 Release 工作流验证。
+- **发布结果（2026-12-28 00:35 GMT+8）**：提交 `2337c40` 触发唯一工作流 `signed-release.yml`（Run `52137374353`，全部成功）。
+  - Release Tag：`3.202612280025`，链接：<https://github.com/meilide38/legado-E/releases/tag/3.202612280025>
+  - APK：`legado_3.202612280025.apk`，26,160,626 bytes，SHA-256 `604ce718b74cf05487a56602091ba0a1632171d7fcdca4f69e4fb5b7225071fe`，已下载到 `/workspace/legado_3.202612280025.apk` 交付用户。
 
 
 
