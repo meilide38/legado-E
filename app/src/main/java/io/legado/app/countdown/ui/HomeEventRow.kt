@@ -101,13 +101,17 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
         val tileWidth = status.preferredTileWidth().coerceAtMost(inner)
         val tileHeight = status.preferredTileHeight()
         tile.measure(exact(tileWidth), exact(tileHeight))
-        calendarSpan.measure(exact(dp(128)), exact(tileHeight))
+        val spanWidth = dp(128).coerceAtMost(inner)
+        measureText(calendarSpan, spanWidth)
+        val spanHeight = max(dp(52), calendarSpan.measuredHeight + dp(8))
+        calendarSpan.measure(exact(spanWidth), exact(spanHeight))
+        val countColumnHeight = spanHeight + dp(6) + tileHeight
         showArrival = arrival.visibility == View.VISIBLE && (arrival.tag as? Int ?: 0) != 0
         status.prepareForWidth(tileWidth)
         status.forceLayout()
         status.measure(exact(tileWidth), exact(tileHeight - if (showArrival) dp(20) else 0))
 
-        val rightPanelWidth = tileWidth + dp(6) + calendarSpan.measuredWidth
+        val rightPanelWidth = max(tileWidth, calendarSpan.measuredWidth)
         val leftWidth = (inner - rightPanelWidth - dp(8)).coerceAtLeast(1)
         val wordWidth = if (timedCompact || compactRows) 0 else max(maxWordWidth(title), maxWordWidth(meta))
         // Only a genuine word-fit constraint allows a full-width text band.
@@ -145,7 +149,7 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
         val metaHeight = if (meta.visibility == View.VISIBLE && !timedMetaFullWidth) dp(3) + meta.measuredHeight else 0
         val textHeight = title.measuredHeight + metaHeight + inlineDetailHeight
         leftHeight = if (stackedIcon) dp(48 + 8) + textHeight else max(if (compactRows) 0 else dp(48), textHeight)
-        upperHeight = if (wideText) leftHeight + dp(8) + tileHeight else max(leftHeight, tileHeight)
+        upperHeight = if (wideText) leftHeight + dp(8) + countColumnHeight else max(leftHeight, countColumnHeight)
         metaBandHeight = if (timedMetaFullWidth) dp(3) + meta.measuredHeight else 0
         val timedBandHeight =
             if (timedDetailFullWidth && timeDetail.visibility == View.VISIBLE)
@@ -198,10 +202,13 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
                     textY + title.measuredHeight + dp(3) + meta.measuredHeight + dp(3))
             }
         } else timeDetail.layout(0, 0, 0, 0)
-        val tileY = if (wideText) y + leftHeight + dp(8) else y + (upperHeight - tile.measuredHeight) / 2
+        val countColumnHeight = calendarSpan.measuredHeight + dp(6) + tile.measuredHeight
+        val countY = if (wideText) y + leftHeight + dp(8) else y + (upperHeight - countColumnHeight) / 2
+        val spanY = countY
+        val tileY = countY + calendarSpan.measuredHeight + dp(6)
         val tileStart = inner - tile.measuredWidth
+        place(calendarSpan, inner - calendarSpan.measuredWidth, spanY)
         place(tile, tileStart, tileY)
-        place(calendarSpan, tileStart - calendarSpan.measuredWidth - dp(6), tileY)
         if (showArrival) {
             place(arrival, tileStart + (tile.measuredWidth - arrival.measuredWidth) / 2, tileY + dp(2))
             place(status, tileStart, tileY + dp(20))
@@ -214,7 +221,7 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
         } else bodyPreview.layout(0, 0, 0, 0)
         if (actions.visibility != View.GONE) {
             val x = if (layoutDirection == View.LAYOUT_DIRECTION_RTL) 0 else width - actions.measuredWidth
-            val actionY = tileY + (tile.measuredHeight - actions.measuredHeight) / 2
+            val actionY = countY + (countColumnHeight - actions.measuredHeight) / 2
             actions.layout(x, actionY, x + actions.measuredWidth, actionY + actions.measuredHeight)
         } else actions.layout(0, 0, 0, 0)
         updateActionTouchDelegate()
