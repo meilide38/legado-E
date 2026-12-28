@@ -69,9 +69,11 @@ object CountdownController {
                 return ReturnData().setErrorMsg("事件已不存在或版本已变化，请重新读取事件列表")
             }
 
-            fun string(name: String, fallback: String? = null): String =
+            fun optionalString(name: String, fallback: String? = null): String? =
                 if (json.has(name) && !json.isNull(name)) json.getString(name) else fallback
-                    ?: error("缺少参数：$name")
+
+            fun string(name: String, fallback: String? = null): String =
+                optionalString(name, fallback) ?: error("缺少参数：$name")
 
             val type = string("type", previous?.type?.storageKey)
                 .let { EventType.fromStorageKey(it) ?: EventType.fromLegacyName(it) }
@@ -88,11 +90,11 @@ object CountdownController {
             val countMode = string("countMode", previous?.countMode?.storageKey ?: "count_down")
                 .let { CountMode.fromStorageKey(it) ?: runCatching { CountMode.valueOf(it) }.getOrNull() }
                 ?: error("countMode 不合法")
-            val eventTime = string("eventTime", previous?.eventTime?.toString())
+            val eventTime = optionalString("eventTime", previous?.eventTime?.toString())
                 ?.takeIf { it.isNotBlank() }?.let(LocalTime::parse)
-            val eventZone = string("eventZone", previous?.eventZone?.id)
+            val eventZone = optionalString("eventZone", previous?.eventZone?.id)
                 ?.takeIf { it.isNotBlank() }?.let(ZoneId::of)
-            val createdAt = string("createdAt", previous?.createdAt?.toString())
+            val createdAt = optionalString("createdAt", previous?.createdAt?.toString())
                 ?.let(Instant::parse) ?: Instant.now()
             val event = CountdownEvent(
                 id = id,
@@ -114,7 +116,11 @@ object CountdownController {
             CountdownValidation.validateStoredEvents(listOf(event))
             val result = onCountdownIo { mutations.save(expectedRevision, previous, event) }
             when (result) {
-                CountdownMutationResult.APPLIED -> ReturnData().setData(toApiEvent(event))
+                CountdownMutationResult.APPLIED -> {
+                    val saved = (repository.loadResult() as? CountdownLoadResult.Success)
+                        ?.events?.singleOrNull { it.id == id } ?: event
+                    ReturnData().setData(toApiEvent(saved))
+                }
                 CountdownMutationResult.CONFLICT -> ReturnData().setErrorMsg("事件已被修改或删除，请重新读取后再操作")
             }
         }.getOrElse {
