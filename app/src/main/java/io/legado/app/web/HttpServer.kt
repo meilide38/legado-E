@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import fi.iki.elonen.NanoHTTPD
 import io.legado.app.api.ReturnData
 import io.legado.app.api.controller.BookController
+import io.legado.app.api.controller.CountdownController
 import io.legado.app.api.controller.BookSourceController
 import io.legado.app.api.controller.ReplaceRuleController
 import io.legado.app.api.controller.RssSourceController
@@ -56,6 +57,8 @@ class HttpServer(port: Int) : NanoHTTPD(port) {
                             "/saveBookSources" -> BookSourceController.saveSources(postData)
                             "/deleteBookSources" -> BookSourceController.deleteSources(postData)
                             "/saveBook" -> BookController.saveBook(postData)
+                            "/saveCountdownEvent" -> CountdownController.save(postData)
+                            "/deleteCountdownEvent" -> CountdownController.delete(postData)
                             "/deleteBook" -> BookController.deleteBook(postData)
                             "/saveBookProgress" -> BookController.saveBookProgress(postData)
                             "/addLocalBook" -> BookController.addLocalBook(session.parameters, files)
@@ -78,6 +81,7 @@ class HttpServer(port: Int) : NanoHTTPD(port) {
                         "/getBookSource" -> BookSourceController.getSource(parameters)
                         "/getBookSources" -> BookSourceController.sources
                         "/getBookshelf" -> BookController.bookshelf
+                        "/getCountdownEvents" -> CountdownController.events(parameters)
                         "/getChapterList" -> BookController.getChapterList(parameters)
                         "/refreshToc" -> BookController.refreshToc(parameters)
                         "/getBookContent" -> BookController.getBookContent(parameters)
