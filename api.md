@@ -291,3 +291,66 @@ Method = query
 URL = content://providerHost/book/cover/query?path=xxxx
 Method = query
 ```
+
+## 我的倒数日（CountAway）
+
+需要先在应用设置中启用 **Web 服务**。以下接口与阅读 Web API 使用同一个端口（默认示例为 1234）。
+
+### 获取事件列表
+
+```
+URL = http://127.0.0.1:1234/getCountdownEvents
+Method = GET
+```
+
+可选参数 `space`：`countdown`（倒数日，默认）或 `todo`（待办）。
+
+每条事件返回 `id`、`title`、`date`、`type`、`repeatRule`、`countMode`、`eventTime`、`eventZone`、`body`、`subtitle`、`space` 等字段，以及用于并发保护的 `expectedRevision`。
+
+### 新增或修改事件
+
+```
+URL = http://127.0.0.1:1234/saveCountdownEvent
+Method = POST
+Content-Type = application/json
+```
+
+新增示例（日期使用 ISO 格式）：
+
+```json
+{
+  "title": "发工资",
+  "date": "2027-01-15",
+  "type": "event",
+  "space": "countdown"
+}
+```
+
+支持字段：
+- 必填：新增时的 `title`、`date`、`type`。
+- 可选：`id`、`icon`、`reminder`、`repeatRule`、`countMode`、`eventTime`、`eventZone`、`body`、`subtitle`、`space`、`createdAt`。
+- 修改已有事件时，必须带上列表接口返回的 `id` 和 `expectedRevision`；其余未提供字段保留原值。
+- `date` 格式为 `YYYY-MM-DD`；`eventTime` 格式为 `HH:mm`，设置时间时必须同时提供有效的 `eventZone`（例如 `Asia/Shanghai`）。
+- `type`、`icon`、`reminder`、`repeatRule`、`countMode` 使用对应存储键，例如 `event`、`star`、`off`、`none`、`count_down`。
+
+### 删除事件
+
+```
+URL = http://127.0.0.1:1234/deleteCountdownEvent
+Method = POST
+Content-Type = application/json
+```
+
+请求必须同时提供 `id` 和 `expectedRevision)，例如：
+
+```json
+{
+  "id": "从事件列表取得的事件ID",
+  "expectedRevision": "从事件列表取得的版本标记"
+}
+```
+
+删除与修改都采用版本校验；若事件在读取后已被其他操作修改，接口会返回冲突，不会覆盖新数据。成功新增、修改或删除后，会沿用应用现有流程更新提醒、桌面小组件，并触发 WebDAV 备份与跨设备同步。
+
+**安全提醒：** Web 服务接口目前沿用应用现有 Web API 的访问方式。请只在可信的本机或局域网环境使用，不要把手机的 Web 服务端口直接映射到公网。
+
