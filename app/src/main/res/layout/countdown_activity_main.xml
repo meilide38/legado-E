@@ -76,19 +76,6 @@
                 android:textColor="@color/home_ink"
                 android:textSize="14sp" />
 
-            <TextView
-                android:id="@+id/homeLayoutToggle"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:layout_marginStart="4dp"
-                android:background="@drawable/home_paper_icon_button"
-                android:contentDescription="@string/countdown_layout_compact"
-                android:focusable="true"
-                android:gravity="center"
-                android:text="≡"
-                android:textColor="@color/home_ink"
-                android:textSize="20sp" />
-
             <Button
                 android:id="@+id/languageButton"
                 style="@style/Widget.CountAway.Button.Secondary"
@@ -140,12 +127,6 @@
 
         <include
             android:id="@+id/countdownPage"
-            layout="@layout/countdown_home_list_page"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent" />
-
-        <include
-            android:id="@+id/todoPage"
             layout="@layout/countdown_home_list_page"
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
@@ -205,9 +186,8 @@
 
         <TextView
             android:id="@+id/tabCountdown"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="40dp"
-            android:layout_weight="1"
             android:background="@drawable/home_paper_icon_button"
             android:contentDescription="@string/tab_countdown"
             android:focusable="true"
@@ -216,19 +196,5 @@
             android:textColor="@color/home_clay"
             android:textSize="16sp"
             android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tabTodo"
-            android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="4dp"
-            android:layout_weight="1"
-            android:background="@drawable/home_paper_icon_button"
-            android:contentDescription="@string/tab_todo"
-            android:focusable="true"
-            android:gravity="center"
-            android:text="@string/tab_todo"
-            android:textColor="@color/home_ink"
-            android:textSize="16sp" />
     </LinearLayout>
 </LinearLayout>

@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.res.Configuration
-import android.graphics.Typeface
 import android.os.Bundle
 import android.os.SystemClock
 import android.os.Handler
@@ -52,19 +51,15 @@ class MainActivity : BaseActivity() {
     private lateinit var mPages: List<HomePageController>
     private var mCountdownQuery = ""
     private var mTodoQuery = ""
-    private var mActivePage = 0
     private var allEvents: List<CountdownEvent> = emptyList()
     private var renderedToday: LocalDate = LocalDate.now()
     private var webDavActionBusy = false
-    private var compactRows = false
-    private lateinit var layoutToggle: TextView
     private lateinit var backupFlow: BackupFlow
     private var backupConfirmation: AlertDialog? = null
     private var activityResumed = false
     private var lastBackPressedAt = 0L
     private lateinit var mHomePager: HomePager
     private lateinit var mTabCountdown: TextView
-    private lateinit var mTabTodo: TextView
 
     private data class RetainedState(
         val eventActionsSession: HomeEventActions.Session,
@@ -120,18 +115,12 @@ class MainActivity : BaseActivity() {
             retained?.eventActionsSession ?: HomeEventActions.Session(),
             ::openEditor, ::openWidgetPinSetup,
         ) { refreshTemporalState(CountdownTime.snapshot()) }
-        compactRows = getSharedPreferences("countaway_ui", MODE_PRIVATE).getBoolean("compact_rows", false)
         mPages = listOf(
             createPageController(findViewById(R.id.countdownPage), CountdownEvent.SPACE_COUNTDOWN) {
                 mCountdownQuery = it
                 applyView()
             },
-            createPageController(findViewById(R.id.todoPage), CountdownEvent.SPACE_TODO) {
-                mTodoQuery = it
-                applyView()
-            },
         )
-        mPages.forEach { it.setCompactRows(compactRows) }
         languageButton = findViewById(R.id.languageButton)
         languageChooser = LanguageChooser(this, languageButton)
         renderedLanguage = LanguageManager.currentLanguageTag(this)
@@ -143,9 +132,6 @@ class MainActivity : BaseActivity() {
         findViewById<View>(R.id.homeFontButton).setOnClickListener { showFontScalePicker() }
         findViewById<View>(R.id.homeExportButton).setOnClickListener { showLocalBackupOptions(export = true) }
         findViewById<View>(R.id.homeImportButton).setOnClickListener { showLocalBackupOptions(export = false) }
-        layoutToggle = findViewById(R.id.homeLayoutToggle)
-        layoutToggle.setOnClickListener { toggleRowLayout() }
-        renderLayoutToggle()
         val upload = findViewById<View>(R.id.homeWebDavUploadButton)
         val restore = findViewById<View>(R.id.homeWebDavRestoreButton)
         upload.setOnClickListener { uploadWebDavBackup() }
@@ -156,13 +142,6 @@ class MainActivity : BaseActivity() {
         restore.contentDescription = getString(R.string.countdown_webdav_restore) + "，" + getString(R.string.countdown_backup_long_press)
         mHomePager = findViewById(R.id.homePager)
         mTabCountdown = findViewById(R.id.tabCountdown)
-        mTabTodo = findViewById(R.id.tabTodo)
-        mHomePager.onPageChanged = ::renderActiveTab
-        mTabCountdown.setOnClickListener { mHomePager.setPage(0) }
-        mTabTodo.setOnClickListener { mHomePager.setPage(1) }
-        val savedPage = savedInstanceState?.getInt(STATE_ACTIVE_PAGE, 0) ?: 0
-        mHomePager.post { mHomePager.setPage(savedPage, animate = false) }
-        renderActiveTab(savedPage)
         applyHomeFontScale()
     }
 
@@ -180,15 +159,6 @@ class MainActivity : BaseActivity() {
         onAdd = ::openNewEditor,
         onQueryChanged = onQueryChanged,
     )
-
-    private fun renderActiveTab(page: Int) {
-        mActivePage = page
-        val isTodo = page == 1
-        mTabCountdown.setTextColor(getColor(if (!isTodo) R.color.home_clay else R.color.home_ink))
-        mTabTodo.setTextColor(getColor(if (isTodo) R.color.home_clay else R.color.home_ink))
-        mTabCountdown.setTypeface(Typeface.DEFAULT, if (!isTodo) Typeface.BOLD else Typeface.NORMAL)
-        mTabTodo.setTypeface(Typeface.DEFAULT, if (isTodo) Typeface.BOLD else Typeface.NORMAL)
-    }
 
     override fun onRetainNonConfigurationInstance(): Any = RetainedState(eventActions.session, backupFlow)
 
@@ -303,21 +273,6 @@ class MainActivity : BaseActivity() {
             return
         }
         backupFlow.importText(document)
-    }
-
-    private fun toggleRowLayout() {
-        compactRows = !compactRows
-        getSharedPreferences("countaway_ui", MODE_PRIVATE).edit()
-            .putBoolean("compact_rows", compactRows).apply()
-        mPages.forEach { it.setCompactRows(compactRows) }
-        renderLayoutToggle()
-    }
-
-    private fun renderLayoutToggle() {
-        layoutToggle.text = if (compactRows) "↕" else "≡"
-        layoutToggle.contentDescription = getString(
-            if (compactRows) R.string.countdown_layout_expand else R.string.countdown_layout_compact,
-        )
     }
 
     private fun exportBackup(first: Boolean = false) {
@@ -659,7 +614,6 @@ class MainActivity : BaseActivity() {
             R.id.homeImportButton to 20f,
             R.id.homeWebDavUploadButton to 14f,
             R.id.homeWebDavRestoreButton to 14f,
-            R.id.homeLayoutToggle to 20f,
             R.id.languageButton to 15f,
             R.id.themeButton to 22f,
             R.id.homeFontButton to 15f,
@@ -667,7 +621,6 @@ class MainActivity : BaseActivity() {
             HomeFontScale.apply(findViewById<TextView>(id), baseSp, chrome)
         }
         HomeFontScale.apply(mTabCountdown, 16f, chrome)
-        HomeFontScale.apply(mTabTodo, 16f, chrome)
         HomeFontScale.apply(findViewById(R.id.homeResetUndoMessage), 16f, chrome)
     }
 
@@ -737,10 +690,6 @@ class MainActivity : BaseActivity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (mHomePager.currentPage() == 1) {
-            mHomePager.setPage(0)
-            return
-        }
         val now = SystemClock.elapsedRealtime()
         if (lastBackPressedAt != 0L && now - lastBackPressedAt <= BACK_EXIT_WINDOW_MS) {
             lastBackPressedAt = 0L

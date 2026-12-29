@@ -21,22 +21,57 @@
         android:textColorHint="@color/home_pencil"
         android:textSize="16sp" />
 
+    <TextView
+        android:id="@+id/homeTimeAxisNote"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:gravity="end"
+        android:paddingEnd="10dp"
+        android:text="@string/home_time_axis_note"
+        android:textColor="@color/home_clay"
+        android:textSize="11sp" />
+
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="2dp"
         android:layout_weight="1">
 
         <ListView
             android:id="@+id/countdownList"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:clipToPadding="false"
+            android:clipToPadding="true"
             android:divider="@android:color/transparent"
             android:dividerHeight="8dp"
             android:paddingTop="2dp"
+            android:paddingEnd="16dp"
             android:paddingBottom="8dp"
             android:scrollbars="none" />
+
+        <View
+            android:id="@+id/homeTimeAxisLine"
+            android:layout_width="2dp"
+            android:layout_height="match_parent"
+            android:layout_gravity="end"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="4dp"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/home_time_axis"
+            android:importantForAccessibility="no" />
+
+        <TextView
+            android:id="@+id/homeTimeAxisArrow"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end|top"
+            android:layout_marginTop="2dp"
+            android:layout_marginEnd="1dp"
+            android:importantForAccessibility="no"
+            android:text="▲"
+            android:textColor="@color/home_clay"
+            android:textSize="10sp" />
 
         <ScrollView
             android:id="@+id/emptyState"

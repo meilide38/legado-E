@@ -1,20 +1,15 @@
 package io.legado.app.countdown.ui
 
 import android.content.Context
-import android.graphics.Typeface
-import android.text.TextUtils
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
-import android.text.style.RelativeSizeSpan
-import android.text.style.StyleSpan
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.BaseAdapter
-import android.widget.ImageView
 import android.widget.ListView
 import android.widget.TextView
 import io.legado.app.R
@@ -34,8 +29,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.text.NumberFormat
 import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 class CountdownEventAdapter(
     private val context: Context,
@@ -47,8 +40,6 @@ class CountdownEventAdapter(
     private var items: List<CountdownEvent> = emptyList()
     private var today: LocalDate = CountdownTime.snapshot().today
     private var currentTime: ZonedDateTime = CountdownTime.snapshot().now
-    private var showSectionHeaders = false
-    private var compactRows = false
     private var fontScaleOverall = 1f
     private var fontScaleBody = 1f
 
@@ -59,12 +50,6 @@ class CountdownEventAdapter(
         notifyDataSetChanged()
     }
 
-    fun setCompactRows(compact: Boolean) {
-        if (compactRows != compact) {
-            compactRows = compact
-            notifyDataSetChanged()
-        }
-    }
     private var nextTimedBoundary: Instant? = null
 
     fun submit(
@@ -84,11 +69,6 @@ class CountdownEventAdapter(
             .map { it.target.toInstant() }
             .filter { it.isAfter(now.toInstant()) }
             .minOrNull()
-        showSectionHeaders = items.asSequence()
-            .map { sectionFor(it, now) }
-            .distinct()
-            .take(2)
-            .count() > 1
         notifyDataSetChanged()
     }
 
@@ -109,9 +89,6 @@ class CountdownEventAdapter(
             val event = items.getOrNull(eventIndex) ?: continue
             if (event.eventTime == null) continue
             val row = list.getChildAt(index) as? HomeEventRow ?: continue
-            val text = timeText(event, now)
-            val detail = row.findViewById<TextView>(R.id.eventTimeDetail)
-            if (detail.text.toString() != text) detail.text = text
             val statusView = row.findViewById<TextView>(R.id.eventStatus)
             val days = timeDaysText(event, now)
             if (statusView.text.toString() != days) statusView.text = days
@@ -125,9 +102,8 @@ class CountdownEventAdapter(
             )
             if (calendarSpan.text.toString() != spanText) calendarSpan.text = spanText
             val title = EventTransport.preview(event.title)
-            val meta = row.findViewById<TextView>(R.id.eventMeta).text
             val status = statusView.contentDescription
-            row.contentDescription = listOf(title, meta, timeAccessibilityText(event, now), status, spanText)
+            row.contentDescription = listOf(title, timeAccessibilityText(event, now), status, spanText)
                 .joinToString(", ")
         }
     }
@@ -140,9 +116,6 @@ class CountdownEventAdapter(
         return context.resources.getQuantityString(
             R.plurals.timed_days_magnitude, quantity, localized)
     }
-
-    private fun timeText(event: CountdownEvent, now: ZonedDateTime): String =
-        TimedEventResolver.resolve(event, now)?.subday() ?: ""
 
     private fun timeAccessibilityText(event: CountdownEvent, now: ZonedDateTime): String {
         val value = TimedEventResolver.resolve(event, now) ?: return ""
@@ -165,7 +138,6 @@ class CountdownEventAdapter(
         val timed = TimedEventResolver.resolve(event, currentTime)
         view.bindFontScale(fontScaleOverall, fontScaleBody)
         view.bindTimedCompact(timed != null)
-        view.bindCompactRows(compactRows)
         val original = EventCountResolver.resolve(event, today)
         val value = when {
             timed == null -> original
@@ -189,69 +161,38 @@ class CountdownEventAdapter(
             )
         }
         view.foreground = null
-        val locale = context.resources.configuration.locales[0]
-        val dateFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
-
-        view.findViewById<ImageView>(R.id.eventIcon).apply {
-            setImageResource(EventIconPresentation.drawableRes(event.icon))
-            contentDescription = context.getString(EventIconPresentation.labelRes(event.icon))
-        }
+        val title = EventTransport.preview(event.title)
+        val plainTitle = MarkdownText.renderInline(
+            context, title, context.getColor(R.color.home_ink), 29f * fontScaleOverall,
+        ).toString()
+        val (head, rest) = splitTitle(plainTitle)
         view.findViewById<TextView>(R.id.eventTitle).apply {
-            val title = EventTransport.preview(event.title)
-            val subtitle = event.subtitle.trim()
             val display = SpannableStringBuilder(
-                MarkdownText.renderInline(context, title, context.getColor(R.color.home_ink), 29f * fontScaleOverall))
-            if (subtitle.isNotEmpty() && !compactRows) {
-                display.append('\n')
+                MarkdownText.renderInline(context, head, context.getColor(R.color.home_ink), 29f * fontScaleOverall),
+            )
+            if (rest.isNotEmpty()) {
                 val start = display.length
-                display.append(
-                    MarkdownText.renderInline(context, subtitle, context.getColor(R.color.home_pencil), 24f * fontScaleOverall))
-                display.setSpan(RelativeSizeSpan(0.92f), start, display.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                display.setSpan(ForegroundColorSpan(context.getColor(R.color.home_pencil)), start, display.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                display.setSpan(StyleSpan(Typeface.NORMAL), start, display.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                display.append("…")
+                display.setSpan(ForegroundColorSpan(context.getColor(R.color.home_clay)),
+                    start, display.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
             text = display
-            maxLines = when { compactRows -> 1; timed != null -> 2; else -> Int.MAX_VALUE }
-            ellipsize = if (compactRows || timed != null) TextUtils.TruncateAt.END else null
-            contentDescription = if (subtitle.isEmpty()) title else "$title, $subtitle"
+            contentDescription = title
         }
-        val eventType = context.getString(EventTypePresentation.labelRes(event.type))
-        val dateText = value.displayDate.format(dateFormatter)
-        val formattedDate = if (timed != null && event.eventTime != null) {
-            val clock = EventTimeText.time(context, timed.target)
-            val ambiguous = timed.target.zone.rules
-                .getValidOffsets(timed.target.toLocalDateTime()).size > 1
-            val zone = if (timed.target.zone != currentTime.zone || ambiguous) {
-                " · " + timed.target.format(DateTimeFormatter.ofPattern("z", locale)) +
-                    (if (ambiguous) " (${timed.target.offset})" else "")
-            } else ""
-            dateText + " · " + clock + zone
-        } else dateText
-        val meta = when {
-            value.countUpState != null && timed != null -> context.getString(
-                if (value.countUpState == CountUpState.STARTS_IN)
-                    R.string.home_start_date else R.string.home_since_date, formattedDate)
-            value.countUpState != null -> HomeEventText.startDate(context, value)
-            event.repeatRule == RepeatRule.NONE -> context.getString(R.string.event_meta, eventType, formattedDate)
-            else -> context.getString(R.string.event_meta_repeating, eventType, formattedDate,
-                context.getString(repeatLabelRes(event.repeatRule)))
-        }
-        view.findViewById<TextView>(R.id.eventMeta).apply {
-            visibility = if (compactRows) View.GONE else View.VISIBLE
-            text = if (compactRows) "" else meta
-            maxLines = Int.MAX_VALUE
-            ellipsize = null
-        }
-        val bodyPreview = event.body.trim()
-        view.findViewById<TextView>(R.id.eventBodyPreview).apply {
-            if (compactRows || bodyPreview.isEmpty()) {
+        view.findViewById<TextView>(R.id.eventTitleRemain).apply {
+            if (rest.isEmpty()) {
                 visibility = View.GONE
                 text = ""
             } else {
-                val lines = bodyPreview.replace("\r\n", "\n").split('\n').take(6)
                 visibility = View.VISIBLE
-                text = MarkdownText.render(context, lines.joinToString("\n"),
-                    context.getColor(R.color.home_pencil), 22f * fontScaleOverall * fontScaleBody)
+                val display = SpannableStringBuilder()
+                val tagStart = display.length
+                display.append("续 ")
+                display.setSpan(ForegroundColorSpan(context.getColor(R.color.home_clay)),
+                    tagStart, display.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                display.append(MarkdownText.renderInline(context, rest,
+                    context.getColor(R.color.home_pencil), 13f * fontScaleOverall * fontScaleBody))
+                text = display
             }
         }
         val calendarDate = timed?.occurrenceDate ?: value.displayDate
@@ -259,18 +200,12 @@ class CountdownEventAdapter(
             text = HomeEventText.calendarSpan(context, calendarDate, currentTime.toLocalDate())
             contentDescription = text
         }
-        view.findViewById<TextView>(R.id.eventTimeDetail).apply {
-            visibility = if (timed == null || compactRows) View.GONE else View.VISIBLE
-            text = if (timed == null) "" else timeText(event, currentTime)
-            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
-        }
         val statusView = view.findViewById<TextView>(R.id.eventStatus).apply {
             animate().withEndAction(null).cancel()
             text = if (timed == null) HomeEventText.status(context, value)
                 else timeDaysText(event, currentTime)
             contentDescription = if (timed == null) EventCountText.status(context, value)
                 else timeDaysText(event, currentTime)
-            setTypeface(typeface, Typeface.BOLD)
             setTextColor(statusColor(event, currentTime))
             scaleX = 1f
             scaleY = 1f
@@ -278,9 +213,9 @@ class CountdownEventAdapter(
         }
         ArrivalIllustration.bindHome(context, view.findViewById(R.id.eventArrival),
             ArrivalStage.from(value.countdownStatus))
-        val sectionDescription = bindSectionHeader(view, position, event)
-        view.contentDescription = listOfNotNull(sectionDescription, EventTransport.preview(event.title), event.subtitle.takeIf(String::isNotBlank), meta,
-            if (timed != null) timeAccessibilityText(event, currentTime) else null, statusView.contentDescription,
+        view.contentDescription = listOfNotNull(title,
+            if (timed != null) timeAccessibilityText(event, currentTime) else null,
+            statusView.contentDescription,
             view.findViewById<TextView>(R.id.eventCalendarSpan).text)
             .joinToString(", ")
         bindAddWidgetAction(view, event)
@@ -288,22 +223,22 @@ class CountdownEventAdapter(
         return view
     }
 
-    private fun bindSectionHeader(view: HomeEventRow, position: Int, event: CountdownEvent): String? {
-        val section = sectionFor(event, currentTime)
-        val previous = if (position > 0) sectionFor(items[position - 1], currentTime) else null
-        if (compactRows || !showSectionHeaders || previous == section) {
-            view.bindSectionHeader(null, null)
-            return null
+    /** First six non-space characters form the headline; the rest goes to the full remainder box. */
+    private fun splitTitle(source: String): Pair<String, String> {
+        val chars = source.toList()
+        var nonSpace = 0
+        var cut = chars.size
+        for (i in chars.indices) {
+            if (!chars[i].isWhitespace()) {
+                nonSpace++
+                if (nonSpace == 6) {
+                    cut = i + 1
+                    break
+                }
+            }
         }
-        val (labelRes, accessibilityRes) = when (section) {
-            HomeSection.UPCOMING -> R.string.home_section_upcoming to R.string.home_section_upcoming_accessibility
-            HomeSection.COUNT_UP -> R.string.home_section_count_up to R.string.home_section_count_up_accessibility
-            HomeSection.PAST -> R.string.home_section_past to R.string.home_section_past_accessibility
-        }
-        val label = context.getString(labelRes)
-        val accessibility = context.getString(accessibilityRes)
-        view.bindSectionHeader(label, accessibility)
-        return accessibility
+        if (nonSpace <= 6) return source.trim() to ""
+        return chars.take(cut).joinToString("").trimEnd() to chars.drop(cut).joinToString("").trim()
     }
 
     private fun sectionFor(event: CountdownEvent, now: ZonedDateTime): HomeSection {
@@ -384,12 +319,5 @@ class CountdownEventAdapter(
             current = current.parent as? View
         }
         return true
-    }
-
-    private fun repeatLabelRes(repeatRule: RepeatRule): Int = when (repeatRule) {
-        RepeatRule.NONE -> R.string.repeat_never
-        RepeatRule.WEEKLY -> R.string.repeat_weekly
-        RepeatRule.MONTHLY -> R.string.repeat_monthly
-        RepeatRule.YEARLY -> R.string.repeat_yearly
     }
 }

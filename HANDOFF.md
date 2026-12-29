@@ -451,3 +451,18 @@
 - **处理**：以可逆的 revert 提交撤销第 33 节的 6/30 主轴年度时间线相关三次提交（`cf11028`、`d80c2ab`、`178c5f5`），删除 `HomeAxisView.kt`，恢复 `countdown_home_list_page.xml` 中的 `ListView`、`HomePageController.kt` 的 `CountdownEventAdapter` 绑定与原有字符串，工作区代码与 `2564e9e`（3.202612291805 发布时状态）逐字节一致。
 - **保留**：`3.202612291805` 及之前的全部功能（倒数日 / To Do 双页、Markdown、WebDAV 同步与合并、顶栏 Aa 字体调节、CountAway 本地 Web API）。
 - **交付**：`/workspace/legado_3.202612291805.apk`（26,165,223 bytes，SHA-256 `547b3c8c9eb78bcd8d2baeb34e5040b2b3a1fb267861bff6cbc94ab22df32e46`）。未触发新的 Release 构建，GitHub 上 `3.202612291930` 的 Release/Tag 暂保留。
+
+## 35. 2026-12-29 最终卡片方案原生落地（审查 ≡ 展开残留 + 删除正文预览）
+
+- **审查结论**：用户圈出的顶栏 `≡` 是原版 CountAway 的「紧凑 / 展开行布局」切换（`homeLayoutToggle` → `MainActivity.toggleRowLayout()` → `compact_rows` 偏好 → `CountdownEventAdapter.setCompactRows()`）。展开态（`compactRows=false`）下 `getView()` 会放开 `eventBodyPreview`（`event.body` 前 6 行 Markdown 渲染，`HomeEventRow` 排在卡片上半部分下方）、`eventMeta`、`subtitle`、`eventTimeDetail` 与图标/分组标题；截图里灰底的 `2029-06-25`（行内代码）和橙色 `21.` `22.`（有序列表编号）就是正文预览，不是新字段。
+- **卡片内容（`item_countdown.xml` + `HomeEventRow.kt` + `CountdownEventAdapter.kt`）**：
+  - 最高处 `eventTitle` 只显示标题前 6 个非空白字符，超出部分追加橙色 `…`；不足 6 字不加省略号。
+  - 新增 `eventTitleRemain`（虚线圆角小框 `home_paper_remain_box.xml`），放第 7 字起的剩余标题、小字完整折行展示不省略，带橙色「续」标记。
+  - 删除 `eventIcon`、`eventMeta`、`eventBodyPreview`、`eventTimeDetail`、`eventSectionLabel` / `eventSectionLine`、`eventActions` 的 notch 绘制；右侧仅保留 `eventCalendarSpan` 与 `eventCountTile`（含 `eventStatus` / `eventArrival`）上下两块。
+  - 删除 `homeLayoutToggle`（≡）按钮、`toggleRowLayout()` / `renderLayoutToggle()`、`compactRows` 偏好与 `setCompactRows()` 全链路；**正文数据不删**，`.md` 备份、WebDAV 同步与合并、编辑器、通知、小组件原样保留。
+  - `HomeEventRow` 简化为 `FrameLayout` 子类，保留 `bindFontScale` / `bindTimedCompact`、右侧 TouchDelegate 与数值块自适应宽度。
+- **时间方向与 To Do 隐藏**：
+  - `CountdownEventOrder.sortedForDisplay()` 将近期事件排序由升序改为降序，整张列表自上而下为「远未来 → 近未来 → 近过去 → 远过去」，从下往上读即时间推进方向（2005→2006→2007→2026→2027）。
+  - `countdown_home_list_page.xml` 新增顶部「时间从下往上推进 ↑」提示（`home_time_axis_note`）、右边缘渐变细轴（`home_time_axis.xml`）与向上箭头；ListView 右侧留 16dp 内边距避免遮挡。
+  - `countdown_activity_main.xml` 移除 `todoPage` 与 `tabTodo`，底部只显示「倒数日」；`MainActivity` 只创建倒数日页控制器，`HomePager` 只剩一页不可滑动。To Do 空间、过滤、双页机制与数据保留不删。
+- **验证**：XML 语法、资源定义、已删除 ID 残留引用、Kotlin 括号平衡与新增行宽检查通过；沙箱无 Android SDK，编译与单测由正式 Release 工作流验证。

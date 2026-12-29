@@ -24,8 +24,8 @@ object CountdownEventOrder {
         val activeCountdowns = countdowns
             .filter { (_, displayDate) -> !displayDate.isBefore(today) }
             .sortedWith(
-                compareBy<Pair<CountdownEvent, LocalDate>> { (_, displayDate) -> displayDate }
-                    .thenBy { (event, _) -> event.createdAt },
+                compareByDescending<Pair<CountdownEvent, LocalDate>> { (_, displayDate) -> displayDate }
+                    .thenByDescending { (event, _) -> event.createdAt },
             )
             .map { (event, _) -> event }
 
@@ -78,8 +78,8 @@ object CountdownEventOrder {
             .toList()
 
         val active = countdowns.filter { it.active }.sortedWith(
-            compareBy<CountdownSlot> { it.occurrenceInstant }
-                .thenBy { it.event.createdAt },
+            compareByDescending<CountdownSlot> { it.occurrenceInstant }
+                .thenByDescending { it.event.createdAt },
         ).map { it.event }
 
         val countUps = events
