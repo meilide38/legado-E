@@ -21,7 +21,7 @@ import java.time.ZonedDateTime
  */
 class HomePageController(
     context: Context,
-    root: View,
+    private val root: View,
     val space: String,
     onOpenEvent: (CountdownEvent) -> Unit,
     onAddWidget: (CountdownEvent) -> Unit,
