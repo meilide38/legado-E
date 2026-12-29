@@ -32,6 +32,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.text.NumberFormat
 import java.time.ZonedDateTime
+import kotlin.math.roundToInt
 
 class CountdownEventAdapter(
     private val context: Context,
@@ -175,7 +176,7 @@ class CountdownEventAdapter(
         )
         if (firstSixEnd > 0) {
             display.setSpan(
-                AbsoluteSizeSpan((29f * fontScaleOverall).roundToInt(), true),
+                AbsoluteSizeSpan((29f * fontScaleOverall * context.resources.displayMetrics.scaledDensity).roundToInt()),
                 0, firstSixEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
             )
             display.setSpan(
