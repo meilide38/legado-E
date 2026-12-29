@@ -3,6 +3,7 @@ package io.legado.app.countdown.ui
 import android.content.Context
 import android.graphics.Rect
 import android.util.AttributeSet
+import android.util.TypedValue
 import android.view.TouchDelegate
 import android.view.View
 import android.view.ViewGroup
@@ -11,10 +12,9 @@ import android.widget.TextView
 import io.legado.app.R
 import kotlin.math.roundToInt
 
-/** Headline plus full remainder title, with stacked count blocks on the right. */
+/** Fixed-size countdown card with a continuous auto-fitting title and count blocks. */
 class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : FrameLayout(context, attrs) {
     private val title: TextView get() = findViewById(R.id.eventTitle)
-    private val remain: TextView get() = findViewById(R.id.eventTitleRemain)
     private val calendarSpan: TextView get() = findViewById(R.id.eventCalendarSpan)
     private val countTile: View get() = findViewById(R.id.eventCountTile)
     private val status: HomeCountTextView get() = findViewById(R.id.eventStatus)
@@ -35,8 +35,13 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
         if (overall == overallScale && body == bodyScale) return
         overallScale = overall
         bodyScale = body
-        HomeFontScale.apply(title, 29f, overall)
-        HomeFontScale.apply(remain, 13f, overall * body)
+        val titleScale = (overall * body).coerceIn(0.5f, 2f)
+        title.setAutoSizeTextTypeUniformWithConfiguration(
+            (4f * titleScale).roundToInt().coerceAtLeast(2),
+            (13f * titleScale).roundToInt().coerceAtLeast(3),
+            (1f * titleScale).roundToInt().coerceAtLeast(1),
+            TypedValue.COMPLEX_UNIT_SP,
+        )
         HomeFontScale.apply(calendarSpan, 22f, overall)
         status.bindFontScale(overall)
         val columnWidth = dp((128f * overall.coerceIn(0.8f, 1.35f)).roundToInt())

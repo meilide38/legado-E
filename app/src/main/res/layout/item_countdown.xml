@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <io.legado.app.countdown.ui.HomeEventRow xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
+    android:layout_height="184dp"
     android:background="@drawable/home_paper_card_clickable"
     android:clipToPadding="false"
     android:minHeight="128dp"
@@ -13,13 +13,13 @@
     <LinearLayout
         android:id="@+id/eventContent"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:gravity="top"
         android:orientation="horizontal">
 
         <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:orientation="vertical"
             android:paddingEnd="4dp">
@@ -27,29 +27,18 @@
             <TextView
                 android:id="@+id/eventTitle"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
+                android:autoSizeMaxTextSize="13sp"
+                android:autoSizeMinTextSize="4sp"
+                android:autoSizeStepGranularity="1sp"
+                android:autoSizeTextType="uniform"
                 android:breakStrategy="simple"
+                android:gravity="top"
                 android:hyphenationFrequency="none"
                 android:includeFontPadding="false"
-                android:textColor="@color/home_ink"
-                android:textSize="29sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/eventTitleRemain"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="7dp"
-                android:background="@drawable/home_paper_remain_box"
-                android:breakStrategy="simple"
-                android:hyphenationFrequency="none"
-                android:paddingStart="8dp"
-                android:paddingTop="6dp"
-                android:paddingEnd="8dp"
-                android:paddingBottom="6dp"
                 android:textColor="@color/home_pencil"
-                android:textSize="13sp"
-                android:visibility="gone" />
+                android:textSize="13sp" />
+
         </LinearLayout>
 
         <LinearLayout

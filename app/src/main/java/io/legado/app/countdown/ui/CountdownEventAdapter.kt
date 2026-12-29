@@ -1,9 +1,11 @@
 package io.legado.app.countdown.ui
 
 import android.content.Context
-import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
+import android.text.style.AbsoluteSizeSpan
+import android.text.style.StyleSpan
+import android.graphics.Typeface
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -29,6 +31,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.text.NumberFormat
 import java.time.ZonedDateTime
+import kotlin.math.roundToInt
 
 class CountdownEventAdapter(
     private val context: Context,
@@ -162,38 +165,31 @@ class CountdownEventAdapter(
         }
         view.foreground = null
         val title = EventTransport.preview(event.title)
-        val plainTitle = MarkdownText.renderInline(
-            context, title, context.getColor(R.color.home_ink), 29f * fontScaleOverall,
-        ).toString()
-        val (head, rest) = splitTitle(plainTitle)
-        view.findViewById<TextView>(R.id.eventTitle).apply {
-            val display = SpannableStringBuilder(
-                MarkdownText.renderInline(context, head, context.getColor(R.color.home_ink), 29f * fontScaleOverall),
+        val display = MarkdownText.renderInline(
+            context, title, context.getColor(R.color.home_pencil),
+            13f * fontScaleOverall * fontScaleBody,
+        )
+        val visibleTitle = display.toString()
+        val firstSixEnd = visibleTitle.offsetByCodePoints(
+            0, minOf(6, visibleTitle.codePointCount(0, visibleTitle.length)),
+        )
+        if (firstSixEnd > 0) {
+            display.setSpan(
+                AbsoluteSizeSpan((29f * fontScaleOverall * context.resources.displayMetrics.scaledDensity).roundToInt()),
+                0, firstSixEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
             )
-            if (rest.isNotEmpty()) {
-                val start = display.length
-                display.append("…")
-                display.setSpan(ForegroundColorSpan(context.getColor(R.color.home_clay)),
-                    start, display.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            }
+            display.setSpan(
+                StyleSpan(Typeface.BOLD),
+                0, firstSixEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+            display.setSpan(
+                ForegroundColorSpan(context.getColor(R.color.home_ink)),
+                0, firstSixEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+        }
+        view.findViewById<TextView>(R.id.eventTitle).apply {
             text = display
             contentDescription = title
-        }
-        view.findViewById<TextView>(R.id.eventTitleRemain).apply {
-            if (rest.isEmpty()) {
-                visibility = View.GONE
-                text = ""
-            } else {
-                visibility = View.VISIBLE
-                val display = SpannableStringBuilder()
-                val tagStart = display.length
-                display.append("续 ")
-                display.setSpan(ForegroundColorSpan(context.getColor(R.color.home_clay)),
-                    tagStart, display.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                display.append(MarkdownText.renderInline(context, rest,
-                    context.getColor(R.color.home_pencil), 13f * fontScaleOverall * fontScaleBody))
-                text = display
-            }
         }
         val calendarDate = timed?.occurrenceDate ?: value.displayDate
         view.findViewById<TextView>(R.id.eventCalendarSpan).apply {
@@ -221,24 +217,6 @@ class CountdownEventAdapter(
         bindAddWidgetAction(view, event)
         bindRowActions(view, event)
         return view
-    }
-
-    /** First six non-space characters form the headline; the rest goes to the full remainder box. */
-    private fun splitTitle(source: String): Pair<String, String> {
-        val chars = source.toList()
-        var nonSpace = 0
-        var cut = chars.size
-        for (i in chars.indices) {
-            if (!chars[i].isWhitespace()) {
-                nonSpace++
-                if (nonSpace == 6) {
-                    cut = i + 1
-                    break
-                }
-            }
-        }
-        if (nonSpace <= 6) return source.trim() to ""
-        return chars.take(cut).joinToString("").trimEnd() to chars.drop(cut).joinToString("").trim()
     }
 
     private fun sectionFor(event: CountdownEvent, now: ZonedDateTime): HomeSection {
