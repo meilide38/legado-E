@@ -15,7 +15,6 @@ import kotlin.math.roundToInt
 /** Headline plus full remainder title, with stacked count blocks on the right. */
 class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : FrameLayout(context, attrs) {
     private val title: TextView get() = findViewById(R.id.eventTitle)
-    private val remain: TextView get() = findViewById(R.id.eventTitleRemain)
     private val calendarSpan: TextView get() = findViewById(R.id.eventCalendarSpan)
     private val countTile: View get() = findViewById(R.id.eventCountTile)
     private val status: HomeCountTextView get() = findViewById(R.id.eventStatus)
@@ -36,12 +35,11 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
         if (overall == overallScale && body == bodyScale) return
         overallScale = overall
         bodyScale = body
-        HomeFontScale.apply(title, 29f, overall)
-        val remainScale = (overall * body).coerceIn(0.5f, 2f)
-        remain.setAutoSizeTextTypeUniformWithConfiguration(
-            (4f * remainScale).roundToInt().coerceAtLeast(2),
-            (13f * remainScale).roundToInt().coerceAtLeast(3),
-            (1f * remainScale).roundToInt().coerceAtLeast(1),
+        val titleScale = (overall * body).coerceIn(0.5f, 2f)
+        title.setAutoSizeTextTypeUniformWithConfiguration(
+            (4f * titleScale).roundToInt().coerceAtLeast(2),
+            (13f * titleScale).roundToInt().coerceAtLeast(3),
+            (1f * titleScale).roundToInt().coerceAtLeast(1),
             TypedValue.COMPLEX_UNIT_SP,
         )
         HomeFontScale.apply(calendarSpan, 22f, overall)
