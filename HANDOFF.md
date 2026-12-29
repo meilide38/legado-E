@@ -466,3 +466,8 @@
   - `countdown_home_list_page.xml` 新增顶部「时间从下往上推进 ↑」提示（`home_time_axis_note`）、右边缘渐变细轴（`home_time_axis.xml`）与向上箭头；ListView 右侧留 16dp 内边距避免遮挡。
   - `countdown_activity_main.xml` 移除 `todoPage` 与 `tabTodo`，底部只显示「倒数日」；`MainActivity` 只创建倒数日页控制器，`HomePager` 只剩一页不可滑动。To Do 空间、过滤、双页机制与数据保留不删。
 - **验证**：XML 语法、资源定义、已删除 ID 残留引用、Kotlin 括号平衡与新增行宽检查通过；沙箱无 Android SDK，编译与单测由正式 Release 工作流验证。
+- **首次构建失败与修复**：Run `52523209187`（提交 `03c69d2`）在 `:app:compileAppReleaseKotlin` 报 `HomePageController.kt:74/75 Unresolved reference 'root'`（构造参数未声明为属性）；将 `root: View` 改为 `private val root: View` 修复（提交 `b1b32f5`）。
+- **发布结果（2026-12-29 20:48 GMT+8）**：提交 `b1b32f5` 触发唯一工作流 `signed-release.yml`（Run `52523971516`，耗时 8m27s，全部步骤成功，含正式签名、包名/版本/证书/zipalign 校验、发布后回读校验）。
+  - Release Tag：`3.202612292048`，链接：<https://github.com/meilide38/legado-E/releases/tag/3.202612292048>
+  - APK：`legado_3.202612292048.apk`，26,148,603 bytes，SHA-256 `b0fe06a5e37f73375ce8d673830e8a1f80a17f2428404184511cf26722f91607`
+  - APK 已下载到 `/workspace/legado_3.202612292048.apk` 交付用户；Gradle 编译与单测由该工作流实际验证通过。
