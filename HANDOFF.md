@@ -444,3 +444,10 @@
 - **发布结果（2026-12-29 18:17 GMT+8）**：提交 `e0dd5c6` 触发唯一工作流 `signed-release.yml`（Run `52497236354`，全部成功，编译与单测通过；同期合并了远端 4 个 CountAway 本地 Web API 提交）。
   - Release Tag：`3.202612291805`，链接：<https://github.com/meilide38/legado-E/releases/tag/3.202612291805>
   - APK：`legado_3.202612291805.apk`，26,165,223 bytes，SHA-256 `547b3c8c9eb78bcd8d2baeb34e5040b2b3a1fb267861bff6cbc94ab22df32e46`，已下载到 `/workspace/legado_3.202612291805.apk` 交付用户。
+
+## 34. 2026-12-29 回退到 3.202612291805
+
+- **用户反馈**：认为 3.202612291805 之后新加入的功能不好用，要求功能与版本回退到 `3.202612291805`。
+- **处理**：以可逆的 revert 提交撤销第 33 节的 6/30 主轴年度时间线相关三次提交（`cf11028`、`d80c2ab`、`178c5f5`），删除 `HomeAxisView.kt`，恢复 `countdown_home_list_page.xml` 中的 `ListView`、`HomePageController.kt` 的 `CountdownEventAdapter` 绑定与原有字符串，工作区代码与 `2564e9e`（3.202612291805 发布时状态）逐字节一致。
+- **保留**：`3.202612291805` 及之前的全部功能（倒数日 / To Do 双页、Markdown、WebDAV 同步与合并、顶栏 Aa 字体调节、CountAway 本地 Web API）。
+- **交付**：`/workspace/legado_3.202612291805.apk`（26,165,223 bytes，SHA-256 `547b3c8c9eb78bcd8d2baeb34e5040b2b3a1fb267861bff6cbc94ab22df32e46`）。未触发新的 Release 构建，GitHub 上 `3.202612291930` 的 Release/Tag 暂保留。
