@@ -36,6 +36,16 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/eventTargetDate"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:breakStrategy="simple"
+                android:includeFontPadding="false"
+                android:textColor="@color/home_pencil"
+                android:textSize="13sp" />
+
+            <TextView
                 android:id="@+id/eventTitleRemain"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
