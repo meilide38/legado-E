@@ -44,6 +44,10 @@ internal object HomeEventText {
         }
     }
 
+    fun targetDate(context: Context, date: java.time.LocalDate): String =
+        date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
+            .withLocale(context.resources.configuration.locales[0]))
+
     fun startDate(context: Context, value: EventCountValue): String {
         val date = value.displayDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
             .withLocale(context.resources.configuration.locales[0]))
