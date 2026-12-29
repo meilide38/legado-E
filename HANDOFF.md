@@ -492,3 +492,6 @@
 - **字号绑定（`HomeEventRow.kt`）**：autoSize / 固定字号（13–25sp 与滑动模式）改为作用在 `eventBody` 上；标题、日期固定；`HomeTitleScrollView` 的 `fitToViewport` 与划到边界交还手势的逻辑未动。右侧数字块、184dp 卡高、时间轴、点击/长按行为不变。
 - **宽度验证**：按截图实测卡片宽 348dp，标题区可用 166dp；29sp×6=174dp 折行、27sp×6=162dp 余 4dp 一行（26sp 为余 10dp 的保险档）。
 - **验证**：XML 解析、颜色资源、View ID 引用、Kotlin 括号检查通过；沙箱无 Android SDK，编译与单测由 `signed-release.yml` 执行。
+- **发布结果（2026-12-30 04:10 GMT+8）**：提交 `347e4d7` 手动触发 `signed-release.yml`（Run `52602053883`，全部步骤成功，编译与单测通过）。
+  - Release Tag：`3.202612300359`，链接：<https://github.com/meilide38/legado-E/releases/tag/3.202612300359>
+  - APK：`legado_3.202612300359.apk`，26,147,874 bytes，SHA-256 `7c7f281055efcc5997e58f25cca1bae251b30a0e37e35395ea74f1cae0c34b76`，已下载到 `/workspace/legado_3.202612300359.apk`。
