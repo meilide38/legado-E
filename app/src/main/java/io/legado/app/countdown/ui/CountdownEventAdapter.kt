@@ -101,6 +101,11 @@ class CountdownEventAdapter(
                 now.toLocalDate(),
             )
             if (calendarSpan.text.toString() != spanText) calendarSpan.text = spanText
+            val targetDate = row.findViewById<TextView>(R.id.eventTargetDate)
+            val dateText = HomeEventText.targetDate(context,
+                TimedEventResolver.resolve(event, now)?.occurrenceDate ?: event.date)
+            if (targetDate.text.toString() != dateText) targetDate.text = dateText
+            targetDate.contentDescription = dateText
             val title = EventTransport.preview(event.title)
             val status = statusView.contentDescription
             row.contentDescription = listOf(title, timeAccessibilityText(event, now), status, spanText)
@@ -196,6 +201,10 @@ class CountdownEventAdapter(
             }
         }
         val calendarDate = timed?.occurrenceDate ?: value.displayDate
+        view.findViewById<TextView>(R.id.eventTargetDate).apply {
+            text = HomeEventText.targetDate(context, calendarDate)
+            contentDescription = text
+        }
         view.findViewById<TextView>(R.id.eventCalendarSpan).apply {
             text = HomeEventText.calendarSpan(context, calendarDate, currentTime.toLocalDate())
             contentDescription = text
@@ -216,6 +225,7 @@ class CountdownEventAdapter(
         view.contentDescription = listOfNotNull(title,
             if (timed != null) timeAccessibilityText(event, currentTime) else null,
             statusView.contentDescription,
+            view.findViewById<TextView>(R.id.eventTargetDate).text,
             view.findViewById<TextView>(R.id.eventCalendarSpan).text)
             .joinToString(", ")
         bindAddWidgetAction(view, event)
