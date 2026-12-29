@@ -1,7 +1,6 @@
 package io.legado.app.countdown.ui
 
 import android.content.Context
-import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.text.style.AbsoluteSizeSpan
