@@ -12,7 +12,7 @@ import android.widget.TextView
 import io.legado.app.R
 import kotlin.math.roundToInt
 
-/** Headline plus full remainder title, with stacked count blocks on the right. */
+/** Fixed-size countdown card with a continuous auto-fitting title and count blocks. */
 class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : FrameLayout(context, attrs) {
     private val title: TextView get() = findViewById(R.id.eventTitle)
     private val calendarSpan: TextView get() = findViewById(R.id.eventCalendarSpan)
