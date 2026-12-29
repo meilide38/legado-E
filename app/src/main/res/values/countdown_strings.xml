@@ -230,4 +230,22 @@
     <string name="font_size_large">Large</string>
     <string name="font_size_extra_large">Extra large</string>
     <string name="font_size_done">Done</string>
+    <string name="axis_content_description">June 30 main timeline</string>
+    <string name="axis_main_tag">Main event · 6/30 axis</string>
+    <string name="axis_main_missing">6/30 axis · no main event yet</string>
+    <string name="axis_days_ago">days ago</string>
+    <string name="axis_days_until">days left</string>
+    <string name="axis_days_today">today</string>
+    <string name="axis_no_main">No main event</string>
+    <string name="axis_open_detail">Details ▸</string>
+    <string name="axis_add_year">＋ Add event</string>
+    <string name="axis_now">Now ↑</string>
+    <string name="axis_later">Later ↓</string>
+    <string name="axis_year_detail_title">Year details</string>
+    <string name="axis_year_summary">%1$d events this year · %2$d main · %3$d other</string>
+    <string name="axis_year_more_cards"> (up to 8 shown in cards)</string>
+    <string name="axis_no_events">No events this year yet</string>
+    <string name="axis_add_in_year">＋ Add event to this year</string>
+    <string name="axis_event_edit">Edit</string>
+    <string name="axis_event_more">More</string>
 </resources>
