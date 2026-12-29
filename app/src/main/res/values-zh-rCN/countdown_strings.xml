@@ -39,22 +39,4 @@
     <string name="font_size_large">偏大</string>
     <string name="font_size_extra_large">特大</string>
     <string name="font_size_done">完成</string>
-    <string name="axis_content_description">每年 6 月 30 日主轴时间线</string>
-    <string name="axis_main_tag">主事件 · 6/30 主轴</string>
-    <string name="axis_main_missing">6/30 主轴 · 未创建主事件</string>
-    <string name="axis_days_ago">天前</string>
-    <string name="axis_days_until">天后</string>
-    <string name="axis_days_today">就是今天</string>
-    <string name="axis_no_main">暂无主事件</string>
-    <string name="axis_open_detail">点开详情 ▸</string>
-    <string name="axis_add_year">＋ 添加今年事件</string>
-    <string name="axis_now">现在 ↑</string>
-    <string name="axis_later">往后 ↓</string>
-    <string name="axis_year_detail_title">年度详情</string>
-    <string name="axis_year_summary">这一年共 %1$d 个事件 · 主事件 %2$d 个 · 其他事件 %3$d 个</string>
-    <string name="axis_year_more_cards">（卡片区最多展示 8 个）</string>
-    <string name="axis_no_events">这一年还没有事件</string>
-    <string name="axis_add_in_year">＋ 在这一年添加事件</string>
-    <string name="axis_event_edit">编辑</string>
-    <string name="axis_event_more">更多</string>
 </resources>

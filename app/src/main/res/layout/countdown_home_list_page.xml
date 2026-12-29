@@ -27,11 +27,16 @@
         android:layout_marginTop="8dp"
         android:layout_weight="1">
 
-        <io.legado.app.countdown.ui.HomeAxisView
-            android:id="@+id/countdownAxis"
+        <ListView
+            android:id="@+id/countdownList"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:contentDescription="@string/axis_content_description" />
+            android:clipToPadding="false"
+            android:divider="@android:color/transparent"
+            android:dividerHeight="8dp"
+            android:paddingTop="2dp"
+            android:paddingBottom="8dp"
+            android:scrollbars="none" />
 
         <ScrollView
             android:id="@+id/emptyState"
@@ -39,7 +44,6 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:background="@drawable/home_paper_card"
-            android:visibility="gone"
             android:scrollbars="vertical">
 
             <LinearLayout
