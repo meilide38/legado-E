@@ -49,7 +49,6 @@
                 android:breakStrategy="simple"
                 android:gravity="center_vertical"
                 android:hyphenationFrequency="none"
-                android:maxLines="6"
                 android:paddingStart="8dp"
                 android:paddingTop="6dp"
                 android:paddingEnd="8dp"
