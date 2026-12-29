@@ -170,12 +170,6 @@ class CountdownEventAdapter(
             val display = SpannableStringBuilder(
                 MarkdownText.renderInline(context, head, context.getColor(R.color.home_ink), 29f * fontScaleOverall),
             )
-            if (rest.isNotEmpty()) {
-                val start = display.length
-                display.append("…")
-                display.setSpan(ForegroundColorSpan(context.getColor(R.color.home_clay)),
-                    start, display.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            }
             text = display
             contentDescription = title
         }
@@ -186,10 +180,6 @@ class CountdownEventAdapter(
             } else {
                 visibility = View.VISIBLE
                 val display = SpannableStringBuilder()
-                val tagStart = display.length
-                display.append("续 ")
-                display.setSpan(ForegroundColorSpan(context.getColor(R.color.home_clay)),
-                    tagStart, display.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 display.append(MarkdownText.renderInline(context, rest,
                     context.getColor(R.color.home_pencil), 13f * fontScaleOverall * fontScaleBody))
                 text = display
