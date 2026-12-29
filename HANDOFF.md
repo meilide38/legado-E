@@ -454,3 +454,7 @@
 - **右侧时间轴手感**：「现在 ↑ / 往后 ↓」，默认打开当前年（最新）；拖动带阻尼滞后、松手惯性、吸附到 6/30 格、边界橡皮筋；每跨一格触发 `Vibrator` + `HapticFeedbackConstants.CLOCK_TICK` 振动与刻度脉冲；两页共用。
 - **UI 精简与兼容**：保留原有顶栏工具按钮、字体大小调节（Aa）、底部双标签与左右滑动；未再引入独立存储或独立 To Do 系统。
 - **验证**：XML 语法、中英文字符串对齐、View ID 与 Kotlin 括号平衡检查通过；编译与单测由 Release 工作流验证。
+- **发布结果（2026-12-29 19:38 GMT+8）**：提交 `cf11028` 首次构建在 `HomePageController.kt:262` 因可空 `AlertDialog?` 编译失败（Run `52510579637`）；修复提交 `d80c2ab` 后 Run `52511131950` 全部成功（编译与单测通过）。
+  - Release Tag：`3.202612291930`，链接：<https://github.com/meilide38/legado-E/releases/tag/3.202612291930>
+  - APK：`legado_3.202612291930.apk`，26,166,527 bytes，SHA-256 `63c4fd0fc1f54efb409dedb082fd0a3b742b4c717968aef43cd44da5b71c9f3a`，已下载到 `/workspace/legado_3.202612291930.apk` 交付用户。
+  - 同时移除不再采用的独立 HTML 原型 `/workspace/annual-timeline.html`。
