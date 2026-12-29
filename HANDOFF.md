@@ -441,3 +441,6 @@
   - 快捷预设：偏小 80%、标准 100%、偏大 125%、特大 150%，一键同时重置正文为 100%；点击「完成」关闭。
 - **应用范围**：新增 `ui/HomeFontScale.kt` 统一按 `COMPLEX_UNIT_SP` 缩放（与系统 fontScale 叠加）。`HomeEventRow.bindFontScale()` 覆盖分组标题、事件标题、日期/元信息、时间明细、日历跨度、Markdown 正文预览；`HomeCountTextView.bindFontScale()` 覆盖数字块字号、宽度与高度；`CountdownEventAdapter` / `HomePageController` 将缩放传给两页列表、搜索框、添加按钮与空状态；`MainActivity.applyHomeFontScale()` 覆盖顶栏图标、底部双标签、撤销条；`EditorActivity` 标题输入框同步跟随（上限 140%）。UI 控件字号设上限避免 40dp 容器溢出，卡片内容不设上限。
 - **验证**：新增/修改 XML 语法、资源与字符串对齐、View ID 引用、Kotlin 括号平衡检查通过；沙箱无 Android SDK，编译与单测由 Release 工作流验证。
+- **发布结果（2026-12-29 18:17 GMT+8）**：提交 `e0dd5c6` 触发唯一工作流 `signed-release.yml`（Run `52497236354`，全部成功，编译与单测通过；同期合并了远端 4 个 CountAway 本地 Web API 提交）。
+  - Release Tag：`3.202612291805`，链接：<https://github.com/meilide38/legado-E/releases/tag/3.202612291805>
+  - APK：`legado_3.202612291805.apk`，26,165,223 bytes，SHA-256 `547b3c8c9eb78bcd8d2baeb34e5040b2b3a1fb267861bff6cbc94ab22df32e46`，已下载到 `/workspace/legado_3.202612291805.apk` 交付用户。
