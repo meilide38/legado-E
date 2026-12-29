@@ -16,6 +16,7 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
     private val title: TextView get() = findViewById(R.id.eventTitle)
     private val remain: TextView get() = findViewById(R.id.eventTitleRemain)
     private val calendarSpan: TextView get() = findViewById(R.id.eventCalendarSpan)
+    private val targetDate: TextView get() = findViewById(R.id.eventTargetDate)
     private val countTile: View get() = findViewById(R.id.eventCountTile)
     private val status: HomeCountTextView get() = findViewById(R.id.eventStatus)
     private val arrival: View get() = findViewById(R.id.eventArrival)
@@ -37,6 +38,7 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
         bodyScale = body
         HomeFontScale.apply(title, 29f, overall)
         HomeFontScale.apply(remain, 13f, overall * body)
+        HomeFontScale.apply(targetDate, 13f, overall * body)
         HomeFontScale.apply(calendarSpan, 22f, overall)
         status.bindFontScale(overall)
         val columnWidth = dp((128f * overall.coerceIn(0.8f, 1.35f)).roundToInt())
