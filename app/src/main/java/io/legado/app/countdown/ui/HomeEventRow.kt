@@ -3,6 +3,7 @@ package io.legado.app.countdown.ui
 import android.content.Context
 import android.graphics.Rect
 import android.util.AttributeSet
+import android.util.TypedValue
 import android.view.TouchDelegate
 import android.view.View
 import android.view.ViewGroup
@@ -36,7 +37,13 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
         overallScale = overall
         bodyScale = body
         HomeFontScale.apply(title, 29f, overall)
-        HomeFontScale.apply(remain, 13f, overall * body)
+        val remainScale = (overall * body).coerceIn(0.5f, 2f)
+        remain.setAutoSizeTextTypeUniformWithConfiguration(
+            (4f * remainScale).roundToInt().coerceAtLeast(2),
+            (13f * remainScale).roundToInt().coerceAtLeast(3),
+            (1f * remainScale).roundToInt().coerceAtLeast(1),
+            TypedValue.COMPLEX_UNIT_SP,
+        )
         HomeFontScale.apply(calendarSpan, 22f, overall)
         status.bindFontScale(overall)
         val columnWidth = dp((128f * overall.coerceIn(0.8f, 1.35f)).roundToInt())
