@@ -243,24 +243,25 @@ class HomePageController(
             })
         }
 
+        val scroll = ScrollView(context).apply { addView(container) }
+        val yearDialog = AlertDialog.Builder(context)
+            .setTitle(R.string.axis_year_detail_title)
+            .setView(scroll)
+            .setPositiveButton(R.string.action_cancel, null)
+            .create()
         val addButton = Button(context).apply {
             text = context.getString(R.string.axis_add_in_year)
             textSize = 13f * mOverallScale
             setOnClickListener {
-                dialog?.dismiss()
+                yearDialog.dismiss()
                 onAdd(space)
             }
         }
         container.addView(addButton, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
 
-        val scroll = ScrollView(context).apply { addView(container) }
-        dialog = AlertDialog.Builder(context)
-            .setTitle(R.string.axis_year_detail_title)
-            .setView(scroll)
-            .setPositiveButton(R.string.action_cancel, null)
-            .create()
-        DialogPresentation.polish(dialog)
-        dialog.show()
+        dialog = yearDialog
+        DialogPresentation.polish(yearDialog)
+        yearDialog.show()
     }
 
     private var dialog: AlertDialog? = null
