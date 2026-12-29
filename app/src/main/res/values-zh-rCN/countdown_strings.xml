@@ -32,12 +32,11 @@
     <string name="todo_add_event">添加 To Do</string>
     <string name="font_size_button">调节字体大小</string>
     <string name="font_size_title">字体大小</string>
-    <string name="font_size_overall">整体字号</string>
-    <string name="font_size_body">正文与备注</string>
-    <string name="font_size_small">偏小</string>
-    <string name="font_size_standard">标准</string>
-    <string name="font_size_large">偏大</string>
-    <string name="font_size_extra_large">特大</string>
+    <string name="font_size_card_text">卡片文字</string>
+    <string name="font_size_range_hint">可调范围 13–25sp</string>
+    <string name="font_size_mode">文字放不下时</string>
+    <string name="font_mode_auto">自适应缩小</string>
+    <string name="font_mode_scroll">卡片内滑动</string>
     <string name="font_size_done">完成</string>
     <string name="home_time_axis_note">时间从下往上推进 ↑</string>
 </resources>

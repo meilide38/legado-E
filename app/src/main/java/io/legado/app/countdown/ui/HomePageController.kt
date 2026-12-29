@@ -64,15 +64,8 @@ class HomePageController(
 
     fun hasTimedEvents(): Boolean = mAdapter.hasTimedEvents()
 
-    fun setFontScale(overall: Float, body: Float) {
-        mAdapter.setFontScale(overall, body)
-        val chrome = overall.coerceAtMost(1.5f)
-        HomeFontScale.apply(mSearchInput, 16f, chrome)
-        HomeFontScale.apply(mAddButton, 16f, chrome)
-        HomeFontScale.apply(mEmptyTitle, 31f, chrome)
-        HomeFontScale.apply(mEmptyDescription, 24f, chrome)
-        HomeFontScale.apply(root.findViewById(R.id.homeTimeAxisNote), 11f, chrome)
-        HomeFontScale.apply(root.findViewById(R.id.homeTimeAxisArrow), 10f, chrome)
+    fun setFontScale(textSizeSp: Int, scrollMode: Boolean) {
+        mAdapter.setFontScale(textSizeSp, scrollMode)
     }
 
     fun setEnabled(enabled: Boolean) {

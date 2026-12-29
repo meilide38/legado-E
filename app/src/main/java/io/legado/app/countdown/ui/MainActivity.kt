@@ -59,7 +59,6 @@ class MainActivity : BaseActivity() {
     private var activityResumed = false
     private var lastBackPressedAt = 0L
     private lateinit var mHomePager: HomePager
-    private lateinit var mTabCountdown: TextView
 
     private data class RetainedState(
         val eventActionsSession: HomeEventActions.Session,
@@ -141,7 +140,6 @@ class MainActivity : BaseActivity() {
         upload.contentDescription = getString(R.string.countdown_webdav_upload) + "，" + getString(R.string.countdown_backup_long_press)
         restore.contentDescription = getString(R.string.countdown_webdav_restore) + "，" + getString(R.string.countdown_backup_long_press)
         mHomePager = findViewById(R.id.homePager)
-        mTabCountdown = findViewById(R.id.tabCountdown)
         applyHomeFontScale()
     }
 
@@ -605,78 +603,60 @@ class MainActivity : BaseActivity() {
     }
 
     private fun applyHomeFontScale() {
-        val overall = HomeFontScale.overall(this)
-        val body = HomeFontScale.body(this)
-        mPages.forEach { it.setFontScale(overall, body) }
-        val chrome = overall.coerceAtMost(1.35f)
-        listOf(
-            R.id.homeExportButton to 20f,
-            R.id.homeImportButton to 20f,
-            R.id.homeWebDavUploadButton to 14f,
-            R.id.homeWebDavRestoreButton to 14f,
-            R.id.languageButton to 15f,
-            R.id.themeButton to 22f,
-            R.id.homeFontButton to 15f,
-        ).forEach { (id, baseSp) ->
-            HomeFontScale.apply(findViewById<TextView>(id), baseSp, chrome)
-        }
-        HomeFontScale.apply(mTabCountdown, 16f, chrome)
-        HomeFontScale.apply(findViewById(R.id.homeResetUndoMessage), 16f, chrome)
+        val sizeSp = HomeFontScale.cardTextSizeSp(this)
+        val scrollMode = HomeFontScale.scrollMode(this)
+        mPages.forEach { it.setFontScale(sizeSp, scrollMode) }
     }
 
     private fun showFontScalePicker() {
         val anchor = findViewById<View>(R.id.homeFontButton)
         val focus = EditorDialogFocus(this).apply { capture(anchor) }
         val view = layoutInflater.inflate(R.layout.countdown_font_scale_dialog, null)
-        val overallValue = view.findViewById<TextView>(R.id.fontOverallValue)
-        val bodyValue = view.findViewById<TextView>(R.id.fontBodyValue)
-        val overallSeek = view.findViewById<SeekBar>(R.id.fontOverallSeek)
-        val bodySeek = view.findViewById<SeekBar>(R.id.fontBodySeek)
-        overallSeek.max = (HomeFontScale.OVERALL_MAX - HomeFontScale.OVERALL_MIN) / HomeFontScale.STEP
-        bodySeek.max = (HomeFontScale.BODY_MAX - HomeFontScale.BODY_MIN) / HomeFontScale.STEP
+        val sizeValue = view.findViewById<TextView>(R.id.fontSizeValue)
+        val sizeSeek = view.findViewById<SeekBar>(R.id.fontSizeSeek)
+        val modeAuto = view.findViewById<Button>(R.id.fontModeAuto)
+        val modeScroll = view.findViewById<Button>(R.id.fontModeScroll)
+        sizeSeek.max = (HomeFontScale.SIZE_MAX - HomeFontScale.SIZE_MIN) / HomeFontScale.SIZE_STEP
 
-        fun commit(overallPercent: Int, bodyPercent: Int) {
-            val o = overallPercent.coerceIn(HomeFontScale.OVERALL_MIN, HomeFontScale.OVERALL_MAX)
-            val b = bodyPercent.coerceIn(HomeFontScale.BODY_MIN, HomeFontScale.BODY_MAX)
-            HomeFontScale.save(this, o, b)
-            overallValue.text = "$o%"
-            bodyValue.text = "$b%"
-            overallSeek.progress = (o - HomeFontScale.OVERALL_MIN) / HomeFontScale.STEP
-            bodySeek.progress = (b - HomeFontScale.BODY_MIN) / HomeFontScale.STEP
+        fun render(sizeSp: Int, scrollMode: Boolean) {
+            sizeValue.text = "${sizeSp}sp"
+            sizeSeek.progress = (sizeSp - HomeFontScale.SIZE_MIN) / HomeFontScale.SIZE_STEP
+            modeAuto.isSelected = !scrollMode
+            modeScroll.isSelected = scrollMode
+            modeAuto.setBackgroundResource(
+                if (scrollMode) R.drawable.language_chip_inactive else R.drawable.language_chip_active)
+            modeScroll.setBackgroundResource(
+                if (scrollMode) R.drawable.language_chip_active else R.drawable.language_chip_inactive)
+        }
+
+        fun commit(sizeSp: Int, scrollMode: Boolean) {
+            val size = sizeSp.coerceIn(HomeFontScale.SIZE_MIN, HomeFontScale.SIZE_MAX)
+            HomeFontScale.save(this, size, scrollMode)
+            render(size, scrollMode)
             applyHomeFontScale()
         }
 
-        val seekListener = object : SeekBar.OnSeekBarChangeListener {
+        sizeSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                if (!fromUser || seekBar == null) return
-                if (seekBar === overallSeek) {
-                    commit(HomeFontScale.OVERALL_MIN + progress * HomeFontScale.STEP, HomeFontScale.bodyPercent(this@MainActivity))
-                } else {
-                    commit(HomeFontScale.overallPercent(this@MainActivity), HomeFontScale.BODY_MIN + progress * HomeFontScale.STEP)
-                }
+                if (!fromUser) return
+                commit(HomeFontScale.SIZE_MIN + progress * HomeFontScale.SIZE_STEP, HomeFontScale.scrollMode(this@MainActivity))
             }
             override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
             override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        })
+        view.findViewById<View>(R.id.fontSizeMinus).setOnClickListener {
+            commit(HomeFontScale.cardTextSizeSp(this) - HomeFontScale.SIZE_STEP, HomeFontScale.scrollMode(this))
         }
-        overallSeek.setOnSeekBarChangeListener(seekListener)
-        bodySeek.setOnSeekBarChangeListener(seekListener)
-        view.findViewById<View>(R.id.fontOverallMinus).setOnClickListener {
-            commit(HomeFontScale.overallPercent(this) - HomeFontScale.STEP, HomeFontScale.bodyPercent(this))
+        view.findViewById<View>(R.id.fontSizePlus).setOnClickListener {
+            commit(HomeFontScale.cardTextSizeSp(this) + HomeFontScale.SIZE_STEP, HomeFontScale.scrollMode(this))
         }
-        view.findViewById<View>(R.id.fontOverallPlus).setOnClickListener {
-            commit(HomeFontScale.overallPercent(this) + HomeFontScale.STEP, HomeFontScale.bodyPercent(this))
+        modeAuto.setOnClickListener {
+            commit(HomeFontScale.cardTextSizeSp(this), false)
         }
-        view.findViewById<View>(R.id.fontBodyMinus).setOnClickListener {
-            commit(HomeFontScale.overallPercent(this), HomeFontScale.bodyPercent(this) - HomeFontScale.STEP)
+        modeScroll.setOnClickListener {
+            commit(HomeFontScale.cardTextSizeSp(this), true)
         }
-        view.findViewById<View>(R.id.fontBodyPlus).setOnClickListener {
-            commit(HomeFontScale.overallPercent(this), HomeFontScale.bodyPercent(this) + HomeFontScale.STEP)
-        }
-        view.findViewById<View>(R.id.fontPresetSmall).setOnClickListener { commit(80, 100) }
-        view.findViewById<View>(R.id.fontPresetStandard).setOnClickListener { commit(100, 100) }
-        view.findViewById<View>(R.id.fontPresetLarge).setOnClickListener { commit(125, 100) }
-        view.findViewById<View>(R.id.fontPresetExtraLarge).setOnClickListener { commit(150, 100) }
-        commit(HomeFontScale.overallPercent(this), HomeFontScale.bodyPercent(this))
+        commit(HomeFontScale.cardTextSizeSp(this), HomeFontScale.scrollMode(this))
 
         val dialog = AlertDialog.Builder(this)
             .setTitle(R.string.font_size_title)

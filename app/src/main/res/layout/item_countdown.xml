@@ -17,29 +17,29 @@
         android:gravity="top"
         android:orientation="horizontal">
 
-        <LinearLayout
+        <io.legado.app.countdown.ui.HomeTitleScrollView
+            android:id="@+id/eventTitleScroll"
             android:layout_width="0dp"
             android:layout_height="match_parent"
+            android:layout_marginEnd="4dp"
             android:layout_weight="1"
-            android:orientation="vertical"
-            android:paddingEnd="4dp">
+            android:fillViewport="true"
+            android:fadingEdgeLength="18dp"
+            android:overScrollMode="never"
+            android:requiresFadingEdge="vertical"
+            android:scrollbars="none">
 
             <TextView
                 android:id="@+id/eventTitle"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:autoSizeMaxTextSize="13sp"
-                android:autoSizeMinTextSize="4sp"
-                android:autoSizeStepGranularity="1sp"
-                android:autoSizeTextType="uniform"
+                android:layout_height="wrap_content"
                 android:breakStrategy="simple"
                 android:gravity="top"
                 android:hyphenationFrequency="none"
                 android:includeFontPadding="false"
                 android:textColor="@color/home_pencil"
                 android:textSize="13sp" />
-
-        </LinearLayout>
+        </io.legado.app.countdown.ui.HomeTitleScrollView>
 
         <LinearLayout
             android:id="@+id/eventRightColumn"

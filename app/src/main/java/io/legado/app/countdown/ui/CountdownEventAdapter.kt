@@ -43,13 +43,13 @@ class CountdownEventAdapter(
     private var items: List<CountdownEvent> = emptyList()
     private var today: LocalDate = CountdownTime.snapshot().today
     private var currentTime: ZonedDateTime = CountdownTime.snapshot().now
-    private var fontScaleOverall = 1f
-    private var fontScaleBody = 1f
+    private var cardTextSizeSp = HomeFontScale.DEFAULT_SIZE
+    private var cardScrollMode = HomeFontScale.DEFAULT_SCROLL_MODE
 
-    fun setFontScale(overall: Float, body: Float) {
-        if (fontScaleOverall == overall && fontScaleBody == body) return
-        fontScaleOverall = overall
-        fontScaleBody = body
+    fun setFontScale(textSizeSp: Int, scrollMode: Boolean) {
+        if (cardTextSizeSp == textSizeSp && cardScrollMode == scrollMode) return
+        cardTextSizeSp = textSizeSp
+        cardScrollMode = scrollMode
         notifyDataSetChanged()
     }
 
@@ -139,7 +139,7 @@ class CountdownEventAdapter(
             ?: inflater.inflate(R.layout.item_countdown, parent, false) as HomeEventRow
         val event = getItem(position)
         val timed = TimedEventResolver.resolve(event, currentTime)
-        view.bindFontScale(fontScaleOverall, fontScaleBody)
+        view.bindCardText(cardTextSizeSp, cardScrollMode)
         view.bindTimedCompact(timed != null)
         val original = EventCountResolver.resolve(event, today)
         val value = when {
@@ -167,7 +167,7 @@ class CountdownEventAdapter(
         val title = EventTransport.preview(event.title)
         val display = MarkdownText.renderInline(
             context, title, context.getColor(R.color.home_pencil),
-            13f * fontScaleOverall * fontScaleBody,
+            cardTextSizeSp.toFloat(),
         )
         val visibleTitle = display.toString()
         val firstSixEnd = visibleTitle.offsetByCodePoints(
@@ -175,7 +175,7 @@ class CountdownEventAdapter(
         )
         if (firstSixEnd > 0) {
             display.setSpan(
-                AbsoluteSizeSpan((29f * fontScaleOverall * context.resources.displayMetrics.scaledDensity).roundToInt()),
+                AbsoluteSizeSpan((29f * context.resources.displayMetrics.scaledDensity).roundToInt()),
                 0, firstSixEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
             )
             display.setSpan(
@@ -191,6 +191,8 @@ class CountdownEventAdapter(
             text = display
             contentDescription = title
         }
+        // 复用行时回到文字开头，避免沿用上一条事件的滚动位置。
+        view.findViewById<HomeTitleScrollView>(R.id.eventTitleScroll).scrollTo(0, 0)
         val calendarDate = timed?.occurrenceDate ?: value.displayDate
         view.findViewById<TextView>(R.id.eventCalendarSpan).apply {
             text = HomeEventText.calendarSpan(context, calendarDate, currentTime.toLocalDate())
@@ -263,6 +265,11 @@ class CountdownEventAdapter(
             setOnClickListener {
                 if (interactionEnabled(this)) onEventActions?.invoke(event, this)
             }
+        }
+        // 标题区自己消费触摸（滚动），轻点与长按转交给整张卡片。
+        view.findViewById<View>(R.id.eventTitleScroll).apply {
+            setOnClickListener { view.performClick() }
+            setOnLongClickListener { view.performLongClick() }
         }
     }
 

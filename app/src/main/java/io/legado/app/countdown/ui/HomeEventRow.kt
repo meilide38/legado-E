@@ -6,22 +6,25 @@ import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.TouchDelegate
 import android.view.View
-import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
 import io.legado.app.R
 import kotlin.math.roundToInt
 
-/** Fixed-size countdown card with a continuous auto-fitting title and count blocks. */
+/**
+ * Fixed-size countdown card. Left text either shrinks to fit (自适应) or keeps
+ * the chosen sp size and scrolls inside the card (卡片内滑动); right count blocks stay fixed.
+ */
 class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : FrameLayout(context, attrs) {
     private val title: TextView get() = findViewById(R.id.eventTitle)
+    private val titleScroll: HomeTitleScrollView get() = findViewById(R.id.eventTitleScroll)
     private val calendarSpan: TextView get() = findViewById(R.id.eventCalendarSpan)
     private val countTile: View get() = findViewById(R.id.eventCountTile)
     private val status: HomeCountTextView get() = findViewById(R.id.eventStatus)
     private val arrival: View get() = findViewById(R.id.eventArrival)
     private val actions: View get() = findViewById(R.id.eventActions)
-    private var overallScale = 1f
-    private var bodyScale = 1f
+    private var cardTextSizeSp = -1
+    private var scrollMode = false
     private var timedCompact = false
 
     fun bindTimedCompact(enabled: Boolean) {
@@ -31,22 +34,23 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
         requestLayout()
     }
 
-    fun bindFontScale(overall: Float, body: Float) {
-        if (overall == overallScale && body == bodyScale) return
-        overallScale = overall
-        bodyScale = body
-        val titleScale = (overall * body).coerceIn(0.5f, 2f)
-        title.setAutoSizeTextTypeUniformWithConfiguration(
-            (4f * titleScale).roundToInt().coerceAtLeast(2),
-            (13f * titleScale).roundToInt().coerceAtLeast(3),
-            (1f * titleScale).roundToInt().coerceAtLeast(1),
-            TypedValue.COMPLEX_UNIT_SP,
-        )
-        HomeFontScale.apply(calendarSpan, 22f, overall)
-        status.bindFontScale(overall)
-        val columnWidth = dp((128f * overall.coerceIn(0.8f, 1.35f)).roundToInt())
-        calendarSpan.layoutParams = calendarSpan.layoutParams.apply { width = columnWidth }
-        countTile.layoutParams = countTile.layoutParams.apply { width = columnWidth }
+    fun bindCardText(textSizeSp: Int, scrollMode: Boolean) {
+        if (cardTextSizeSp == textSizeSp && this.scrollMode == scrollMode) return
+        cardTextSizeSp = textSizeSp
+        this.scrollMode = scrollMode
+        titleScroll.setFitToViewport(!scrollMode)
+        if (scrollMode) {
+            // 固定字号，不自动缩小；内容超出时在卡片内上下滑动。
+            title.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE)
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSizeSp.toFloat())
+            titleScroll.scrollTo(0, 0)
+        } else {
+            // 自适应：从 4sp 起自动缩小到刚好放满卡片高度。
+            title.setAutoSizeTextTypeUniformWithConfiguration(
+                4, textSizeSp, 1, TypedValue.COMPLEX_UNIT_SP,
+            )
+        }
+        status.bindFontScale(1f)
         requestLayout()
     }
 

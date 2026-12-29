@@ -18,13 +18,13 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="@string/font_size_overall"
+            android:text="@string/font_size_card_text"
             android:textColor="@color/foreground"
             android:textSize="15sp" />
 
         <TextView
-            android:id="@+id/fontOverallValue"
-            android:layout_width="54dp"
+            android:id="@+id/fontSizeValue"
+            android:layout_width="60dp"
             android:layout_height="wrap_content"
             android:gravity="end"
             android:textColor="@color/home_clay"
@@ -32,7 +32,7 @@
             android:textStyle="bold" />
 
         <Button
-            android:id="@+id/fontOverallMinus"
+            android:id="@+id/fontSizeMinus"
             style="@style/Widget.CountAway.Dialog.Button"
             android:layout_width="36dp"
             android:layout_height="36dp"
@@ -43,7 +43,7 @@
             android:textSize="20sp" />
 
         <Button
-            android:id="@+id/fontOverallPlus"
+            android:id="@+id/fontSizePlus"
             style="@style/Widget.CountAway.Dialog.Button"
             android:layout_width="36dp"
             android:layout_height="36dp"
@@ -55,119 +55,83 @@
     </LinearLayout>
 
     <SeekBar
-        android:id="@+id/fontOverallSeek"
+        android:id="@+id/fontSizeSeek"
         android:layout_width="match_parent"
         android:layout_height="36dp"
         android:paddingStart="0dp"
         android:paddingEnd="0dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="13sp"
+            android:textColor="@color/home_pencil"
+            android:textSize="11sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/font_size_range_hint"
+            android:textColor="@color/home_pencil"
+            android:textSize="11sp" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="end"
+            android:text="25sp"
+            android:textColor="@color/home_pencil"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:text="@string/font_size_mode"
+        android:textColor="@color/foreground"
+        android:textSize="15sp" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/font_size_body"
-            android:textColor="@color/foreground"
-            android:textSize="15sp" />
-
-        <TextView
-            android:id="@+id/fontBodyValue"
-            android:layout_width="54dp"
-            android:layout_height="wrap_content"
-            android:gravity="end"
-            android:textColor="@color/home_clay"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-
-        <Button
-            android:id="@+id/fontBodyMinus"
-            style="@style/Widget.CountAway.Dialog.Button"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:minHeight="36dp"
-            android:minWidth="36dp"
-            android:padding="0dp"
-            android:text="−"
-            android:textSize="20sp" />
-
-        <Button
-            android:id="@+id/fontBodyPlus"
-            style="@style/Widget.CountAway.Dialog.Button"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:minHeight="36dp"
-            android:minWidth="36dp"
-            android:padding="0dp"
-            android:text="+"
-            android:textSize="20sp" />
-    </LinearLayout>
-
-    <SeekBar
-        android:id="@+id/fontBodySeek"
-        android:layout_width="match_parent"
-        android:layout_height="36dp"
-        android:paddingStart="0dp"
-        android:paddingEnd="0dp" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <Button
-            android:id="@+id/fontPresetSmall"
+            android:id="@+id/fontModeAuto"
             style="@style/Widget.CountAway.Dialog.Button"
             android:layout_width="0dp"
-            android:layout_height="36dp"
+            android:layout_height="40dp"
             android:layout_weight="1"
-            android:minHeight="36dp"
+            android:background="@drawable/language_chip_inactive"
+            android:minHeight="40dp"
             android:minWidth="0dp"
             android:padding="0dp"
-            android:text="@string/font_size_small"
-            android:textSize="13sp" />
+            android:text="@string/font_mode_auto"
+            android:textColor="@color/countdown_accent_text"
+            android:textSize="14sp" />
 
         <Button
-            android:id="@+id/fontPresetStandard"
+            android:id="@+id/fontModeScroll"
             style="@style/Widget.CountAway.Dialog.Button"
             android:layout_width="0dp"
-            android:layout_height="36dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="10dp"
             android:layout_weight="1"
-            android:minHeight="36dp"
+            android:background="@drawable/language_chip_inactive"
+            android:minHeight="40dp"
             android:minWidth="0dp"
             android:padding="0dp"
-            android:text="@string/font_size_standard"
-            android:textSize="13sp" />
-
-        <Button
-            android:id="@+id/fontPresetLarge"
-            style="@style/Widget.CountAway.Dialog.Button"
-            android:layout_width="0dp"
-            android:layout_height="36dp"
-            android:layout_weight="1"
-            android:minHeight="36dp"
-            android:minWidth="0dp"
-            android:padding="0dp"
-            android:text="@string/font_size_large"
-            android:textSize="13sp" />
-
-        <Button
-            android:id="@+id/fontPresetExtraLarge"
-            style="@style/Widget.CountAway.Dialog.Button"
-            android:layout_width="0dp"
-            android:layout_height="36dp"
-            android:layout_weight="1"
-            android:minHeight="36dp"
-            android:minWidth="0dp"
-            android:padding="0dp"
-            android:text="@string/font_size_extra_large"
-            android:textSize="13sp" />
+            android:text="@string/font_mode_scroll"
+            android:textColor="@color/countdown_accent_text"
+            android:textSize="14sp" />
     </LinearLayout>
 </LinearLayout>

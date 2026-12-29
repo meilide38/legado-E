@@ -471,3 +471,11 @@
   - Release Tag：`3.202612292048`，链接：<https://github.com/meilide38/legado-E/releases/tag/3.202612292048>
   - APK：`legado_3.202612292048.apk`，26,148,603 bytes，SHA-256 `b0fe06a5e37f73375ce8d673830e8a1f80a17f2428404184511cf26722f91607`
   - APK 已下载到 `/workspace/legado_3.202612292048.apk` 交付用户；Gradle 编译与单测由该工作流实际验证通过。
+
+## 36. 2026-12-30 卡片字号改为 13–25sp 直显 + 「自适应缩小 / 卡片内滑动」二选一
+
+- **用户要求**：不要「偏小/标准/偏大/特大」和百分比这类模糊档位，面板直接显示 `13sp–25sp` 的具体数字（1sp 一档）；卡片文字依然看不清时，提供一个开关在「自适应缩小」（原样）与「卡片内滑动」（固定字号、卡片内上下滑）之间切换。
+- **字号偏好（`HomeFontScale.kt`）**：改为 `cardTextSizeSp`（13–25，默认 13，键 `card_font_size_sp`）与 `scrollMode`（默认 false，键 `card_text_scroll_mode`）；删除 `overall/body` 百分比 API，界面其余元素（顶栏、搜索框、底部标签、编辑器等）恢复固定字号。
+- **字体大小面板（`countdown_font_scale_dialog.xml` + `MainActivity.showFontScalePicker()`）**：第一行「卡片文字」直接显示 `13sp`～`25sp` 数值与 −/+ 微调、滑块 1sp 步进；第二块「文字放不下时」两个二选一按钮「自适应缩小 / 卡片内滑动」（选中态复用 `language_chip_active`）；删除四项快捷预设与两个百分比滑块。
+- **卡片（`item_countdown.xml` / `HomeEventRow.kt` / `HomeTitleScrollView.kt` / `CountdownEventAdapter.kt`）**：左侧标题区改为 `HomeTitleScrollView`（`ScrollView` 子类）。自适应模式把内容高度锁为视口高度，`autoSize` 4sp–所选字号 收缩到刚好放下；滑动模式关闭 auto-size、正文固定为所选 sp（首 6 字标题仍 29sp），超出在卡片内上下滑，滑到顶/底自动把手势交还外层列表，轻点/长按转发给整张卡片；复用行时回到文字开头。右侧数字块、卡片 184dp 高度、时间轴与排序均未改动。
+- **验证**：XML 解析、字符串资源中英对齐、面板 View ID 引用、Kotlin 括号与行宽检查通过；沙箱无 Android SDK，编译与单测由 `signed-release.yml` 工作流验证。
