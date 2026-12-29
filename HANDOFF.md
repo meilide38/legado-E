@@ -431,3 +431,13 @@
 
 
 
+
+## 32. 2026-12-29 顶栏增加应用内字体大小调节
+
+- **用户要求**：在顶栏右侧圈出的空位加入调节字体大小的选项，提供更多调节字体大小的可能性（截图对应倒数日页，To Do 页共用同一顶栏与列表）。
+- **入口**：`countdown_activity_main.xml` 在工具图标行末尾（语言/主题按钮之后）新增 `homeFontButton`（36dp「Aa」，位于红圈空位），点击弹出字体大小面板；两页共用，切换页后设置保持一致。
+- **面板（`countdown_font_scale_dialog.xml` + `MainActivity.showFontScalePicker()`）**：
+  - 「整体字号」65%–200%、「正文与备注」60%–160%，均按 5% 步进（共 28/21 档，远多于系统字体档位），支持滑块拖动与 −/+ 微调，实时预览并写入 `countaway_ui` 偏好（`font_scale_overall_percent` / `font_scale_body_percent`）。
+  - 快捷预设：偏小 80%、标准 100%、偏大 125%、特大 150%，一键同时重置正文为 100%；点击「完成」关闭。
+- **应用范围**：新增 `ui/HomeFontScale.kt` 统一按 `COMPLEX_UNIT_SP` 缩放（与系统 fontScale 叠加）。`HomeEventRow.bindFontScale()` 覆盖分组标题、事件标题、日期/元信息、时间明细、日历跨度、Markdown 正文预览；`HomeCountTextView.bindFontScale()` 覆盖数字块字号、宽度与高度；`CountdownEventAdapter` / `HomePageController` 将缩放传给两页列表、搜索框、添加按钮与空状态；`MainActivity.applyHomeFontScale()` 覆盖顶栏图标、底部双标签、撤销条；`EditorActivity` 标题输入框同步跟随（上限 140%）。UI 控件字号设上限避免 40dp 容器溢出，卡片内容不设上限。
+- **验证**：新增/修改 XML 语法、资源与字符串对齐、View ID 引用、Kotlin 括号平衡检查通过；沙箱无 Android SDK，编译与单测由 Release 工作流验证。

@@ -119,6 +119,9 @@ class EditorActivity : BaseActivity() {
         shareButton = findViewById(R.id.shareButton)
         deleteButton = findViewById(R.id.deleteButton)
         scheduleSummary = findViewById(R.id.editorScheduleSummary)
+        val editorScale = HomeFontScale.overall(this).coerceAtMost(1.4f)
+        HomeFontScale.apply(titleInput, 22f, editorScale)
+        HomeFontScale.apply(oversizedTitleNotice, 22f, editorScale)
         registerBackCallback()
         temporalInvalidationController = TemporalInvalidationController(this) { snapshot ->
             if (editorInitialized) renderScheduleSummary(snapshot)

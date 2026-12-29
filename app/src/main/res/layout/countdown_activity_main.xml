@@ -116,6 +116,19 @@
                 android:text="☼"
                 android:textColor="@color/home_ink"
                 android:textSize="22sp" />
+
+            <TextView
+                android:id="@+id/homeFontButton"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="4dp"
+                android:background="@drawable/home_paper_icon_button"
+                android:contentDescription="@string/font_size_button"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="Aa"
+                android:textColor="@color/home_ink"
+                android:textSize="15sp" />
         </LinearLayout>
     </HorizontalScrollView>
 

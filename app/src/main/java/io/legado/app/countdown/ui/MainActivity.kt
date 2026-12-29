@@ -14,6 +14,7 @@ import android.os.Looper
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Button
+import android.widget.SeekBar
 import android.widget.TextView
 import io.legado.app.R
 import io.legado.app.countdown.data.BackupFlow
@@ -139,6 +140,7 @@ class MainActivity : BaseActivity() {
         temporalInvalidationController = TemporalInvalidationController(this, ::refreshTemporalState)
 
         findViewById<View>(R.id.themeButton).setOnClickListener { showThemePicker() }
+        findViewById<View>(R.id.homeFontButton).setOnClickListener { showFontScalePicker() }
         findViewById<View>(R.id.homeExportButton).setOnClickListener { showLocalBackupOptions(export = true) }
         findViewById<View>(R.id.homeImportButton).setOnClickListener { showLocalBackupOptions(export = false) }
         layoutToggle = findViewById(R.id.homeLayoutToggle)
@@ -161,6 +163,7 @@ class MainActivity : BaseActivity() {
         val savedPage = savedInstanceState?.getInt(STATE_ACTIVE_PAGE, 0) ?: 0
         mHomePager.post { mHomePager.setPage(savedPage, animate = false) }
         renderActiveTab(savedPage)
+        applyHomeFontScale()
     }
 
     private fun createPageController(
@@ -644,6 +647,92 @@ class MainActivity : BaseActivity() {
                 button.contentDescription = getString(R.string.widget_appearance_dark)
             }
         }
+    }
+
+    private fun applyHomeFontScale() {
+        val overall = HomeFontScale.overall(this)
+        val body = HomeFontScale.body(this)
+        mPages.forEach { it.setFontScale(overall, body) }
+        val chrome = overall.coerceAtMost(1.35f)
+        listOf(
+            R.id.homeExportButton to 20f,
+            R.id.homeImportButton to 20f,
+            R.id.homeWebDavUploadButton to 14f,
+            R.id.homeWebDavRestoreButton to 14f,
+            R.id.homeLayoutToggle to 20f,
+            R.id.languageButton to 15f,
+            R.id.themeButton to 22f,
+            R.id.homeFontButton to 15f,
+        ).forEach { (id, baseSp) ->
+            HomeFontScale.apply(findViewById<TextView>(id), baseSp, chrome)
+        }
+        HomeFontScale.apply(mTabCountdown, 16f, chrome)
+        HomeFontScale.apply(mTabTodo, 16f, chrome)
+        HomeFontScale.apply(findViewById(R.id.homeResetUndoMessage), 16f, chrome)
+    }
+
+    private fun showFontScalePicker() {
+        val anchor = findViewById<View>(R.id.homeFontButton)
+        val focus = EditorDialogFocus(this).apply { capture(anchor) }
+        val view = layoutInflater.inflate(R.layout.countdown_font_scale_dialog, null)
+        val overallValue = view.findViewById<TextView>(R.id.fontOverallValue)
+        val bodyValue = view.findViewById<TextView>(R.id.fontBodyValue)
+        val overallSeek = view.findViewById<SeekBar>(R.id.fontOverallSeek)
+        val bodySeek = view.findViewById<SeekBar>(R.id.fontBodySeek)
+        overallSeek.max = (HomeFontScale.OVERALL_MAX - HomeFontScale.OVERALL_MIN) / HomeFontScale.STEP
+        bodySeek.max = (HomeFontScale.BODY_MAX - HomeFontScale.BODY_MIN) / HomeFontScale.STEP
+
+        fun commit(overallPercent: Int, bodyPercent: Int) {
+            val o = overallPercent.coerceIn(HomeFontScale.OVERALL_MIN, HomeFontScale.OVERALL_MAX)
+            val b = bodyPercent.coerceIn(HomeFontScale.BODY_MIN, HomeFontScale.BODY_MAX)
+            HomeFontScale.save(this, o, b)
+            overallValue.text = "$o%"
+            bodyValue.text = "$b%"
+            overallSeek.progress = (o - HomeFontScale.OVERALL_MIN) / HomeFontScale.STEP
+            bodySeek.progress = (b - HomeFontScale.BODY_MIN) / HomeFontScale.STEP
+            applyHomeFontScale()
+        }
+
+        val seekListener = object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                if (!fromUser || seekBar == null) return
+                if (seekBar === overallSeek) {
+                    commit(HomeFontScale.OVERALL_MIN + progress * HomeFontScale.STEP, HomeFontScale.bodyPercent(this@MainActivity))
+                } else {
+                    commit(HomeFontScale.overallPercent(this@MainActivity), HomeFontScale.BODY_MIN + progress * HomeFontScale.STEP)
+                }
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        }
+        overallSeek.setOnSeekBarChangeListener(seekListener)
+        bodySeek.setOnSeekBarChangeListener(seekListener)
+        view.findViewById<View>(R.id.fontOverallMinus).setOnClickListener {
+            commit(HomeFontScale.overallPercent(this) - HomeFontScale.STEP, HomeFontScale.bodyPercent(this))
+        }
+        view.findViewById<View>(R.id.fontOverallPlus).setOnClickListener {
+            commit(HomeFontScale.overallPercent(this) + HomeFontScale.STEP, HomeFontScale.bodyPercent(this))
+        }
+        view.findViewById<View>(R.id.fontBodyMinus).setOnClickListener {
+            commit(HomeFontScale.overallPercent(this), HomeFontScale.bodyPercent(this) - HomeFontScale.STEP)
+        }
+        view.findViewById<View>(R.id.fontBodyPlus).setOnClickListener {
+            commit(HomeFontScale.overallPercent(this), HomeFontScale.bodyPercent(this) + HomeFontScale.STEP)
+        }
+        view.findViewById<View>(R.id.fontPresetSmall).setOnClickListener { commit(80, 100) }
+        view.findViewById<View>(R.id.fontPresetStandard).setOnClickListener { commit(100, 100) }
+        view.findViewById<View>(R.id.fontPresetLarge).setOnClickListener { commit(125, 100) }
+        view.findViewById<View>(R.id.fontPresetExtraLarge).setOnClickListener { commit(150, 100) }
+        commit(HomeFontScale.overallPercent(this), HomeFontScale.bodyPercent(this))
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.font_size_title)
+            .setView(view)
+            .setPositiveButton(R.string.font_size_done, null)
+            .create()
+        dialog.setOnDismissListener { focus.restore(anchor) }
+        dialog.show()
+        DialogPresentation.polish(dialog)
     }
 
     @Deprecated("Deprecated in Java")

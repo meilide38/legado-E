@@ -49,6 +49,15 @@ class CountdownEventAdapter(
     private var currentTime: ZonedDateTime = CountdownTime.snapshot().now
     private var showSectionHeaders = false
     private var compactRows = false
+    private var fontScaleOverall = 1f
+    private var fontScaleBody = 1f
+
+    fun setFontScale(overall: Float, body: Float) {
+        if (fontScaleOverall == overall && fontScaleBody == body) return
+        fontScaleOverall = overall
+        fontScaleBody = body
+        notifyDataSetChanged()
+    }
 
     fun setCompactRows(compact: Boolean) {
         if (compactRows != compact) {
@@ -154,6 +163,7 @@ class CountdownEventAdapter(
             ?: inflater.inflate(R.layout.item_countdown, parent, false) as HomeEventRow
         val event = getItem(position)
         val timed = TimedEventResolver.resolve(event, currentTime)
+        view.bindFontScale(fontScaleOverall, fontScaleBody)
         view.bindTimedCompact(timed != null)
         view.bindCompactRows(compactRows)
         val original = EventCountResolver.resolve(event, today)
@@ -190,12 +200,12 @@ class CountdownEventAdapter(
             val title = EventTransport.preview(event.title)
             val subtitle = event.subtitle.trim()
             val display = SpannableStringBuilder(
-                MarkdownText.renderInline(context, title, context.getColor(R.color.home_ink), 29f))
+                MarkdownText.renderInline(context, title, context.getColor(R.color.home_ink), 29f * fontScaleOverall))
             if (subtitle.isNotEmpty() && !compactRows) {
                 display.append('\n')
                 val start = display.length
                 display.append(
-                    MarkdownText.renderInline(context, subtitle, context.getColor(R.color.home_pencil), 24f))
+                    MarkdownText.renderInline(context, subtitle, context.getColor(R.color.home_pencil), 24f * fontScaleOverall))
                 display.setSpan(RelativeSizeSpan(0.92f), start, display.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 display.setSpan(ForegroundColorSpan(context.getColor(R.color.home_pencil)), start, display.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 display.setSpan(StyleSpan(Typeface.NORMAL), start, display.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -241,7 +251,7 @@ class CountdownEventAdapter(
                 val lines = bodyPreview.replace("\r\n", "\n").split('\n').take(6)
                 visibility = View.VISIBLE
                 text = MarkdownText.render(context, lines.joinToString("\n"),
-                    context.getColor(R.color.home_pencil), 22f)
+                    context.getColor(R.color.home_pencil), 22f * fontScaleOverall * fontScaleBody)
             }
         }
         val calendarDate = timed?.occurrenceDate ?: value.displayDate

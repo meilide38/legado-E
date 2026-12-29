@@ -30,4 +30,13 @@
     <string name="todo_empty_description">添加一条待办，支持 Markdown 语法。</string>
     <string name="todo_search_hint">搜索待办</string>
     <string name="todo_add_event">添加 To Do</string>
+    <string name="font_size_button">调节字体大小</string>
+    <string name="font_size_title">字体大小</string>
+    <string name="font_size_overall">整体字号</string>
+    <string name="font_size_body">正文与备注</string>
+    <string name="font_size_small">偏小</string>
+    <string name="font_size_standard">标准</string>
+    <string name="font_size_large">偏大</string>
+    <string name="font_size_extra_large">特大</string>
+    <string name="font_size_done">完成</string>
 </resources>

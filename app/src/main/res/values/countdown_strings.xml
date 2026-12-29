@@ -221,4 +221,13 @@
     <string name="todo_empty_description">Add a task with Markdown supported.</string>
     <string name="todo_search_hint">Search tasks</string>
     <string name="todo_add_event">Add To Do</string>
+    <string name="font_size_button">Adjust font size</string>
+    <string name="font_size_title">Font size</string>
+    <string name="font_size_overall">Overall</string>
+    <string name="font_size_body">Body &amp; notes</string>
+    <string name="font_size_small">Small</string>
+    <string name="font_size_standard">Standard</string>
+    <string name="font_size_large">Large</string>
+    <string name="font_size_extra_large">Extra large</string>
+    <string name="font_size_done">Done</string>
 </resources>

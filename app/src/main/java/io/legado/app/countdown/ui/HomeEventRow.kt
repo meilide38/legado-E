@@ -63,6 +63,22 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
     private var leftHeight = 0
     private var contentHeight = 0
     private var hasSectionHeader = false
+    private var overallScale = 1f
+    private var bodyScale = 1f
+
+    fun bindFontScale(overall: Float, body: Float) {
+        if (overall == overallScale && body == bodyScale) return
+        overallScale = overall
+        bodyScale = body
+        HomeFontScale.apply(sectionLabel, 15f, overall)
+        HomeFontScale.apply(title, 29f, overall)
+        HomeFontScale.apply(meta, 24f, overall)
+        HomeFontScale.apply(timeDetail, 22f, overall)
+        HomeFontScale.apply(bodyPreview, 22f, overall * body)
+        HomeFontScale.apply(calendarSpan, 22f, overall)
+        status.bindFontScale(overall)
+        requestLayout()
+    }
 
     fun bindSectionHeader(label: CharSequence?, accessibilityLabel: CharSequence?) {
         val visible = label != null
@@ -101,7 +117,7 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
         val tileWidth = status.preferredTileWidth().coerceAtMost(inner)
         val tileHeight = status.preferredTileHeight()
         tile.measure(exact(tileWidth), exact(tileHeight))
-        val spanWidth = dp(128).coerceAtMost(inner)
+        val spanWidth = dp((128f * overallScale.coerceIn(0.8f, 1.35f)).roundToInt()).coerceAtMost(inner)
         measureText(calendarSpan, spanWidth)
         val spanHeight = max(dp(52), calendarSpan.measuredHeight + dp(8))
         calendarSpan.measure(exact(spanWidth), exact(spanHeight))

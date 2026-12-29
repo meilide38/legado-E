@@ -21,6 +21,14 @@ import kotlin.math.roundToInt
 class HomeCountTextView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : TextView(context, attrs) {
     private var tileTextWidth = 0
     private var compactTimedTile = false
+    private var fontScale = 1f
+
+    fun bindFontScale(scale: Float) {
+        if (fontScale == scale) return
+        fontScale = scale
+        requestLayout()
+        setText(text.toString(), BufferType.NORMAL)
+    }
 
     fun useCompactTimedTile(enabled: Boolean) {
         if (compactTimedTile == enabled) return
@@ -92,7 +100,7 @@ class HomeCountTextView @JvmOverloads constructor(context: Context, attrs: Attri
     }
 
     fun preferredTileWidth(): Int {
-        val scale = resources.configuration.fontScale.coerceAtLeast(1f)
+        val scale = (resources.configuration.fontScale.coerceAtLeast(1f) * fontScale).coerceAtLeast(0.5f)
         val growth = 1f + (min(scale, 2f) - 1f) * 0.25f
         return (122f * resources.displayMetrics.density * growth).roundToInt()
     }
@@ -110,5 +118,7 @@ class HomeCountTextView @JvmOverloads constructor(context: Context, attrs: Attri
                 10f * resources.displayMetrics.density).roundToInt())
     }
 
-    private fun sp(value: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, value, resources.displayMetrics)
+    private fun sp(value: Float) = TypedValue.applyDimension(
+        TypedValue.COMPLEX_UNIT_SP, value * fontScale, resources.displayMetrics,
+    )
 }
