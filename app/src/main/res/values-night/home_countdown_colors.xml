@@ -6,6 +6,7 @@
     <color name="home_paper_surface_secondary">@color/surface_secondary</color>
     <color name="home_ink">@color/foreground</color>
     <color name="home_pencil">@color/secondary_text</color>
+    <color name="home_date">@color/md_grey_500</color>
     <color name="home_clay">@color/countdown_accent</color>
     <color name="home_grid">@color/outline</color>
     <color name="home_paper_accent_soft">@color/accent_soft</color>

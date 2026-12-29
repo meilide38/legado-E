@@ -482,3 +482,13 @@
 - **发布结果（2026-12-30 03:19 GMT+8）**：提交 `e2fa38c` 手动触发 `signed-release.yml`（Run `52593177839`，全部步骤成功，编译与单测通过）。
   - Release Tag：`3.202612300309`，链接：<https://github.com/meilide38/legado-E/releases/tag/3.202612300309>
   - APK：`legado_3.202612300309.apk`，26,147,399 bytes，SHA-256 `41c88ba28a36507bbbcbef59d07fe5a72045d80f6986e749a4067e0e7bac1ca0`，已下载到 `/workspace/legado_3.202612300309.apk`。
+
+## 37. 2026-12-30 卡片标题收到 27sp 一行 + 标题下加回 yyyy-MM-dd 日期
+
+- **用户要求**：卡片大标题从 29sp 缩到 27sp（在 393dp 宽屏上六个字正好占一行）；把不见了的年月日加回卡片，格式 `2029-06-25`，日期固定显示、不随正文滚动。
+- **卡片左侧结构（`item_countdown.xml`）**：原来单个 `eventTitle`（前 6 字 29sp + 正文 autoSize）拆成三段：`eventTitle`（27sp 粗体、单行、autoSize 14–27sp 为窄屏兜底）→ `eventDate`（13sp、`home_date` 灰色、单行、位于滚动区之外）→ `eventTitleScroll`（weight 1）里的 `eventBody`（正文）。
+- **颜色（`values` / `values-night` 的 `home_countdown_colors.xml`）**：新增 `home_date = md_grey_500`。
+- **绑定逻辑（`CountdownEventAdapter.kt`）**：`MarkdownText.renderInline` 的结果按前 6 个 code point 切成标题与正文（正文跳过前导空白）分别塞进 `eventTitle` / `eventBody`；标题仍加粗并用 `home_ink`；`eventDate` 绑定 `timed?.occurrenceDate ?: value.displayDate` 的 `DateTimeFormatter.ISO_LOCAL_DATE`；卡片无障碍描述加入日期。
+- **字号绑定（`HomeEventRow.kt`）**：autoSize / 固定字号（13–25sp 与滑动模式）改为作用在 `eventBody` 上；标题、日期固定；`HomeTitleScrollView` 的 `fitToViewport` 与划到边界交还手势的逻辑未动。右侧数字块、184dp 卡高、时间轴、点击/长按行为不变。
+- **宽度验证**：按截图实测卡片宽 348dp，标题区可用 166dp；29sp×6=174dp 折行、27sp×6=162dp 余 4dp 一行（26sp 为余 10dp 的保险档）。
+- **验证**：XML 解析、颜色资源、View ID 引用、Kotlin 括号检查通过；沙箱无 Android SDK，编译与单测由 `signed-release.yml` 执行。

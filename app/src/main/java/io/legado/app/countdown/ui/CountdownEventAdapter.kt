@@ -1,9 +1,9 @@
 package io.legado.app.countdown.ui
 
 import android.content.Context
+import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
-import android.text.style.AbsoluteSizeSpan
 import android.text.style.StyleSpan
 import android.graphics.Typeface
 import android.os.Bundle
@@ -31,7 +31,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.text.NumberFormat
 import java.time.ZonedDateTime
-import kotlin.math.roundToInt
+import java.time.format.DateTimeFormatter
 
 class CountdownEventAdapter(
     private val context: Context,
@@ -173,27 +173,36 @@ class CountdownEventAdapter(
         val firstSixEnd = visibleTitle.offsetByCodePoints(
             0, minOf(6, visibleTitle.codePointCount(0, visibleTitle.length)),
         )
-        if (firstSixEnd > 0) {
-            display.setSpan(
-                AbsoluteSizeSpan((29f * context.resources.displayMetrics.scaledDensity).roundToInt()),
-                0, firstSixEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
-            )
-            display.setSpan(
-                StyleSpan(Typeface.BOLD),
-                0, firstSixEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
-            )
-            display.setSpan(
-                ForegroundColorSpan(context.getColor(R.color.home_ink)),
-                0, firstSixEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
-            )
+        var bodyStart = firstSixEnd
+        while (bodyStart < visibleTitle.length && visibleTitle[bodyStart].isWhitespace()) bodyStart++
+        val header: CharSequence = if (firstSixEnd > 0) {
+            SpannableStringBuilder(display.subSequence(0, firstSixEnd)).apply {
+                setSpan(
+                    ForegroundColorSpan(context.getColor(R.color.home_ink)),
+                    0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                )
+                setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        } else {
+            ""
         }
+        // 标题与日期固定在卡片左上，正文在下面的滚动区里。
         view.findViewById<TextView>(R.id.eventTitle).apply {
-            text = display
+            text = header
             contentDescription = title
+        }
+        view.findViewById<TextView>(R.id.eventBody).apply {
+            text = if (bodyStart < visibleTitle.length)
+                display.subSequence(bodyStart, visibleTitle.length) else ""
         }
         // 复用行时回到文字开头，避免沿用上一条事件的滚动位置。
         view.findViewById<HomeTitleScrollView>(R.id.eventTitleScroll).scrollTo(0, 0)
         val calendarDate = timed?.occurrenceDate ?: value.displayDate
+        val dateText = calendarDate.format(DateTimeFormatter.ISO_LOCAL_DATE)
+        view.findViewById<TextView>(R.id.eventDate).apply {
+            text = dateText
+            contentDescription = dateText
+        }
         view.findViewById<TextView>(R.id.eventCalendarSpan).apply {
             text = HomeEventText.calendarSpan(context, calendarDate, currentTime.toLocalDate())
             contentDescription = text
@@ -211,7 +220,7 @@ class CountdownEventAdapter(
         }
         ArrivalIllustration.bindHome(context, view.findViewById(R.id.eventArrival),
             ArrivalStage.from(value.countdownStatus))
-        view.contentDescription = listOfNotNull(title,
+        view.contentDescription = listOfNotNull(title, dateText,
             if (timed != null) timeAccessibilityText(event, currentTime) else null,
             statusView.contentDescription,
             view.findViewById<TextView>(R.id.eventCalendarSpan).text)

@@ -16,7 +16,6 @@ import kotlin.math.roundToInt
  * the chosen sp size and scrolls inside the card (卡片内滑动); right count blocks stay fixed.
  */
 class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : FrameLayout(context, attrs) {
-    private val title: TextView get() = findViewById(R.id.eventTitle)
     private val titleScroll: HomeTitleScrollView get() = findViewById(R.id.eventTitleScroll)
     private val calendarSpan: TextView get() = findViewById(R.id.eventCalendarSpan)
     private val countTile: View get() = findViewById(R.id.eventCountTile)
@@ -38,15 +37,16 @@ class HomeEventRow @JvmOverloads constructor(context: Context, attrs: AttributeS
         if (cardTextSizeSp == textSizeSp && this.scrollMode == scrollMode) return
         cardTextSizeSp = textSizeSp
         this.scrollMode = scrollMode
+        val body = findViewById<TextView>(R.id.eventBody)
         titleScroll.setFitToViewport(!scrollMode)
         if (scrollMode) {
             // 固定字号，不自动缩小；内容超出时在卡片内上下滑动。
-            title.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE)
-            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSizeSp.toFloat())
+            body.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE)
+            body.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSizeSp.toFloat())
             titleScroll.scrollTo(0, 0)
         } else {
             // 自适应：从 4sp 起自动缩小到刚好放满卡片高度。
-            title.setAutoSizeTextTypeUniformWithConfiguration(
+            body.setAutoSizeTextTypeUniformWithConfiguration(
                 4, textSizeSp, 1, TypedValue.COMPLEX_UNIT_SP,
             )
         }
