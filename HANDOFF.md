@@ -479,3 +479,6 @@
 - **字体大小面板（`countdown_font_scale_dialog.xml` + `MainActivity.showFontScalePicker()`）**：第一行「卡片文字」直接显示 `13sp`～`25sp` 数值与 −/+ 微调、滑块 1sp 步进；第二块「文字放不下时」两个二选一按钮「自适应缩小 / 卡片内滑动」（选中态复用 `language_chip_active`）；删除四项快捷预设与两个百分比滑块。
 - **卡片（`item_countdown.xml` / `HomeEventRow.kt` / `HomeTitleScrollView.kt` / `CountdownEventAdapter.kt`）**：左侧标题区改为 `HomeTitleScrollView`（`ScrollView` 子类）。自适应模式把内容高度锁为视口高度，`autoSize` 4sp–所选字号 收缩到刚好放下；滑动模式关闭 auto-size、正文固定为所选 sp（首 6 字标题仍 29sp），超出在卡片内上下滑，滑到顶/底自动把手势交还外层列表，轻点/长按转发给整张卡片；复用行时回到文字开头。右侧数字块、卡片 184dp 高度、时间轴与排序均未改动。
 - **验证**：XML 解析、字符串资源中英对齐、面板 View ID 引用、Kotlin 括号与行宽检查通过；沙箱无 Android SDK，编译与单测由 `signed-release.yml` 工作流验证。
+- **发布结果（2026-12-30 03:19 GMT+8）**：提交 `e2fa38c` 手动触发 `signed-release.yml`（Run `52593177839`，全部步骤成功，编译与单测通过）。
+  - Release Tag：`3.202612300309`，链接：<https://github.com/meilide38/legado-E/releases/tag/3.202612300309>
+  - APK：`legado_3.202612300309.apk`，26,147,399 bytes，SHA-256 `41c88ba28a36507bbbcbef59d07fe5a72045d80f6986e749a4067e0e7bac1ca0`，已下载到 `/workspace/legado_3.202612300309.apk`。
