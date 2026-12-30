@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="count_mode_label">模式</string>
+    <string name="count_mode_down">倒数</string>
+    <string name="count_mode_up">正数</string>
+    <string name="count_up_start_date">起始日期</string>
+    <string name="count_up_start_date_format">起始日期：%1$s</string>
+    <string name="count_up_explanation">从起始日期开始累加天数。不会重复，也不会发送提醒。</string>
+    <string name="count_mode_confirm_title">切换到正数？</string>
+    <string name="count_mode_confirm_message">这会从此草稿中移除重复和提醒。在你保存之前，已保存的事件不会改变。</string>
+    <string name="count_mode_confirm_action">切换模式</string>
+    <string name="count_up_day_elapsed">天已过去</string>
+    <string name="count_up_days_elapsed">天已过去</string>
+    <string name="count_up_day_until_start">天后开始</string>
+    <string name="count_up_days_until_start">天后开始</string>
+    <plurals name="count_up_elapsed">
+        <item quantity="other">已过去 %1$d 天</item>
+    </plurals>
+    <plurals name="count_up_starts_in">
+        <item quantity="other">%1$d 天后开始</item>
+    </plurals>
+    <string name="event_new_title">新建事件</string>
+    <string name="event_edit_title">编辑事件</string>
+    <string name="action_add_event">添加事件</string>
+    <string name="widget_select_event">选择事件</string>
+    <string name="widget_open_event">打开事件</string>
+    <string name="widget_count_up_option">%1$s · 正数 · %2$s</string>
+</resources>

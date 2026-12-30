@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<io.legado.app.countdown.ui.HomeEventRow xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="184dp"
+    android:background="@drawable/home_paper_card_clickable"
+    android:clipToPadding="false"
+    android:minHeight="128dp"
+    android:paddingStart="14dp"
+    android:paddingEnd="28dp"
+    android:paddingTop="10dp"
+    android:paddingBottom="10dp">
+
+    <LinearLayout
+        android:id="@+id/eventContent"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="top"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:id="@+id/eventTextColumn"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/eventTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:autoSizeMaxTextSize="27sp"
+                android:autoSizeMinTextSize="14sp"
+                android:autoSizeStepGranularity="1sp"
+                android:autoSizeTextType="uniform"
+                android:breakStrategy="simple"
+                android:ellipsize="end"
+                android:gravity="top"
+                android:hyphenationFrequency="none"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/home_ink"
+                android:textSize="27sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/eventDate"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/home_date"
+                android:textSize="13sp" />
+
+            <io.legado.app.countdown.ui.HomeTitleScrollView
+                android:id="@+id/eventTitleScroll"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginTop="2dp"
+                android:layout_weight="1"
+                android:fillViewport="true"
+                android:fadingEdgeLength="18dp"
+                android:overScrollMode="never"
+                android:requiresFadingEdge="vertical"
+                android:scrollbars="none">
+
+                <TextView
+                    android:id="@+id/eventBody"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:breakStrategy="simple"
+                    android:gravity="top"
+                    android:hyphenationFrequency="none"
+                    android:includeFontPadding="false"
+                    android:textColor="@color/home_pencil"
+                    android:textSize="13sp" />
+            </io.legado.app.countdown.ui.HomeTitleScrollView>
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/eventRightColumn"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/eventCalendarSpan"
+                android:layout_width="128dp"
+                android:layout_height="wrap_content"
+                android:background="@drawable/home_paper_count_span_tile"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:maxLines="2"
+                android:paddingStart="4dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="4dp"
+                android:paddingBottom="6dp"
+                android:textColor="@color/home_clay"
+                android:textSize="22sp" />
+
+            <FrameLayout
+                android:id="@+id/eventCountTile"
+                android:layout_width="128dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/home_paper_count_tile"
+                android:importantForAccessibility="no"
+                android:minHeight="92dp">
+
+                <ImageView
+                    android:id="@+id/eventArrival"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="top|center_horizontal"
+                    android:layout_marginTop="2dp"
+                    android:contentDescription="@null"
+                    android:scaleType="centerInside"
+                    android:visibility="gone" />
+
+                <io.legado.app.countdown.ui.HomeCountTextView
+                    android:id="@+id/eventStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@android:color/transparent"
+                    android:breakStrategy="simple"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:hyphenationFrequency="none"
+                    android:includeFontPadding="false"
+                    android:paddingStart="3dp"
+                    android:paddingEnd="3dp"
+                    android:textColor="@color/home_clay"
+                    android:textSize="24sp" />
+            </FrameLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/eventActions"
+        android:layout_width="28dp"
+        android:layout_height="48dp"
+        android:layout_gravity="end|center_vertical"
+        android:background="@android:color/transparent"
+        android:contentDescription="@string/event_actions_label"
+        android:foreground="@drawable/event_actions_edge_feedback"
+        android:paddingStart="4dp"
+        android:paddingTop="16dp"
+        android:paddingEnd="0dp"
+        android:paddingBottom="16dp"
+        android:scaleType="centerInside"
+        android:src="@drawable/ic_event_more"
+        android:tint="@color/home_clay"
+        android:visibility="gone" />
+</io.legado.app.countdown.ui.HomeEventRow>

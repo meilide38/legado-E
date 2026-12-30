@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="data_save_failed">Could not save this countdown. Your changes are still here.</string>
+    <string name="data_delete_failed">Could not delete this countdown.</string>
+    <string name="data_newer_version_title">Newer CountAway data</string>
+    <string name="data_newer_version_description">These data were created by a newer CountAway version. Update CountAway before editing them.</string>
+    <string name="data_newer_version_edit_blocked">These data were created by a newer CountAway version. Update CountAway before editing.</string>
+    <string name="widget_data_error">Saved data needs attention</string>
+    <string name="widget_data_newer_version">Update CountAway to use these data</string>
+    <string name="widget_open_app">Open CountAway</string>
+    <string name="backup_import_newer_version">This backup was created by a newer CountAway version.</string>
+    <string name="reminder_schedule_unavailable">This reminder would have been scheduled before today. Choose a later date or a closer reminder.</string>
+    <string name="notification_blocked_title">Notifications are disabled</string>
+    <string name="notification_blocked_message">This reminder will stay saved, but Android will not deliver it until notifications are enabled for CountAway.</string>
+    <string name="notification_open_settings">Open notification settings</string>
+    <string name="title_too_long">Countdown titles can be up to %1$d characters.</string>
+    <string name="data_conflict_title">Countdown changed</string>
+    <string name="data_conflict_message">This countdown changed or was removed elsewhere. Reload the latest saved state, or keep editing this draft.</string>
+    <string name="data_conflict_reload">Reload</string>
+    <string name="data_conflict_keep_editing">Keep editing</string>
+    <string name="language_follow_system_enabled">Following the system language.</string>
+    <string name="event_meta_repeating">%1$s · %2$s · %3$s</string>
+    <string name="schedule_next_occurrence">Next occurrence: %1$s · Repeats %2$s.</string>
+    <string name="schedule_next_reminder">Next reminder: %1$s · around 09:00.</string>
+    <string name="schedule_month_end_note">In shorter months, it repeats on the last day.</string>
+    <string name="schedule_leap_day_note">On non-leap years, February 29 repeats on February 28.</string>
+    <string name="unsaved_changes_title">Discard unsaved changes?</string>
+    <string name="unsaved_changes_message">Your draft has changes that haven’t been saved.</string>
+    <string name="unsaved_changes_discard">Discard</string>
+    <string name="external_action_unavailable">No app is available for this action.</string>
+    <string name="backup_provider_unavailable">No document provider is available.</string>
+    <string name="share_unavailable">No app is available to share this countdown.</string>
+    <string name="backup_import_confirm_details">Incoming events: %1$d\nCurrently saved: %2$d\n\nAll current events are replaced. Widget placement is not restored.</string>
+    <string name="backup_import_confirm_details_unknown">Incoming events: %1$d\nThe current saved count could not be read.\n\nAll current events are replaced. Widget placement is not restored.</string>
+    <string name="backup_export_current_first">Export current first</string>
+</resources>

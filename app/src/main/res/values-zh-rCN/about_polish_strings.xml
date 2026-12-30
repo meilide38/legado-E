@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="about_version_compact">v%1$s</string>
+    <string name="about_create_countdown">创建一个倒计时</string>
+    <string name="about_create_countdown_note">选出重要的事，设定日期。</string>
+    <string name="about_add_widget">长按一个倒计时</string>
+    <string name="about_add_widget_note">选择样式，再添加到主屏幕。</string>
+    <string name="about_stop_checking">别再一直看日历</string>
+    <string name="about_stop_checking_note">这本来就是重点。</string>
+    <string name="about_widget_pin_unavailable">请改从主屏幕添加小组件。</string>
+    <string name="backup_description_compact">导出。恢复。未来的危机就这样避开了。</string>
+    <string name="backup_export_short">导出</string>
+    <string name="backup_import_short">导入</string>
+    <string name="about_support_project">支持这个项目</string>
+    <string name="about_author_name">美丽的黑莓项目</string>
+    <string name="about_website">项目主页</string>
+    <string name="about_privacy_policy">隐私</string>
+    <string name="about_widget_long_press_hint">长按一个倒计时即可选择它的小组件样式。</string>
+    <string name="about_calendar_reaction_1">搞定，冠军。没别的事了。</string>
+    <string name="about_calendar_reaction_3">你还在点。不知道为啥，但你还在。</string>
+    <string name="about_calendar_reaction_7">恭喜，你解锁了开发者选项——哦，对了，我们这儿没这东西。</string>
+    <string name="about_calendar_reaction_10">要是你记日期也有这份毅力，我们今天就把这应用关了。</string>
+    <string name="about_calendar_reaction_20">20 次。赤经 6 时 19 分，赤纬 14 度 22 分……什么也没看到。</string>
+    <string name="about_calendar_reaction_50">这已经不好笑了。再点一次就到此为止，行吗？</string>
+    <string name="about_calendar_reaction_100">100 次。就到这里了。我们才不会帮你把手指点到腱鞘炎——我们早就说过这按钮没用。</string>
+</resources>

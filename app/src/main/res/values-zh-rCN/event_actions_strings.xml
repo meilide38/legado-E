@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="event_action_edit">编辑</string>
+    <string name="event_action_duplicate">复制</string>
+    <string name="event_action_widget">添加小组件</string>
+    <string name="event_actions_label">事件操作</string>
+    <string name="event_actions_description">%1$s 的操作</string>
+    <string name="event_copy_title">新副本</string>
+    <string name="copy_source_changed">这个事件已被修改或删除。请打开列表并重新选择“复制”。</string>
+    <string name="event_action_stale">这个事件已被修改或删除。请查看刷新后的列表再试。</string>
+</resources>

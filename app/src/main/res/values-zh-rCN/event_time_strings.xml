@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="editor_time_optional">时间（可选）</string>
+    <string name="editor_add_time">添加时间</string>
+    <string name="editor_selected_time">时间：%1$s</string>
+    <string name="editor_remove_time">移除</string>
+    <string name="editor_time_zone">事件时间：%1$s，时区 %2$s</string>
+    <string name="editor_time_dst_gap">所选时间在事件时区的这一天并不存在。请选择其他时间。</string>
+    <string name="editor_timed_share_pending">暂时还不支持分享带时间的事件。</string>
+    <string name="timed_remaining">剩余 · %1$s</string>
+    <string name="timed_elapsed">已过 · %1$s</string>
+    <string name="timed_starts_in">距开始 · %1$s</string>
+    <plurals name="timed_days_magnitude"><item quantity="other">%1$s 天</item></plurals>
+</resources>
